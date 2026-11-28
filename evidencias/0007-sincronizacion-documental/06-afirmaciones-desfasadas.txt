@@ -1,0 +1,11 @@
+$ barrido de afirmaciones desfasadas en los documentos VIVOS
+  patrones: "heredado usa SQLite" · "clon en transición" · "migración está PLANIFICADA"
+  se excluye la bitácora (prompts_ejecutados/ respuestas/ evidencias/): cita las frases viejas
+  a propósito, para explicar qué se corrigió, y sus cifras son registro histórico.
+
+ocurrencias en documentos vivos: 0   -> OK
+
+--- contraste: cómo estaba ANTES de este PR (en el commit d962461) ---
+  d962461:README.md:2
+  d962461:docs/ARQUITECTURA.md:4
+  d962461:docs/MEJORAS_FUTURAS.md:1
