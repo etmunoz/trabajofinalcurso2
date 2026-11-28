@@ -14,6 +14,7 @@ DEST="etmkuseretmk2@etmk.cl:trabajofinalcurso2/"
 rsync -az \
   --exclude ".git" --exclude ".venv" --exclude "logs" --exclude "__pycache__" --exclude "*.pyc" \
   --exclude "*.sqlite" --exclude ".env" --exclude ".env.local" --exclude ".DS_Store" \
+  --exclude "CREDENCIALES.txt" --exclude "CLAVE-COORDINADOR.txt" \
   --exclude "prompts_ejecutados" --exclude "respuestas" --exclude "evidencias" \
   --exclude ".langgraph_api" --exclude ".pytest_cache" \
   -e "ssh -o BatchMode=yes" "$RAIZ/" "$DEST"
