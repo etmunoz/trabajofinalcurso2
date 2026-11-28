@@ -40,7 +40,8 @@ diseño del caso en [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) y la vista de usu
      en revisión (duda D3 del PLAN: podría absorberlo `agente_catering`).
    Los grafos se registran en `langgraph.json`.
    > **Podados** (retirados respecto de `tarea_2_curso_2`): `bioinformatica`, `machinelearning`,
-   > `mlbioinformatica`, `viajes`, `reiki`. De `reiki` se conservó su `rag.py`, hoy en `src/rag/`.
+   > `mlbioinformatica`, `viajes`, `reiki`. De ellos solo se conservó el módulo **RAG**, hoy generalizado
+   > en `src/rag/` (infra del catering).
 3. **Coordinador** (`src/coordinador/`) · hoy el supervisor `StateGraph` heredado. Se **reutilizará** su
    cliente A2A (`a2a.py`) y su catálogo (`catalogo.py`) dentro de `agente_catering` (duda D2).
 4. **Gateway FastAPI** (`src/api/app.py`, `:8820`) · **único** acceso a los agentes, protegido por
@@ -126,7 +127,7 @@ trabajofinalcurso2/
 ├── src/agente_cocinachilena/       catálogo/costeo (se ampliará a 3 cocinas)
 ├── src/agente_administrador/       recepción/orienta (continuidad en revisión)
 ├── src/integraciones/              mcp_langchain.py (adaptador MCP → StructuredTool)
-├── src/rag/                        RAG documental (generalizado del antiguo reiki)
+├── src/rag/                        RAG documental del catering (vector store en Redis)
 ├── src/coordinador/                a2a.py (cliente A2A) · catalogo.py (se reutilizan en agente_catering)
 ├── src/api/app.py                  gateway FastAPI protegido por API_KEY (:8820)
 ├── src/canales/                    web.py (BFF :8821) · correo.py · monitor.py (:8822) · grafo_imagen.py

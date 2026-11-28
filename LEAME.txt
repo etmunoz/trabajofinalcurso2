@@ -118,7 +118,7 @@ ARCHIVOS RELEVANTES (rutas)
     src/agente_cocinachilena/ ..... catálogo/costeo (se ampliará a 3 cocinas)
     src/agente_administrador/ ..... recepción/orienta (continuidad en revisión)
     src/integraciones/mcp_langchain.py ... adaptador del protocolo MCP
-    src/rag/ ...................... RAG documental (generalizado del antiguo reiki)
+    src/rag/ ...................... RAG documental del catering (vector store en Redis)
     src/coordinador/ .............. cliente A2A (a2a.py) + catálogo (catalogo.py)
     src/api/app.py ................ gateway FastAPI (API_KEY)
     src/canales/web.py ............ frontend web (chat + VOZ, login por sesión)

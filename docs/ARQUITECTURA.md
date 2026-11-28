@@ -18,8 +18,9 @@ Documento **vivo**: refleja la complejidad actual del sistema y se actualiza con
 
 Última revisión de arquitectura: **transición desde `tarea_2_curso_2`** — se **podaron** 5 agentes
 (`bioinformatica`, `machinelearning`, `mlbioinformatica`, `viajes`, `reiki`), se **conservaron** 4
-(`meteorologia`, `meteo_mcp`, `cocinachilena`, `administrador`), se generalizó el RAG del antiguo reiki a
-[`src/rag/`](../src/rag/), y se definió el aislamiento propio (puertos 2027/8820/8821/8822, servicios
+(`meteorologia`, `meteo_mcp`, `cocinachilena`, `administrador`), se extrajo el RAG a
+[`src/rag/`](../src/rag/) como infraestructura reusable del catering, y se definió el aislamiento propio
+(puertos 2027/8820/8821/8822, servicios
 `tfc2-*`, `/etc/tfc2.env`, sitios `sabores.etmk.cl` y `monitorsabores.etmk.cl`, rol/base PostgreSQL
 `tfc2`, índice Redis `tfc2_catering_rag`). Backlog y dudas abiertas en
 [`MEJORAS_FUTURAS.md`](MEJORAS_FUTURAS.md). Decisiones:
@@ -141,7 +142,7 @@ tools meteorológicas.
 | Coordinador (reutilizable) | (en gateway) | — | `src/coordinador/` | Cliente A2A (`a2a.py`) + catálogo (`catalogo.py`); se reutilizan en `agente_catering` |
 | Agentes A2A | `tfc2-langgraph` | 2027 | `src/agente_*/` | 4 grafos LangGraph (A2A nativo) |
 | Vigilante fichas | `tfc2-fichas` | — | `tools/configurar_fichas.py` | Re-aplica las agent cards de `src/fichas.py` |
-| RAG documental | — | — | `src/rag/` | RAG sobre documentos (generalizado del antiguo reiki); vector store en Redis |
+| RAG documental | — | — | `src/rag/` | RAG sobre documentos de catering; vector store en Redis (índice propio) |
 | Persistencia | — | — | `src/memoria/`, `src/config/` | Store de la app, config y login. **Objetivo PostgreSQL+InMem; hoy heredado usa SQLite** |
 | Adaptador MCP | — | externo | `src/integraciones/mcp_langchain.py` | Cliente MCP asíncrono y conversión a `StructuredTool` |
 

@@ -95,9 +95,10 @@ Grafos LangGraph servidos por `langgraph dev` (A2A nativo, `:2027`), heredados d
 - **`administrador`** — recepción: orienta y responde preguntas meta. (Su continuidad está en revisión:
   ver duda D3 del PLAN — podría absorberlo `agente_catering`.)
 
-> **Agentes podados** (presentes en `tarea_2_curso_2`, **retirados** de este proyecto):
-> `bioinformatica`, `machinelearning`, `mlbioinformatica`, `viajes` y `reiki`. De `reiki` se **conservó**
-> su `rag.py`, ahora generalizado en [`src/rag/`](src/rag/) como base del RAG documental del catering.
+> **Agentes podados** (estaban en `tarea_2_curso_2`, **retirados** de este proyecto):
+> `bioinformatica`, `machinelearning`, `mlbioinformatica`, `viajes` y `reiki`. Su módulo de RAG se
+> **conservó** como infraestructura, hoy generalizado en [`src/rag/`](src/rag/) y reutilizado para el
+> **RAG documental del catering** (política de clima, contrato, fichas de cocina).
 
 ### Servicios transversales (heredados y conservados)
 
