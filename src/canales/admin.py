@@ -176,17 +176,91 @@ def _vista_perfil(usuario: str) -> str:
 
 
 def _vista_catalogo() -> str:
-    from src.catalogo import datos  # noqa: PLC0415
+    from src.catalogo import bd_catalogo as cat  # noqa: PLC0415
+    r = cat.resumen()
+    # --- ingredientes (editables) ---
+    ings = cat.listar_ingredientes()
+    tr_i = "".join(
+        f"<tr><form class=inline method=post action='/catalogo/ingrediente'>"
+        f"<td>{html.escape(i['nombre'])}<input type=hidden name=nombre value='{html.escape(i['nombre'])}'></td>"
+        f"<td><input name=unidad size=8 value='{html.escape(i['unidad'])}'></td>"
+        f"<td><input name=precio_clp size=7 value='{i['precio_clp']}'></td>"
+        f"<td><input name=kcal size=5 value='{i['kcal']}'></td>"
+        f"<td><input name=grupo size=9 value='{html.escape(i.get('grupo') or '')}'></td>"
+        f"<td><input name=alergenos size=16 value='{html.escape(i.get('alergenos') or '')}'></td>"
+        f"<td><button>Guardar</button></form>"
+        f"<form class=inline method=post action='/catalogo/ingrediente/borrar'>"
+        f"<input type=hidden name=nombre value='{html.escape(i['nombre'])}'>"
+        f"<button class=danger>Borrar</button></form></td></tr>"
+        for i in ings)
+    tabla_i = (f"<h2>Ingredientes ({r['ingredientes']})</h2>"
+               f"<form class=row method=post action='/catalogo/ingrediente'>"
+               f"<input name=nombre placeholder='ingrediente' required><input name=unidad placeholder='unidad (g/ml/unidad)' required>"
+               f"<input name=precio_clp placeholder='CLP/unidad' required><input name=kcal placeholder='kcal'>"
+               f"<input name=grupo placeholder='grupo'><input name=alergenos placeholder='alergenos (coma)'>"
+               f"<button>Agregar/editar</button></form>"
+               f"<table><tr><th>Ingrediente</th><th>Unidad</th><th>CLP/u</th><th>kcal</th><th>grupo</th>"
+               f"<th>alérgenos</th><th>Acción</th></tr>{tr_i}</table>")
+    # --- recetas (por cocina, con costeo y acceso a sus ítems) ---
     secciones = []
     for cocina in ("chilena", "peruana", "china"):
         tr = "".join(
-            f"<tr><td>{html.escape(n)}</td><td>{datos.RECETAS[n]['tipo']}</td>"
-            f"<td>{', '.join(sorted(datos.alergenos_de(n))) or '—'}</td></tr>"
-            for n in datos.recetas_por_cocina(cocina))
-        secciones.append(f"<h2>{cocina.capitalize()}</h2><table>"
-                         f"<tr><th>Receta</th><th>Tipo</th><th>Alérgenos</th></tr>{tr}</table>")
-    return ("<p class=hint>Catálogo en <b>solo lectura</b>. La edición (ingredientes/costos/recetas) se "
-            "habilita cuando el catálogo viva en PostgreSQL (Hito 2 del ROADMAP).</p>" + "".join(secciones))
+            f"<tr><td><a href='/catalogo/receta?nombre={urllib.parse.quote(rc['nombre'])}'>{html.escape(rc['nombre'])}</a></td>"
+            f"<td>{html.escape(rc['tipo'])}</td><td>{rc['porciones_base']}</td>"
+            f"<td>{cat.costear_receta(rc['nombre'], 4).get('por_persona_clp','?')} CLP</td>"
+            f"<td><form class=inline method=post action='/catalogo/receta/borrar'>"
+            f"<input type=hidden name=nombre value='{html.escape(rc['nombre'])}'>"
+            f"<button class=danger>Borrar</button></form></td></tr>"
+            for rc in cat.listar_recetas(cocina))
+        secciones.append(f"<h2>Recetas · {cocina} ({r['por_cocina'].get(cocina,0)})</h2><table>"
+                         f"<tr><th>Receta</th><th>Tipo</th><th>Porc.base</th><th>Costo/persona (x4)</th><th></th></tr>{tr}</table>")
+    nueva = ("<h2>Nueva receta</h2>"
+             "<form class=row method=post action='/catalogo/receta'>"
+             "<input name=nombre placeholder='nombre' required>"
+             "<select name=cocina><option>chilena</option><option>peruana</option><option>china</option></select>"
+             "<select name=tipo><option>entrada</option><option>fondo</option><option>acompanamiento</option>"
+             "<option>postre</option><option>bebida</option></select>"
+             "<input name=porciones_base size=4 placeholder='porc.' required>"
+             "<input name=descripcion placeholder='descripción'>"
+             "<label class=hint><input type=checkbox name=sensible_calor value=1> sensible al calor</label>"
+             "<button>Crear</button></form>"
+             "<p class=hint>Para editar los ingredientes de una receta y ver su costeo, haz clic en su nombre.</p>")
+    return f"<p class=hint>Catálogo en PostgreSQL ({r['backend']}); editable.</p>{tabla_i}{''.join(secciones)}{nueva}"
+
+
+def _vista_receta(nombre: str) -> str:
+    from src.catalogo import bd_catalogo as cat  # noqa: PLC0415
+    r = cat.ver_receta(nombre)
+    if "nota" in r:
+        return f"<p class=hint>{html.escape(r['nota'])}</p>"
+    costo = cat.costear_receta(nombre, 4)
+    items = "".join(
+        f"<tr><td>{html.escape(it['ingrediente'])}</td>"
+        f"<td><form class=inline method=post action='/catalogo/item'>"
+        f"<input type=hidden name=receta value='{html.escape(nombre)}'>"
+        f"<input type=hidden name=ingrediente value='{html.escape(it['ingrediente'])}'>"
+        f"<input name=cantidad size=6 value='{it['cantidad']}'> {html.escape(it['unidad'])}"
+        f"<button>Guardar</button></form></td>"
+        f"<td><form class=inline method=post action='/catalogo/item/borrar'>"
+        f"<input type=hidden name=receta value='{html.escape(nombre)}'>"
+        f"<input type=hidden name=ingrediente value='{html.escape(it['ingrediente'])}'>"
+        f"<button class=danger>Quitar</button></form></td></tr>"
+        for it in r["ingredientes"])
+    ings = cat.listar_ingredientes()
+    opts = "".join(f"<option>{html.escape(i['nombre'])}</option>" for i in ings)
+    return (f"<p><a href='/catalogo'>&larr; Catálogo</a></p>"
+            f"<p><b>{html.escape(nombre)}</b> · {html.escape(r['cocina'])} · {html.escape(r['tipo'])} · "
+            f"porciones base {r['porciones_base']}</p>"
+            f"<p class=hint>{html.escape(r.get('descripcion') or '')}</p>"
+            f"<p><b>Costo (4 personas):</b> {costo.get('total_clp','?')} CLP · "
+            f"{costo.get('por_persona_clp','?')} CLP/persona · <b>Alérgenos:</b> "
+            f"{', '.join(cat.alergenos_de(nombre)) or '—'}</p>"
+            f"<h2>Ingredientes de la receta</h2>"
+            f"<form class=row method=post action='/catalogo/item'>"
+            f"<input type=hidden name=receta value='{html.escape(nombre)}'>"
+            f"<select name=ingrediente>{opts}</select><input name=cantidad size=6 placeholder='cantidad' required>"
+            f"<button>Agregar ingrediente</button></form>"
+            f"<table><tr><th>Ingrediente</th><th>Cantidad</th><th></th></tr>{items}</table>")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -252,7 +326,10 @@ class Handler(BaseHTTPRequestHandler):
                 cuerpo = _vista_perfiles() + (_vista_perfil(usuario) if usuario else "")
                 return self._responder(_pagina("Perfiles", cuerpo, msg))
             if ruta == "/catalogo":
-                return self._responder(_pagina("Catálogo (lectura)", _vista_catalogo(), msg))
+                return self._responder(_pagina("Catálogo (editable)", _vista_catalogo(), msg))
+            if ruta == "/catalogo/receta":
+                nombre = (q.get("nombre") or [""])[0]
+                return self._responder(_pagina(f"Receta: {nombre}", _vista_receta(nombre), msg))
         except Exception as e:  # noqa: BLE001
             return self._responder(_pagina("Error", f"<p class=hint>{html.escape(type(e).__name__)}: {html.escape(str(e))}</p>"), 500)
         return self._responder(_pagina("No encontrado", "<p>Ruta no encontrada.</p>"), 404)
@@ -288,6 +365,32 @@ class Handler(BaseHTTPRequestHandler):
                 bd.guardar_perfil(f.get("usuario", ""), nombre=f.get("nombre", ""),
                                   idioma=f.get("idioma", ""), saludo=f.get("saludo", ""))
                 return self._redirect("/perfiles?usuario=" + urllib.parse.quote(f.get("usuario", "")), "Perfil guardado.")
+            if ruta == "/catalogo/ingrediente":
+                from src.catalogo import bd_catalogo as cat  # noqa: PLC0415
+                cat.upsert_ingrediente(f.get("nombre", ""), f.get("unidad", ""), f.get("precio_clp") or 0,
+                                       f.get("kcal") or 0, f.get("grupo", ""), f.get("alergenos", ""))
+                return self._redirect("/catalogo", "Ingrediente guardado.")
+            if ruta == "/catalogo/ingrediente/borrar":
+                from src.catalogo import bd_catalogo as cat  # noqa: PLC0415
+                ok = cat.borrar_ingrediente(f.get("nombre", ""))
+                return self._redirect("/catalogo", "Ingrediente borrado." if ok else "No se puede borrar (en uso).")
+            if ruta == "/catalogo/receta":
+                from src.catalogo import bd_catalogo as cat  # noqa: PLC0415
+                cat.upsert_receta(f.get("nombre", ""), f.get("cocina", ""), f.get("tipo", ""),
+                                  f.get("porciones_base") or 0, f.get("descripcion", ""), bool(f.get("sensible_calor")))
+                return self._redirect("/catalogo", "Receta guardada.")
+            if ruta == "/catalogo/receta/borrar":
+                from src.catalogo import bd_catalogo as cat  # noqa: PLC0415
+                cat.borrar_receta(f.get("nombre", ""))
+                return self._redirect("/catalogo", "Receta borrada.")
+            if ruta == "/catalogo/item":
+                from src.catalogo import bd_catalogo as cat  # noqa: PLC0415
+                cat.set_item(f.get("receta", ""), f.get("ingrediente", ""), f.get("cantidad") or 0)
+                return self._redirect("/catalogo/receta?nombre=" + urllib.parse.quote(f.get("receta", "")), "Ítem guardado.")
+            if ruta == "/catalogo/item/borrar":
+                from src.catalogo import bd_catalogo as cat  # noqa: PLC0415
+                cat.borrar_item(f.get("receta", ""), f.get("ingrediente", ""))
+                return self._redirect("/catalogo/receta?nombre=" + urllib.parse.quote(f.get("receta", "")), "Ítem quitado.")
         except Exception as e:  # noqa: BLE001
             return self._responder(_pagina("Error", f"<p class=hint>{html.escape(type(e).__name__)}: {html.escape(str(e))}</p>"), 500)
         return self._responder(_pagina("No encontrado", "<p>Ruta no encontrada.</p>"), 404)
