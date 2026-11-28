@@ -2,7 +2,7 @@
 > **Archivo:** `docs/APRENDIZAJES.md`
 > **Objetivo:** Guía práctica para una sesión nueva: aprendizajes, gotchas y atajos de las construcciones ya hechas (dev LOCAL en Mac + deploy en la VPS)
 > **Autor:** Ezequiel Muñoz
-> **Creación:** 20261127 · **Última modificación:** 20261127
+> **Creación:** 20261127 · **Última modificación:** 20261128
 <!--/encabezado-grupo-->
 
 # Aprendizajes y gotchas — guía para nuevas sesiones
@@ -10,6 +10,12 @@
 > Léelo **antes de empezar**. Son cosas que ya costaron tiempo; tenerlas presentes ahorra horas.
 > Contexto del flujo: **el desarrollo se hace en el Mac (local) y el despliegue en la VPS (web6)**.
 > Ese split es la fuente de la mayoría de las sorpresas.
+>
+> Estas lecciones vienen de las construcciones previas del grupo (`tarea_2_curso_2` y otros proyectos
+> en la misma VPS) y aplican directamente a **`trabajofinalcurso2`** ("Catering Sabores de Chile"),
+> que deriva de `tarea_2_curso_2`. Donde abajo se nombra este proyecto, el aislamiento propio es:
+> puertos **2027/8820/8821/8822**, servicios **`tfc2-*`**, `EnvironmentFile` **`/etc/tfc2.env`**,
+> rol/base PostgreSQL **`tfc2`** e índice Redis **`tfc2_catering_rag`**.
 
 ---
 
@@ -54,9 +60,10 @@ conviene la VPS; lo hermético (tests sin red/secretos) corre local.
   - **Patrón de memoria con tolerancia total:** PostgreSQL es el almacén **primario** de la memoria
     persistente; `InMemorySaver` es **solo el fallback** cuando la conexión a Postgres falla. No tratar
     Postgres como "opcional": es el hogar de la memoria durable, InMem es la red de seguridad.
-  - **PostgreSQL es un servicio COMPARTIDO** del servidor (lo usan varios proyectos). Cada proyecto usa un
-    **rol/base dedicados** (p. ej. `recetario`), con su propio `PG_DSN`. **Nunca** instalar otra instancia
-    ni reconfigurar la compartida: solo `CREATE ROLE`/`CREATE DATABASE` para lo tuyo.
+  - **PostgreSQL es un servicio COMPARTIDO de producción** del servidor (lo usan varios proyectos). Cada
+    proyecto usa un **rol/base dedicados** (en este proyecto, `tfc2`), con su propio `PG_DSN`. **Nunca**
+    instalar otra instancia ni reconfigurar la compartida ni tocar DBs ajenas: solo `CREATE ROLE`/`CREATE
+    DATABASE` para lo tuyo, con `timeout` corto.
   - **El patrón "primario + fallback volátil" puede cubrir TODA la persistencia**, no solo el checkpointer:
     si se centraliza el store (conversaciones, allowlist, eventos, …) en Postgres (reescribir
     `src/memoria/bd.py` a `psycopg`), envolverlo con una capa que, si Postgres cae, degrade a memoria
@@ -70,8 +77,9 @@ conviene la VPS; lo hermético (tests sin red/secretos) corre local.
   `*-fichas`.
 
 ## 3. Secretos y accesos
-- **`/etc/<proyecto>.env`** en la VPS (p. ej. `/etc/recetario.env`) es `root:client1 640`: `web6` lo **lee**
-  (está en el grupo `client1`), pero **no** lee `/etc` de otros proyectos ni `/opt/...` (son de `root`).
+- **`/etc/<proyecto>.env`** en la VPS (en este proyecto, `/etc/tfc2.env`) es `root:client1 640`: `web6`
+  lo **lee** (está en el grupo `client1`), pero **no** lee `/etc` de otros proyectos ni `/opt/...` (son
+  de `root`).
 - **Leer un secreto sin exponerlo:** `grep '^VAR=' /etc/x.env | cut -d= -f2-` dentro de un `$( )` y
   **no** hacer `echo` del valor; o escribir con `... | sudo tee -a` / redirección a archivo.
 - **Generar/rotar clave sin que pase por el chat:** `PW=$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 24)`
@@ -97,8 +105,10 @@ conviene la VPS; lo hermético (tests sin red/secretos) corre local.
 - **Orden de arranque:** `*-fichas` y `*-api` esperan a `:<puerto>/ok` de langgraph. Si un grafo falla
   al cargar (p. ej. el checkpointer), el server no levanta y `*-fichas` da **timeout** — revisar el log
   de langgraph corriéndolo a mano en un puerto alterno.
-- **Aislamiento entre proyectos:** cada uno con sus **servicios y puertos propios** (t2c2: 2025/8796/
-  8797/8798; recetario: 2026/8810/8811/8812) y su propio `/etc/<proyecto>.env`. Nunca compartir puertos.
+- **Aislamiento entre proyectos:** cada uno con sus **servicios y puertos propios** (este proyecto
+  `tfc2`: 2027/8820/8821/8822; otros proyectos conviven en otros puertos del servidor) y su propio
+  `/etc/<proyecto>.env`. Nunca compartir puertos ni servicios. Ojo con el bloque libre verificado en el
+  server (ver `PLAN.md`).
 
 ## 6. Git y colaboración
 - **Push de archivos grandes:** el `http.postBuffer` por defecto es chico → `error: RPC failed; HTTP 400`.

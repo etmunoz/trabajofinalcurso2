@@ -1,51 +1,75 @@
 ===============================================================================
- TAREA 2 · CURSO 2 — Sistema multi-agente A2A (integración, mejora y despliegue)
+ TRABAJO FINAL · CURSO 2 — "Catering Sabores de Chile" (multi-agente A2A)
  Grupo: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
- Repositorio: https://github.com/etmunoz/tarea_2_curso_2   (público)
+ Repositorio: https://github.com/etmunoz/trabajofinalcurso2   (PRIVADO)
 ===============================================================================
 
 QUÉ ES ESTE REPOSITORIO
 -----------------------
-Este es el repositorio de la **Tarea 2 · Curso 2**. Toma como base la Tarea 1
-(tarea_1_curso_2) e **integra TODOS sus agentes** en un solo sistema, conectado a
-canales de uso reales y desplegado en una **VPS dedicada** (aislada de la Tarea 1).
+Este es el repositorio del TRABAJO FINAL · CURSO 2, caso "Catering Sabores de
+Chile". DERIVA de tarea_2_curso_2: conserva toda su arquitectura multiagente A2A
+y la reorienta a un asistente para el equipo de ventas de una empresa de catering.
 
+Es un asistente que COTIZA eventos (matrimonios, cumpleaños, eventos de empresa)
+con menús de TRES COCINAS (chilena, peruana y china), ajusta menú y logística
+según el CLIMA del día del evento (delegando por A2A al agente meteorologia),
+responde consultas de menú y alérgenos y prepara pedidos que SOLO se cierran con
+aprobación humana. El diseño completo del caso está en docs/PROPUESTA.txt.
 
-El objetivo es crear una plataforma multiagente que integra agentes de inteligencia
-artificial especializados mediante el protocolo Agent-to-Agent (A2A), incorporando 
-capacidades de orquestación, acceso a fuentes de información externas mediante Model 
-Context Protocol (MCP), interacción multimodal y persistencia de conversaciones.
+>>> ESTADO ACTUAL (leer con atención) <<<
+    Hoy el repo es un CLON EN TRANSICIÓN de tarea_2_curso_2 + un PLAN. La
+    infraestructura heredada FUNCIONA (gateway, web+voz, correo, monitor,
+    coordinador/A2A, guardrails, agentes conservados, RAG y MCP), pero el CASO de
+    catering AÚN NO está implementado. El agente principal agente_catering, las 3
+    cocinas, las reglas de clima, GraphRAG y la migración a PostgreSQL están
+    PLANIFICADOS (ver PLAN.md y docs/PROPUESTA.txt): describen el objetivo, no lo
+    construido.
 
+OBJETIVO DE NOTA
+----------------
+Base obligatoria 3,0 (nota 4,0) + ampliaciones (GraphRAG, RAG documental, MCP,
+memoria persistente, control/aprobación humana) para apuntar a 7,0.
 
-Respecto de la Tarea 1, aquí los agentes están **mejorados** y se agregaron
-capacidades nuevas:
+ARQUITECTURA (resumen)
+----------------------
+  * AGENTE PRINCIPAL (PLANIFICADO): agente_catering = router + worker (ReAct). El
+    MISMO agente clasifica 5 intenciones (cotizar / modificar / consultar /
+    confirmar / fuera_alcance) Y ejecuta el trabajo con sus herramientas. Para el
+    clima delega por A2A a meteorologia. Vivirá en la capa FastAPI (con
+    PostgresSaver) para habilitar ReAct durable + interrupt(). Aún NO existe.
+  * ESPECIALISTAS CONSERVADOS (4 agentes A2A, heredados de tarea_2):
+      - meteorologia .. clima REAL de Chile (Open-Meteo); destino de la A2A.
+      - meteo_mcp ..... clima MUNDIAL vía MCP de Meteosource (p. ej. Mendoza),
+                        con respaldo keyless Open-Meteo si el MCP no está.
+      - cocinachilena . catálogo/costeo; se AMPLIARÁ a las 3 cocinas (datos).
+      - administrador . recepción/orienta (su continuidad está en revisión, D3).
+    Agentes PODADOS (retirados respecto de tarea_2): bioinformatica,
+    machinelearning, mlbioinformatica, viajes y reiki. De reiki se conservó su
+    rag.py, hoy en src/rag/ (base del RAG documental del catering).
+  * SERVICIOS TRANSVERSALES (heredados): gateway FastAPI (único acceso, API_KEY),
+    canal web + voz (login multiusuario), correo (allowlist), monitor
+    (backoffice; alojará la aprobación humana y la tabla ejecuciones).
 
-  * 9 agentes A2A coordinados por un SUPERVISOR: meteorología, reiki (RAG),
-    bioinformática (UniProt en vivo), ML-bioinformática, machine learning,
-    cocina chilena, viajes, administrador (recepción) y meteo_mcp.
-  * USO DE MCP (Model Context Protocol): el agente meteo_mcp consulta clima
-    MUNDIAL a través de un servidor MCP de Meteosource, con respaldo automático
-    keyless (Open-Meteo) si el servicio de pago no está disponible.
-  * INTERACCIÓN POR VOZ con los agentes: se le habla al sitio (voz a texto),
-    el agente responde y la respuesta se lee en voz alta (texto a voz).
-  * Mejoras SUCESIVAS a los agentes (datos reales, mejor ruteo, diferenciación
-    de especialidades, memoria durable del coordinador, etc.), todas registradas
-    paso a paso en la bitácora del curso (ver más abajo).
-
-ACCESO (VPS dedicada, se puede probar en vivo)
-----------------------------------------------
-  * Aplicación (chat + voz):   https://tarea2curso2.etmk.cl/
-  * Interacción por voz:        https://tarea2curso2.etmk.cl/voz   (Chrome/Edge + micrófono)
-  * Monitor / backoffice:       https://monitortarea2curso2.etmk.cl/
+ACCESO (VPS, se podrá probar en vivo cuando esté desplegado)
+------------------------------------------------------------
+  * Aplicación (chat + voz):   https://sabores.etmk.cl/
+  * Interacción por voz:        https://sabores.etmk.cl/voz   (Chrome/Edge + micrófono)
+  * Monitor / backoffice:       https://monitorsabores.etmk.cl/
 
   El sitio tiene login por usuario (multiusuario). Las CREDENCIALES de acceso para
-  el equipo docente (usuarios y claves del chat/voz y del monitor) están en el archivo:
+  el equipo docente van en el archivo:
 
-        >>>  CREDENCIALES.txt  <<<   (adjunto al ZIP de entrega)
+        >>>  CREDENCIALES.txt  <<<   (LOCAL, gitignored; se entrega aparte)
 
-  IMPORTANTE: lea ese archivo para obtener los accesos. NO está en el repositorio
-  público por seguridad; se entrega solo adjunto al ZIP. La entrega también es
-  reproducible en LOCAL (ver README.md).
+  IMPORTANTE: CREDENCIALES.txt NO está en el repositorio por seguridad. Las
+  credenciales de prueba se envían al docente por correo directo, como pide la
+  pauta. La entrega también es reproducible en LOCAL (ver README.md).
+
+PUERTOS Y SERVICIOS (aislamiento propio)
+----------------------------------------
+  * Puertos (127.0.0.1): langgraph 2027 · gateway API 8820 · web 8821 · monitor 8822
+  * Servicios systemd:   tfc2-langgraph, tfc2-api, tfc2-web, tfc2-monitor, tfc2-fichas
+  * EnvironmentFile:     /etc/tfc2.env  (640, root:client1)
 
 SEGURIDAD (protecciones incorporadas)
 -------------------------------------
@@ -55,68 +79,66 @@ SEGURIDAD (protecciones incorporadas)
   * Los agentes y el gateway escuchan SOLO en 127.0.0.1 (no se exponen).
   * Login multiusuario: claves con PBKDF2+salt, clave inicial única con cambio
     obligatorio, cookie HttpOnly+SameSite+Secure, anti-fuerza-bruta, HTTPS forzado.
-  * Guardrails de entrada/salida en el coordinador (incluye defensa anti-ofuscación);
-    la respuesta de un agente se trata como DATO, nunca como instrucción.
+  * Guardrails de entrada/salida; la respuesta de un agente se trata como DATO,
+    nunca como instrucción.
   * Correo solo a una allowlist (nunca auto-envío).
-  * SECRETOS FUERA DEL REPOSITORIO: claves y tokens viven en /etc/t2c2.env del VPS
+  * SECRETOS FUERA DEL REPOSITORIO: claves y tokens viven en /etc/tfc2.env del VPS
     o en el almacén de config; en el repo solo hay .env.example con valores ficticios.
+
+PERSISTENCIA (objetivo: PostgreSQL + InMem, sin SQLite)
+-------------------------------------------------------
+  El OBJETIVO es que toda la persistencia viva en PostgreSQL (hilos del agente
+  principal, store de la app, catálogo, config, login) con InMemory como fallback
+  (tolerancia total). La migración está PLANIFICADA; el código heredado AÚN usa
+  SQLite. PostgreSQL es una instancia COMPARTIDA de producción -> rol/base
+  dedicados "tfc2", sin tocar lo de otros proyectos. Redis es el del usuario en la
+  VPS (compartido), con índice propio "tfc2_catering_rag" para el RAG.
 
 ARCHIVOS RELEVANTES (rutas)
 ---------------------------
-  Enunciado oficial del docente:
-    taller_implementacion_agentes_tarea_2_curso_2.pdf
+  Diseño y plan:
+    PLAN.md ................ plan de aislamiento, decisiones y despliegue (al día)
+    docs/PROPUESTA.txt ..... diseño del caso (usuarios, límites, 12 escenarios)
+    docs/Pauta_tarea_final_Curso_2.pdf ... enunciado oficial del docente
 
   Documentación principal:
-    README.md .............. visión, integrantes/aportes, opción elegida, cómo instalar/levantar/probar
+    README.md .............. qué es, arquitectura, cómo instalar/levantar/probar
     AGENTS.md .............. arquitectura y reglas de trabajo del sistema
-    ARQUITECTURA.txt ....... diagrama de arquitectura en texto (ASCII): visión general rápida
-    docs/ARQUITECTURA.md ... diagrama técnico (vivo, Mermaid): componentes, flujos y fuentes de datos
-    docs/decisiones/ADR-0001-memoria-corto-plazo.md ... decisión de memoria del coordinador
-    docs/MEJORAS_FUTURAS.md  backlog de mejoras
+    CONVENCIONES.md ........ convenciones de código, encabezados y bitácora
+    ARQUITECTURA.txt ....... diagrama de arquitectura en texto (ASCII): visión rápida
+    docs/ARQUITECTURA.md ... diagrama técnico (vivo, Mermaid): componentes y flujos
+    docs/decisiones/ADR-0001-memoria-corto-plazo.md ... decisión de memoria (checkpointer)
+    docs/MEJORAS_FUTURAS.md  backlog de mejoras / dudas abiertas
+    docs/APRENDIZAJES.md ... gotchas y atajos de dev local (Mac) + deploy (VPS)
 
   Código (src/):
-    src/agente_<funcionalidad>/ ... los 9 agentes A2A (graph.py, herramientas.py, prompts.py)
-    src/agente_meteo_mcp/ ......... agente que usa MCP (Meteosource) + respaldo Open-Meteo
+    src/agente_catering/ .......... (PLANIFICADO) agente principal router+worker ReAct
+    src/agente_meteorologia/ ...... clima REAL de Chile (destino de la A2A)
+    src/agente_meteo_mcp/ ......... clima mundial vía MCP Meteosource + respaldo Open-Meteo
+    src/agente_cocinachilena/ ..... catálogo/costeo (se ampliará a 3 cocinas)
+    src/agente_administrador/ ..... recepción/orienta (continuidad en revisión)
     src/integraciones/mcp_langchain.py ... adaptador del protocolo MCP
-    src/coordinador/ .............. SUPERVISOR (guardias + ruteo por turno)
+    src/rag/ ...................... RAG documental (generalizado del antiguo reiki)
+    src/coordinador/ .............. cliente A2A (a2a.py) + catálogo (catalogo.py)
     src/api/app.py ................ gateway FastAPI (API_KEY)
     src/canales/web.py ............ frontend web (chat + VOZ, login por sesión)
     src/canales/monitor.py ........ monitor (accesos 200/401, eventos, cuota, /config)
     src/canales/correo.py ......... despacho de correo (allowlist)
-    src/memoria/ .................. store de la app en SQLite (conversaciones, allowlist, despachos, accesos, eventos, perfiles)
-    src/coordinador/ (checkpointer)  MEMORIA DURABLE del coordinador en PostgreSQL (PostgresSaver):
-                                     guarda el estado del hilo/seguimiento y sobrevive reinicios. Tiene
-                                     FALLBACK AUTOMÁTICO: si PostgreSQL no está disponible (o no hay
-                                     PG_DSN), cae a memoria en RAM (InMemorySaver) sin romperse (ADR-0001)
+    src/memoria/ .................. store de la app (hoy SQLite; objetivo PostgreSQL+InMem)
     src/config/ ................... almacén de config y login de usuarios
 
   Despliegue:
-    deploy/README-T2.md .............. guía de despliegue (servicios systemd + proxy HTTPS)
-    deploy/CHECKLIST-ACTIVACION.md ... checklist de activación en la VPS
+    deploy/GUIA-DESPLIEGUE-VPS.md .... guía para crear todo en la VPS (PG, Redis, env, systemd, URLs, usuarios, SSL)
+    deploy/tfc2.env.example .......... plantilla del EnvironmentFile /etc/tfc2.env
     deploy/deploy_local_a_vps.sh ..... script de despliegue local -> VPS
 
-  Herramientas (tools/):
-    tools/reset_evaluador.py ..... deja "en cero" el contexto de prueba del evaluador
-    tools/prueba_voz_correo.py ... prueba E2E reproducible voz -> chat -> correo
-    tools/configurar_fichas.py ... aplica las fichas (agent cards) a los agentes
-
-EVIDENCIAS (dónde están)
-------------------------
-  Carpeta:  evidencias/
-    evidencias/EVIDENCIAS.md ... índice y tabla de casos (con los 5 campos de la rúbrica:
-                                 entorno/fecha, solicitud, resultado esperado, obtenido, observaciones)
-    evidencias/ui/ ............. capturas del chat web (pedido -> ruteo -> respuesta)
-    evidencias/voz_correo/ ..... prueba E2E voz->chat->correo (casos 11 y 11b) + resultados
-    evidencias/agentes_local.md  funcionamiento LOCAL de todos los agentes (9/9)
-    evidencias/backend_local.md  control de acceso 401/200, consulta real, memoria durable
-    evidencias/*.md (fallos, inyeccion_prompt, pruebas-*) ... pruebas de seguridad/robustez
-
-BITÁCORA (mejoras sucesivas, trazabilidad completa)
----------------------------------------------------
+BITÁCORA (mejoras sucesivas, trazabilidad)
+------------------------------------------
   Cada cambio queda registrado como prompt + salida + evidencia:
     prompts_ejecutados/ ... el prompt de cada paso (qué se pidió)
     respuestas/ ........... la salida de cada paso (qué se hizo y cómo se verificó)
     evidencias/ ........... la evidencia asociada
+  Hoy esas carpetas están VACÍAS (el proyecto recién parte); se irán llenando.
 
 -------------------------------------------------------------------------------
  Para instalar y levantar el sistema (local o en servidor), ver README.md.

@@ -1,0 +1,24 @@
+# --8<-- encabezado-grupo
+# Archivo: deploy/systemd/tfc2-monitor.service
+# Objetivo: Servicio systemd · Monitor/backoffice (accesos, despachos, registro, aprobación humana) :8822, solo 127.0.0.1.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile" (aislado de t2c2-* y recetario-*).
+# Nota: User/Group y rutas deben coincidir con el sitio ISPConfig que aloje trabajofinalcurso2/ (confirmar al desplegar).
+# --8<-- fin-encabezado-grupo
+[Unit]
+Description=TFC2 - Monitor/backoffice (:8822)
+After=network-online.target tfc2-api.service
+Wants=network-online.target
+
+[Service]
+User=web6
+Group=client1
+WorkingDirectory=/var/www/clients/client1/web6/home/etmkuseretmk2/trabajofinalcurso2
+Environment=HOME=/var/www/clients/client1/web6/home/etmkuseretmk2
+Environment=PATH=/var/www/clients/client1/web6/home/etmkuseretmk2/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/tfc2.env
+ExecStart=/var/www/clients/client1/web6/home/etmkuseretmk2/.local/bin/uv run python src/canales/monitor.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

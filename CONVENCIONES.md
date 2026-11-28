@@ -1,14 +1,14 @@
 <!--encabezado-grupo-->
 > **Archivo:** `CONVENCIONES.md`  
-> **Objetivo:** Convenciones de desarrollo de la Tarea 2 (encabezado de archivos + registro de prompts + commits)  
+> **Objetivo:** Convenciones de desarrollo del Trabajo Final (encabezado de archivos + registro de prompts + commits)  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261117 1430 · **Última modificación:** 20261117 1430
+> **Creación:** 20261117 1430 · **Última modificación:** 20261128 1600
 <!--/encabezado-grupo-->
 
-# Convenciones de desarrollo — Tarea 2
+# Convenciones de desarrollo — Trabajo Final · Curso 2 ("Catering Sabores de Chile")
 
-Heredadas del Taller 1 (`tarea_1_curso_2`) y adaptadas. **Todo en español (Chile)**; horarios en
-`America/Santiago`.
+Heredadas de `tarea_2_curso_2` (que a su vez las tomó del Taller 1, `tarea_1_curso_2`) y adaptadas.
+**Todo en español (Chile)**; horarios en `America/Santiago`.
 
 ## 1. Encabezado de archivos (obligatorio)
 

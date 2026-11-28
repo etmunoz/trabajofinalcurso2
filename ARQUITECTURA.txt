@@ -1,5 +1,9 @@
-                         SISTEMA MULTIAGENTE A2A
+            SISTEMA MULTIAGENTE A2A — "Catering Sabores de Chile"
+                   (Trabajo Final · Curso 2 · deriva de tarea_2)
   ====================================================================
+    (*) agente_catering está PLANIFICADO (aún no existe): el "agente
+        principal" router+worker que exige la pauta. Los 4 especialistas
+        y los servicios transversales son HEREDADOS y funcionan.
 
                          +------------------------+
                          |        USUARIOS        |
@@ -8,45 +12,45 @@
                                      |
                                      v
                          +------------------------+
-                         |      FRONTEND WEB      |
+                         |   FRONTEND WEB (:8821)  |
                          | HTTPS / Login / STT-TTS|
                          +-----------+------------+
                                      |
                                      v
                          +------------------------+
-                         |    GATEWAY FASTAPI     |
+                         | GATEWAY FASTAPI (:8820) |
                          | API KEY / Autorizacion |
                          +-----------+------------+
                                      |
                                      v
                          +------------------------+
-                         |     SUPERVISOR A2A     |
-                         | Ruteo / Guardrails     |
-                         | Contexto / Coordinacion|
+                         | AGENTE_CATERING (*)    |
+                         | router + worker (ReAct)|
+                         | 5 intenciones + tools  |
+                         | PostgresSaver+interrupt|
                          +-----------+------------+
                                      |
+                       delega por A2A (:2027) / MCP
                +---------------------+---------------------+
                |                     |                     |
                v                     v                     v
     +-------------------+ +-------------------+ +-------------------+
-    |   Meteorologia    | |    Reiki (RAG)    | |  Bioinformatica   |
-    +-------------------+ +-------------------+ +-------------------+
-    | ML-Bioinformatica | | Machine Learning  | |   Cocina chilena  |
-    +-------------------+ +-------------------+ +-------------------+
-    |      Viajes       | |   Administrador   | |     Meteo MCP     |
-    +-------------------+ +-------------------+ +-------------------+
-               |                     |                     |
-               v                     v                     v
-    +-------------------+ +-------------------+ +-------------------+
-    |   Herramientas    | | Fuentes de datos  | |   Servidor MCP    |
-    |   especializadas  | |   UniProt / RAG   | |    Meteosource    |
-    +-------------------+ +-------------------+ +---------+---------+
-                                                         |
-                                                         v
-                                               +-------------------+
-                                               |     Open-Meteo    |
-                                               | Respaldo automatico|
-                                               +-------------------+
+    |   Meteorologia    | |     Meteo MCP     | |  Cocina chilena   |
+    | clima REAL Chile  | | clima mundial MCP | | catalogo/costeo   |
+    | (destino de A2A)  | | (p.ej. Mendoza)   | | (ampliar 3 cocinas)|
+    +-------------------+ +---------+---------+ +-------------------+
+    |   Administrador   |           |
+    | recepcion/orienta |           v
+    +-------------------+ +-------------------+
+                          |   Servidor MCP    |
+                          |    Meteosource    |
+                          +---------+---------+
+                                    |
+                                    v
+                          +-------------------+
+                          |     Open-Meteo    |
+                          | respaldo keyless  |
+                          +-------------------+
 
   ====================================================================
                        SERVICIOS TRANSVERSALES
@@ -54,18 +58,26 @@
 
     +-------------------+ +-------------------+ +-------------------+
     |   Persistencia    | |  Monitorizacion   | |      Correo       |
-    | SQLite + Postgres | |    Backoffice     | |     Allowlist     |
+    | PostgreSQL + InMem| |    Backoffice     | |     Allowlist     |
+    |    (sin SQLite)   | | (:8822) + ejecuc. | |                   |
     +-------------------+ +-------------------+ +-------------------+
 
-    (*) Persistencia:
-        - SQLite .......... store de la app (conversaciones, allowlist, eventos, perfiles)
-        - PostgreSQL ...... MEMORIA DURABLE del coordinador (checkpointer del hilo),
-                            con FALLBACK AUTOMATICO a memoria en RAM (InMemory) si
-                            PostgreSQL no esta disponible.
+    (*) Persistencia (OBJETIVO; migracion PLANIFICADA, hoy codigo
+        heredado aun usa SQLite):
+        - PostgreSQL ...... almacen PRIMARIO de TODA la persistencia:
+                            hilos del agente principal (PostgresSaver),
+                            store de la app (conversaciones, allowlist,
+                            despachos, accesos, eventos, perfiles,
+                            ejecuciones), catalogo, config y login.
+                            Instancia COMPARTIDA de produccion ->
+                            rol/base dedicados "tfc2" (no tocar lo ajeno).
+        - InMemory ........ FALLBACK automatico si PostgreSQL no esta
+                            disponible (tolerancia total).
 
     +-------------------+ +-------------------+ +-------------------+
-    |     Seguridad     | |   Configuracion   | | Registro de eventos|
-    |    Guardrails     | |     Secretos      | |    Trazabilidad   |
+    |     Seguridad     | |   Configuracion   | |  RAG documental   |
+    |    Guardrails     | |     Secretos      | | Redis (indice     |
+    |                   | |  /etc/tfc2.env    | | tfc2_catering_rag)|
     +-------------------+ +-------------------+ +-------------------+
 
   ====================================================================
@@ -75,5 +87,6 @@
     +---------------------------------------------------------------+
     |                         VPS DEDICADA                          |
     |                                                               |
-    |   Proxy HTTPS | systemd | Servicios locales | 127.0.0.1       |
+    |   Proxy HTTPS | systemd (tfc2-*) | locales | 127.0.0.1        |
+    |   sabores.etmk.cl (:8821) · monitorsabores.etmk.cl (:8822)    |
     +---------------------------------------------------------------+
