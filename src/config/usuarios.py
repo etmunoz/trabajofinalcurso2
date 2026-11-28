@@ -1,44 +1,36 @@
 # --8<-- encabezado-grupo
 # Archivo: src/config/usuarios.py
-# Objetivo: Usuarios del frontend: claves hasheadas (PBKDF2), cambio obligatorio al primer ingreso y reset por admin (SQLite).
+# Objetivo: Usuarios del frontend: claves PBKDF2, cambio obligatorio y reset por admin, en PostgreSQL+InMem.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 2055
-# Última modificación: 20261117 2055
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Almacén de usuarios del frontend web (login con sesión).
 
 Claves hasheadas con PBKDF2-HMAC-SHA256 (salt por usuario). Soporta: alta/seed con una clave inicial
 única y `debe_cambiar=1`; verificación; cambio de clave por el propio usuario (quita el flag); reset por
-un admin (vuelve a dejar `debe_cambiar=1`). Ruta por env USUARIOS_DB (def. <repo>/logs/usuarios.sqlite).
+un admin (vuelve a dejar `debe_cambiar=1`). **Persistencia: PostgreSQL primario + InMem fallback**
+(ver src/config/almacen.py); ya no usa `usuarios.sqlite` en disco.
 """
 from __future__ import annotations
 
 import hashlib
 import hmac
-import os
 import secrets
-import sqlite3
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-_RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DB = os.environ.get("USUARIOS_DB", os.path.join(_RAIZ, "logs", "usuarios.sqlite"))
+from src.config import almacen
+
 _TZ = ZoneInfo("America/Santiago")
-DDL = ("CREATE TABLE IF NOT EXISTS usuarios (usuario TEXT PRIMARY KEY, salt TEXT, hash TEXT, "
-       "debe_cambiar INTEGER NOT NULL DEFAULT 1, rol TEXT NOT NULL DEFAULT 'user', ts TEXT);")
+DDL = ["CREATE TABLE IF NOT EXISTS usuarios (usuario TEXT PRIMARY KEY, salt TEXT, hash TEXT, "
+       "debe_cambiar INTEGER NOT NULL DEFAULT 1, rol TEXT NOT NULL DEFAULT 'user', ts TEXT)"]
 
 
 def _ahora() -> str:
     return datetime.now(_TZ).isoformat(timespec="seconds")
-
-
-def _conn() -> sqlite3.Connection:
-    os.makedirs(os.path.dirname(DB), exist_ok=True)
-    c = sqlite3.connect(DB)
-    c.row_factory = sqlite3.Row
-    c.executescript(DDL)
-    return c
 
 
 def _hash(clave: str, salt: str) -> str:
@@ -48,14 +40,17 @@ def _hash(clave: str, salt: str) -> str:
 def crear(usuario: str, clave: str, rol: str = "user", debe_cambiar: int = 1) -> None:
     """Objetivo: crear/reemplazar un usuario con su clave hasheada."""
     salt = secrets.token_hex(16)
-    with _conn() as c:
-        c.execute("INSERT OR REPLACE INTO usuarios (usuario, salt, hash, debe_cambiar, rol, ts) "
-                  "VALUES (?,?,?,?,?,?)", (usuario, salt, _hash(clave, salt), debe_cambiar, rol, _ahora()))
+    with almacen.conn(DDL, "usuarios") as db:
+        db.execute("INSERT INTO usuarios (usuario, salt, hash, debe_cambiar, rol, ts) "
+                   "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (usuario) DO UPDATE SET "
+                   "salt=excluded.salt, hash=excluded.hash, debe_cambiar=excluded.debe_cambiar, "
+                   "rol=excluded.rol, ts=excluded.ts",
+                   (usuario, salt, _hash(clave, salt), debe_cambiar, rol, _ahora()))
 
 
 def hay_usuarios() -> bool:
-    with _conn() as c:
-        return c.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] > 0
+    with almacen.conn(DDL, "usuarios") as db:
+        return db.execute("SELECT COUNT(*) AS n FROM usuarios").fetchone()["n"] > 0
 
 
 def seed(usuarios: list[str], clave_inicial: str, admin: str = "") -> bool:
@@ -70,22 +65,22 @@ def seed(usuarios: list[str], clave_inicial: str, admin: str = "") -> bool:
 
 def verificar(usuario: str, clave: str) -> bool:
     """Objetivo: True si la clave coincide (tiempo constante)."""
-    with _conn() as c:
-        r = c.execute("SELECT salt, hash FROM usuarios WHERE usuario=?", (usuario,)).fetchone()
+    with almacen.conn(DDL, "usuarios") as db:
+        r = db.execute("SELECT salt, hash FROM usuarios WHERE usuario=%s", (usuario,)).fetchone()
     if not r:
         return False
     return hmac.compare_digest(_hash(clave, r["salt"]), r["hash"])
 
 
 def debe_cambiar(usuario: str) -> bool:
-    with _conn() as c:
-        r = c.execute("SELECT debe_cambiar FROM usuarios WHERE usuario=?", (usuario,)).fetchone()
+    with almacen.conn(DDL, "usuarios") as db:
+        r = db.execute("SELECT debe_cambiar FROM usuarios WHERE usuario=%s", (usuario,)).fetchone()
     return bool(r and r["debe_cambiar"])
 
 
 def es_admin(usuario: str) -> bool:
-    with _conn() as c:
-        r = c.execute("SELECT rol FROM usuarios WHERE usuario=?", (usuario,)).fetchone()
+    with almacen.conn(DDL, "usuarios") as db:
+        r = db.execute("SELECT rol FROM usuarios WHERE usuario=%s", (usuario,)).fetchone()
     return bool(r and r["rol"] == "admin")
 
 
@@ -94,10 +89,10 @@ def cambiar_clave(usuario: str, nueva: str) -> bool:
     if not nueva or len(nueva) < 6:
         return False
     salt = secrets.token_hex(16)
-    with _conn() as c:
-        cur = c.execute("UPDATE usuarios SET salt=?, hash=?, debe_cambiar=0, ts=? WHERE usuario=?",
-                        (salt, _hash(nueva, salt), _ahora(), usuario))
-    return cur.rowcount > 0
+    with almacen.conn(DDL, "usuarios") as db:
+        cur = db.execute("UPDATE usuarios SET salt=%s, hash=%s, debe_cambiar=0, ts=%s WHERE usuario=%s",
+                         (salt, _hash(nueva, salt), _ahora(), usuario))
+        return cur.rowcount > 0
 
 
 def resetear_clave(usuario: str, nueva: str) -> bool:
@@ -105,13 +100,13 @@ def resetear_clave(usuario: str, nueva: str) -> bool:
     if not nueva or len(nueva) < 6:
         return False
     salt = secrets.token_hex(16)
-    with _conn() as c:
-        cur = c.execute("UPDATE usuarios SET salt=?, hash=?, debe_cambiar=1, ts=? WHERE usuario=?",
-                        (salt, _hash(nueva, salt), _ahora(), usuario))
-    return cur.rowcount > 0
+    with almacen.conn(DDL, "usuarios") as db:
+        cur = db.execute("UPDATE usuarios SET salt=%s, hash=%s, debe_cambiar=1, ts=%s WHERE usuario=%s",
+                         (salt, _hash(nueva, salt), _ahora(), usuario))
+        return cur.rowcount > 0
 
 
 def listar() -> list[dict]:
-    with _conn() as c:
-        return [dict(x) for x in c.execute(
+    with almacen.conn(DDL, "usuarios") as db:
+        return [dict(x) for x in db.execute(
             "SELECT usuario, rol, debe_cambiar, ts FROM usuarios ORDER BY usuario").fetchall()]
