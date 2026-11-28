@@ -61,6 +61,19 @@ def _asegurar():
 
 
 # ---- lectura ----
+def _resolver(db, nombre: str) -> str | None:  # noqa: ANN001
+    """Resuelve el nombre de una receta: exacto (sin distinguir mayúsculas) o parcial. Salida: nombre real o None."""
+    n = (nombre or "").strip()
+    if not n:
+        return None
+    r = db.execute("SELECT nombre FROM recetas WHERE lower(nombre)=lower(%s)", (n,)).fetchone()
+    if r:
+        return r["nombre"]
+    r = db.execute("SELECT nombre FROM recetas WHERE lower(nombre) LIKE lower(%s) ORDER BY nombre LIMIT 1",
+                   (f"%{n}%",)).fetchone()
+    return r["nombre"] if r else None
+
+
 def listar_ingredientes() -> list[dict]:
     cm, db = _asegurar()
     try:
@@ -88,11 +101,12 @@ def listar_recetas(cocina: str | None = None) -> list[dict]:
 def ver_receta(nombre: str) -> dict:
     cm, db = _asegurar()
     try:
-        r = db.execute("SELECT * FROM recetas WHERE nombre=%s", (nombre,)).fetchone()
-        if not r:
+        real = _resolver(db, nombre)
+        if not real:
             return {"nota": f"No existe la receta «{nombre}»."}
+        r = db.execute("SELECT * FROM recetas WHERE nombre=%s", (real,)).fetchone()
         items = db.execute("SELECT i.ingrediente, i.cantidad, g.unidad FROM receta_items i "
-                           "JOIN ingredientes g ON g.nombre=i.ingrediente WHERE i.receta=%s", (nombre,)).fetchall()
+                           "JOIN ingredientes g ON g.nombre=i.ingrediente WHERE i.receta=%s", (real,)).fetchall()
         return {"nombre": r["nombre"], "cocina": r["cocina"], "tipo": r["tipo"],
                 "porciones_base": r["porciones_base"], "descripcion": r["descripcion"],
                 "ingredientes": [{"ingrediente": it["ingrediente"], "cantidad": it["cantidad"],
@@ -104,8 +118,9 @@ def ver_receta(nombre: str) -> dict:
 def alergenos_de(nombre: str) -> list[str]:
     cm, db = _asegurar()
     try:
+        real = _resolver(db, nombre) or nombre
         filas = db.execute("SELECT g.alergenos FROM receta_items i JOIN ingredientes g "
-                           "ON g.nombre=i.ingrediente WHERE i.receta=%s", (nombre,)).fetchall()
+                           "ON g.nombre=i.ingrediente WHERE i.receta=%s", (real,)).fetchall()
         out: set[str] = set()
         for f in filas:
             out |= {a for a in (f["alergenos"] or "").split(",") if a}
@@ -117,13 +132,14 @@ def alergenos_de(nombre: str) -> list[str]:
 def costear_receta(nombre: str, personas: int = 4) -> dict:
     cm, db = _asegurar()
     try:
-        r = db.execute("SELECT porciones_base FROM recetas WHERE nombre=%s", (nombre,)).fetchone()
-        if not r:
+        real = _resolver(db, nombre)
+        if not real:
             return {"nota": f"No existe la receta «{nombre}»."}
+        r = db.execute("SELECT porciones_base FROM recetas WHERE nombre=%s", (real,)).fetchone()
         base = r["porciones_base"] or personas
         factor = personas / base
         filas = db.execute("SELECT i.ingrediente, i.cantidad, g.unidad, g.precio_clp FROM receta_items i "
-                           "JOIN ingredientes g ON g.nombre=i.ingrediente WHERE i.receta=%s", (nombre,)).fetchall()
+                           "JOIN ingredientes g ON g.nombre=i.ingrediente WHERE i.receta=%s", (real,)).fetchall()
         detalle, total = [], 0.0
         for f in filas:
             cant = f["cantidad"] * factor
@@ -131,7 +147,7 @@ def costear_receta(nombre: str, personas: int = 4) -> dict:
             total += costo
             detalle.append({"ingrediente": f["ingrediente"], "cantidad": round(cant, 2),
                             "unidad": f["unidad"], "precio_unitario_clp": f["precio_clp"], "costo_clp": round(costo)})
-        return {"receta": nombre, "personas": personas, "porciones_base": base, "detalle": detalle,
+        return {"receta": real, "personas": personas, "porciones_base": base, "detalle": detalle,
                 "total_clp": round(total), "por_persona_clp": round(total / personas)}
     finally:
         cm.__exit__(None, None, None)
