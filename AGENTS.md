@@ -8,11 +8,13 @@
 # AGENTS.md · Trabajo Final · Curso 2 ("Catering Sabores de Chile")
 
 > 🛑 **Detén cualquier generación de código y lee primero, en este orden:**
-> 1. **Reglas del proyecto** → [`docs/reglas/reglas_desarrollo.md`](docs/reglas/reglas_desarrollo.md) —
+> 1. **Constitución** → [`docs/requerimientos/constitucion.md`](docs/requerimientos/constitucion.md) —
+>    los principios que mandan sobre todo lo demás.
+> 2. **Reglas del proyecto** → [`docs/reglas/reglas_desarrollo.md`](docs/reglas/reglas_desarrollo.md) —
 >    fuente única de verdad (stack, módulos, convenciones, pruebas, seguridad, DoD).
-> 2. **Contexto** → [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) (diseño del grupo), [`PLAN.md`](PLAN.md),
+> 3. **Contexto** → [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) (diseño del grupo), [`PLAN.md`](PLAN.md),
 >    [`ROADMAP.md`](ROADMAP.md) y [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
-> 3. **Cómo se construye software** → el **manual de ingeniería central** (ver §Reglas de ingeniería).
+> 4. **Cómo se construye software** → el **manual de ingeniería central** (ver §Reglas de ingeniería).
 
 **Por qué existe este archivo:** es lo primero que lee quien llega (persona o IA). Sin esta puerta, las
 reglas no se encuentran y no se cumplen. No lo borres.
@@ -37,6 +39,7 @@ reglas no se encuentran y no se cumplen. No lo borres.
 > proyecto — es el único control técnico de la regla "nunca tocar otro proyecto".
 
 ## Dónde está cada cosa
+- **Constitución** (principios) → [`docs/requerimientos/constitucion.md`](docs/requerimientos/constitucion.md)
 - **Reglas** → [`docs/reglas/reglas_desarrollo.md`](docs/reglas/reglas_desarrollo.md)
 - **Arquitectura** (diagrama + componentes) → [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md); decisiones →
   [`docs/decisiones/`](docs/decisiones/)

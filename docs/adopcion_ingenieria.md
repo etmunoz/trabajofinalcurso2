@@ -61,5 +61,9 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 
 > **Nota de adaptación (proyecto especial, equipo de 3 con PRs):** se priorizó **reglas + puntero** para
 > que los PRs de los compañeros cumplan un estándar escrito. El enforcement (hooks + CI) y los manuales
-> van después. La constitución (`docs/requerimientos/constitucion.md`) y la especificación
-> (`docs/requerimientos/especificacion.md`) las define el PM (preguntas pendientes).
+> van después.
+>
+> **Constitución:** `docs/requerimientos/constitucion.md` **ya existe** (2026-11-28): el PM respondió las
+> cuatro preguntas (idioma español · simplicidad sobre sofisticación, manda la pauta · validable sin leer
+> código por el grupo · datos personales sin régimen especial en contexto académico). La **especificación**
+> (`docs/requerimientos/especificacion.md`, requisitos con ID y decidido-vs-observado) queda pendiente.
