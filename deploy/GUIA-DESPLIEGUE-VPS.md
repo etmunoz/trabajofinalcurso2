@@ -97,6 +97,7 @@ sudo systemctl enable --now tfc2-fichas
 sudo systemctl enable --now tfc2-api
 sudo systemctl enable --now tfc2-web
 sudo systemctl enable --now tfc2-monitor
+sudo systemctl enable --now tfc2-admin
 ```
 > Si el sitio ISPConfig de `sabores.etmk.cl` resulta ser un **web distinto** de `web6`, ajustar
 > `User=`, `Group=` y las rutas (`WorkingDirectory`, `HOME`, `PATH`, `ExecStart`) de los 5 units al
@@ -141,7 +142,7 @@ se publican**: solo 127.0.0.1.
 curl -s http://127.0.0.1:8820/salud                                               # {"estado":"ok"}
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8820/agentes            # 401 (sin API_KEY)
 curl -s -o /dev/null -w "%{http_code}\n" -H "X-API-Key: <API_KEY>" http://127.0.0.1:8820/agentes  # 200
-systemctl status tfc2-langgraph tfc2-api tfc2-web tfc2-monitor --no-pager
+systemctl status tfc2-langgraph tfc2-api tfc2-web tfc2-monitor tfc2-admin --no-pager
 ```
 Luego, desde fuera: abrir `https://sabores.etmk.cl` (login) y `https://monitorsabores.etmk.cl` (monitor),
 enviar una cotización y verificar que el `id_ejecucion` aparece en la tabla `ejecuciones` del monitor.
@@ -157,9 +158,9 @@ requiere token). PostgreSQL, Redis y SMTP son **locales** (127.0.0.1). DNS salie
 ```bash
 # actualizar código:
 bash deploy/deploy_local_a_vps.sh
-sudo systemctl restart tfc2-langgraph tfc2-api tfc2-web tfc2-monitor tfc2-fichas
+sudo systemctl restart tfc2-langgraph tfc2-api tfc2-web tfc2-monitor tfc2-admin tfc2-fichas
 # detener (orden inverso):
-sudo systemctl stop tfc2-monitor tfc2-web tfc2-api tfc2-fichas tfc2-langgraph
+sudo systemctl stop tfc2-admin tfc2-monitor tfc2-web tfc2-api tfc2-fichas tfc2-langgraph
 ```
 
 ## 11. Checklist de creación en la VPS
