@@ -1,0 +1,349 @@
+# 📐 Reglas de Desarrollo — Trabajo Final Curso 2 ("Catering Sabores de Chile")
+
+Fuente única de verdad para el **contexto, arquitectura y estándares** (código, proceso, documentación)
+de este repositorio. Aplica por igual a personas y a cualquier LLM que modifique el repo. Las prácticas
+**generales** viven en el manual central ([`etmunoz/ingenieria`](https://github.com/etmunoz/ingenieria))
+y aquí **se referencian, no se copian**.
+
+---
+
+## 0. Jerarquía documental — qué manda sobre qué
+
+| Orden | Documento | Gobierna |
+|---|---|---|
+| 1 | **Pauta oficial** `docs/Pauta_tarea_final_Curso_2.pdf` | Lo que la tarea exige (criterios de nota). Obligación externa. |
+| 2 | `docs/requerimientos/constitucion.md` | Principios del producto. La cambia solo el PM. **🚧 Pendiente (la llena el PM).** |
+| 3 | `docs/requerimientos/especificacion.md` | **Qué** debe hacer el sistema, con identificadores. **🚧 Pendiente.** Hoy el "qué" vive en [`docs/PROPUESTA.txt`](../PROPUESTA.txt) (diseño del grupo) y [`PLAN.md`](../../PLAN.md). |
+| 4 | Manual de ingeniería (central) | **Cómo** se construye software. Doctrina general. |
+| 5 | **Este documento** | Cómo se aplican los anteriores a este repo. |
+| 6 | [`ROADMAP.md`](../../ROADMAP.md) + bitácora (`respuestas/`) | Dónde estamos. Vivo, no normativo. |
+
+**Conflictos:** externo (fila 1) manda; "qué hace" → especificación/PROPUESTA; si choca con la
+constitución, no se hace; choque de ingeniería → manual central; si no se resuelve, **se para y se
+consulta al PM**.
+
+---
+
+## 1. Contexto del Proyecto
+
+- **Nombre**: Trabajo Final Curso 2 — "Catering Sabores de Chile" (repo `etmunoz/trabajofinalcurso2`).
+- **Propósito**: sistema multiagente A2A que **cotiza eventos de catering** (menús de 3 cocinas: chilena,
+  peruana, china), con costeo, alérgenos, nutrición y (planificado) ajustes por clima; por chat, voz y
+  correo. **Deriva de `tarea_2_curso_2`.**
+- **Operación**: servidor propio (VPS, ISPConfig), servicios `systemd`; multiusuario.
+- **Idioma del código**: **español** (variables, comentarios, docstrings). Nombres de infraestructura
+  (puertos, servicios, env) en minúscula/convención técnica.
+- **Entorno**: Python **3.13** gestionado con **`uv`**.
+- **Interfaz**: web (chat + voz), monitor y app de administración; gateway HTTP (FastAPI).
+
+### 1.1. Lo que este proyecto no es
+Va en la especificación §10 (🚧 pendiente). Por ahora, decisiones de alcance en [`PLAN.md`](../../PLAN.md)
+§8 y las **dudas D1–D8**. **Aplica (material de curso):** ante "más eficiente" vs "más legible para quien
+nunca lo vio", **gana lo legible** y el motivo se escribe; **nada es caja negra** (cada agente registra
+ruta y decisiones, visibles en el monitor); **los errores se muestran** con su causa; **transportabilidad**:
+otra persona clona, sigue el README y levanta el sistema sin acceso a la máquina original.
+
+---
+
+## 2. Stack Técnico
+
+| Componente | Tecnología |
+|---|---|
+| Entorno y dependencias | **uv** (manifiesto único `pyproject.toml`; `uv.lock`) |
+| Agentes A2A | **LangGraph** / LangChain 1.x, servidos por `langgraph dev` (A2A nativo) |
+| Modelo | **Gemini** (`langchain-google-genai`); embeddings `models/gemini-embedding-001` |
+| Gateway | **FastAPI** + uvicorn (valida payloads con Pydantic; rechaza con 422) |
+| Web / monitor / admin | **stdlib `http.server`** (BFF propio, sin framework) |
+| Persistencia | **PostgreSQL** (`psycopg`) primario + **InMem** fallback; RAG en **Redis** (`langchain-redis`) |
+| MCP | `mcp` + adaptador propio `src/integraciones/mcp_langchain.py` |
+
+### 2.1. Reglas de dependencias
+- **Un solo manifiesto**: `pyproject.toml` (gestionado por `uv`). `requirements.txt` es un derivado para
+  pip y **no debe divergir**. No conviven dos fuentes de verdad.
+- **Un solo gestor**: todo comando corre con **`uv run …`**. Prohibido validar con el intérprete del
+  sistema. Si un comando falla, repetir la validación dentro del entorno antes de culpar al código.
+- **Dependencias pesadas con justificación**, declaradas en `pyproject.toml` y explicadas en el plan.
+- **Nadie asume la raíz**: las rutas se construyen desde el módulo (`sys.path.insert` del root en los
+  `src/canales/*.py`; `os.path`/`Path` relativos al archivo), nunca absolutas.
+
+### 2.2. Verificación estática
+- **Pruebas**: `uv run pytest -q` (suite offline). **Bloqueante antes de mergear** (ver §6, §8).
+- **Linter / type-check**: `<ASÍ: por definir — hoy NO hay linter/formateador automático; el estilo se
+  valida por revisión manual. Decisión a revisar en una higiene posterior.>` 🚧
+
+---
+
+## 3. Arquitectura de Módulos
+
+> Esta tabla se corrige en el mismo commit que crea o mueve un módulo.
+
+| Paquete | Función |
+|---|---|
+| `src/coordinador/` | Supervisor `StateGraph` + cliente A2A (`a2a.py`) + catálogo de agentes (`catalogo.py`). |
+| `src/agente_meteorologia/` | Clima real de Chile (Open-Meteo) + verificación del pronóstico; geocodificador mundial. |
+| `src/agente_meteo_mcp/` | Clima mundial vía MCP (Meteosource) + respaldo keyless Open-Meteo. |
+| `src/agente_cocinachilena/` | Agente de cocina chilena; `bd_recetas.py` **delega** en el catálogo único. |
+| `src/agente_administrador/` | Recepción/orientación (lee las fichas). |
+| `src/agente_catering/` | **🚧 PLANIFICADO** — agente principal router+worker (ReAct) de la pauta. |
+| `src/catalogo/` | `datos.py` (semilla del catálogo 3 cocinas) + `bd_catalogo.py` (catálogo en PostgreSQL+InMem, CRUD). |
+| `src/memoria/` | `bd.py` — store de la app (conversaciones, allowlist, despachos, accesos, eventos, perfiles) en PostgreSQL+InMem. |
+| `src/config/` | `almacen.py` (helper PostgreSQL+InMem), `ajustes.py`, `estado.py`, `usuarios.py`, `bootstrap.py`. |
+| `src/api/` | Gateway FastAPI (`app.py`) + auth (`seguridad.py`, `claves.py`). **Único acceso** a los agentes. |
+| `src/canales/` | `web.py` (BFF chat+voz), `monitor.py`, `admin.py` (CRUD), `correo.py`, `grafo_imagen.py`. |
+| `src/integraciones/` | `mcp_langchain.py` (adaptador MCP → StructuredTool). |
+| `src/rag/` | RAG documental reusable (vector store en Redis). Sin agente que lo use **aún** 🚧. |
+| `src/fichas.py` | Agent cards (nombre + descripción) de los agentes. |
+| `data/catering/recetas/` | Documentos `.md` del catálogo (corpus del RAG). Salidas regenerables (de `datos.py`). |
+| `deploy/` | `systemd/tfc2-*.service`, `tfc2.env.example`, `GUIA-DESPLIEGUE-VPS.md`, scripts. |
+| `tests/` | Suite offline (`conftest.py` fuerza `PG_DSN=""`). |
+
+**Podados** (de `tarea_2_curso_2`): `bioinformatica`, `machinelearning`, `mlbioinformatica`, `viajes`,
+`reiki` ❌ — retirados a propósito; solo se conservó el módulo RAG (hoy `src/rag/`).
+
+### 3.1. Decisiones de arquitectura ya tomadas
+- **(2026-11-28) Persistencia en PostgreSQL primario + InMem fallback, sin SQLite.** Motivo: tolerancia
+  total + "sin SQLite" pedido; InMem salva cuando Postgres no está. PostgreSQL es **compartido** → rol/base
+  dedicados `tfc2`.
+- **(2026-11-28) Catálogo único** (`bd_catalogo`) del que el agente de cocina **delega**; editable desde
+  la app admin. Motivo: una sola fuente; lo que se edita en admin se refleja en el agente.
+- **(2026-11-28) `agente_catering` vivirá en la capa FastAPI con `PostgresSaver`** (no como grafo de
+  `langgraph.json`). Motivo (duda D1 / ADR-0001): un grafo de `langgraph.json` **no** compila con
+  checkpointer propio (tumba `langgraph-api`), y la pauta pide ReAct durable + `interrupt()`.
+- **(2026-11-28) Aislamiento**: puertos `2027/8820/8821/8822/8823`, servicios `tfc2-*`, `/etc/tfc2.env`,
+  URLs `sabores`/`monitorsabores`/`administrasabores`, índice Redis `tfc2_catering_rag`. Motivo: no chocar
+  con `t2c2-*` ni `recetario-*`.
+
+---
+
+## 4. Convenciones de Código
+
+### 4.1. Encabezado de archivos
+**Convención del proyecto (se conserva; difiere de los 7 campos de la plantilla central — motivo: es la
+convención del grupo del curso, ya usada en todo el repo).** Todo archivo de código empieza con:
+```
+# --8<-- encabezado-grupo
+# Archivo: ruta/del/archivo.ext
+# Objetivo: Breve descripción de la responsabilidad.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: AAAAMMDD [HHMM]
+# Última modificación: AAAAMMDD
+# --8<-- fin-encabezado-grupo
+```
+🚧 **Pendiente**: aún **no hay mecanismo** que selle/verifique la fecha (hoy es manual). Riesgo conocido
+del manual central (fechas que mienten). A instalar en una higiene posterior.
+
+### 4.2. Documentación en el código
+Toda función no trivial lleva docstring con **Objetivo / Entrada / Salida** y qué errores lanza. No se
+borran docstrings correctos. Se explica lo no obvio, no lo evidente.
+
+### 4.3. Naming
+Prioridad: (1) nombre que pide el PM; (2) entidad del dominio; (3) patrón; (4) operación. Evitar sufijos
+vacíos (`Service`/`Manager`), mezclar idiomas sin razón.
+
+### 4.4. Tamaño de archivo
+Una responsabilidad por archivo; evaluar partición cerca de **500 líneas**, deuda activa sobre **1.000**.
+
+---
+
+## 5. Configuración, Datos y Secretos
+- **Config central**: nombres/URLs/constantes operativas se leen del **entorno** (`/etc/tfc2.env` en la
+  VPS, `.env` en local) o del **almacén de config** (`src/config/ajustes.py`). El **`.env`/EnvironmentFile
+  tiene prioridad** sobre el almacén (`bootstrap.py` no lo pisa).
+- **Secretos en variables de entorno**, nunca en el código ni en el historial. `.env`, `CREDENCIALES.txt`
+  y `*.sqlite` están en `.gitignore` y **nunca** se commitean con valores reales. Sin `GOOGLE_API_KEY` los
+  agentes no responden.
+- **`.env.example` obligatorio y al día**: toda variable nueva se agrega **en el mismo commit**. (Ídem
+  `deploy/tfc2.env.example` para la VPS.)
+- **Qué se versiona**: `data/catering/recetas/*.md` (corpus del RAG, regenerable de `datos.py`) sí; los
+  `*.sqlite` no (se reconstruyen). La bitácora (`prompts_ejecutados/`, `respuestas/`, `evidencias/`) sí.
+
+---
+
+## 6. Pruebas y Calidad
+- **Framework y comando**: `pytest`; suite completa `uv run pytest -q`.
+- **Ubicación**: `tests/`, archivos `test_*.py`; fixtures/globales en `tests/conftest.py` (que **fuerza
+  `PG_DSN=""`** → la suite nunca toca un PostgreSQL real).
+- **La suite corre offline** (sin red, sin Postgres, sin servicios). Lo que necesita `GOOGLE_API_KEY`/red
+  se **skippea**.
+- **DoD de cobertura**: cada bug deja un **test de regresión**; cada capacidad pública, al menos un test
+  de éxito (y de error si aplica). Un refactor "sin cambio" se confirma corriendo la **suite completa**.
+- **Estado actual**: `pytest -q` → **161 passed, 10 skipped** (2026-11-28).
+- **Verde es afirmación sobre lo que el chequeo mira, no sobre el sistema.**
+
+---
+
+## 7. Reporte de Estado
+- **Ninguna afirmación desnuda**: todo estado con la cifra medida y el comando (`pytest -q → 161 passed,
+  10 skipped`), no "eso ya funciona".
+- **Tres niveles**: *compila* (1/3) · *integra* (2/3) · *funciona* (observado corriendo, 3/3). Lo escrito
+  que valida limpio está en 1/3.
+- **Informar qué se probó y qué no**, con cifras y riesgos. En la bitácora, cada registro lleva su
+  evidencia.
+
+---
+
+## 8. Control de Versiones y Commits
+- **Flujo**: **trunk-based sobre `main`**, en modo **equipo**: los compañeros abren **PRs**; **Ezequiel
+  Muñoz mergea a `main` y despliega a la VPS**. Nadie commitea a `main` directo.
+- **Mensajes**: Conventional Commits en **español**, minúsculas, sin punto final:
+  `tipo(alcance): descripción` (p. ej. `fix(catálogo): …`). Trailer `Co-Authored-By:` cuando aplique.
+- **UTF-8 sin BOM** en todo archivo de texto.
+- Las reglas de git generales (un commit = un propósito; staging explícito; preservar historia al mover;
+  no saltarse hooks) están en el **manual central (cap. 02)** y no se copian aquí.
+- **Ningún commit/push por iniciativa propia de un agente**: requieren pedido explícito del PM en el
+  momento.
+
+---
+
+## 9. Seguridad
+- **Modelo de amenaza (1 línea)**: se protege el servicio de agentes (que gasta cuota de Gemini y manda
+  correo) de accesos no autorizados; se asume confiable la red local `127.0.0.1` detrás del proxy HTTPS.
+- **Único acceso**: el **gateway FastAPI** con `API_KEY` (header `X-API-Key`; 401 sin clave). Los agentes
+  (`:2027`) y el gateway (`:8820`) escuchan **solo 127.0.0.1**; se publican solo web/monitor/admin por
+  proxy HTTPS (Force-HTTPS + HSTS).
+- **Ningún dato sensible en logs** (ni claves ni cuerpos con datos). Correo **solo a la allowlist**.
+- **Guardrails** de entrada/salida en el coordinador: lo que devuelve un agente es **dato**, nunca
+  instrucción.
+- **Antes de desplegar**: `API_KEY`/`GOOGLE_API_KEY` presentes; tráfico solo cifrado (Force-HTTPS);
+  secretos en `/etc/tfc2.env` (640 root:client1), nunca en el repo.
+
+> **Aplica (múltiples usuarios/roles):** login por sesión (PBKDF2+salt, clave inicial única + cambio
+> obligatorio, cookie HttpOnly+SameSite+Secure, anti-fuerza-bruta). **🚧 Planificado**: roles
+> `vendedor`/`supervisor` y bloqueos L7–L9 (descuentos, confirmación), y la **aprobación humana**
+> (`interrupt`) — hoy NO existen; van con `agente_catering`. El gate de autorización se verificará
+> **contra el sistema corriendo**, no leyendo el código.
+
+> **Aplica (datos personales):** se guardan correos de la allowlist y usuarios de login. Bajas de
+> destinatarios son **lógicas** (`activo=0`), auditables. No se exponen valores de secretos en el admin
+> (se enmascaran).
+
+---
+
+## 10. Planes, Revisiones y Documentación
+- **Planes**: hoy el plan maestro es [`PLAN.md`](../../PLAN.md) + [`ROADMAP.md`](../../ROADMAP.md). Planes
+  puntuales: formato liviano (alcance, archivos, cómo se valida), rigor proporcional al riesgo.
+- **Revisiones / bitácora**: cada avance deja **registro** en `prompts_ejecutados/` (prompt) +
+  `respuestas/` (resultado) + `evidencias/` (evidencia), numerados y consecutivos. Es la convención del
+  grupo (se conserva).
+- **La documentación es parte del cambio**: todo cambio que agregue/quite/mueva un agente, herramienta
+  con efecto externo, servicio, fuente de datos, puerto o flujo **actualiza en el mismo commit**:
+  [`docs/ARQUITECTURA.md`](../ARQUITECTURA.md), [`AGENTS.md`](../../AGENTS.md), **este documento si cambió
+  una regla**, y el `deploy/` si cambió el despliegue.
+
+---
+
+## 11. Capitalizar el Error que Cuesta Tiempo
+Las dos reglas generales (las **tres preguntas** del cap. 23 §7 y el **barrido** del cap. 13 §6.1) son del
+manual central y **no se copian**. Lo propio del proyecto es la bitácora de abajo.
+
+### 11.1. Trampas que ya costaron tiempo
+- **Nombre de receta case-sensitive** (2026-11-28). Síntoma: el agente respondía "No tengo la receta de
+  pastel de choclo" con el usuario escribiendo minúsculas. Causa: `bd_catalogo` hacía match exacto.
+  Mecanismo: `bd_catalogo._resolver` resuelve exacto (sin distinguir mayúsculas) y, si no, parcial;
+  `ver/costear/alergenos` lo usan. (Cubierto por `tests/test_bd_recetas.py`.)
+- **`langgraph.json` + checkpointer propio** tumba `langgraph-api`. Mecanismo: los grafos compilan **sin**
+  checkpointer; el estado durable (PostgresSaver) va solo en la capa FastAPI (ADR-0001).
+- **`.env`/`CREDENCIALES.txt` colados al deploy** (2026-11-28). Síntoma: el primer `rsync` subió
+  `CREDENCIALES.txt` a la VPS. Mecanismo: `deploy/deploy_local_a_vps.sh` excluye `CREDENCIALES.txt` y
+  `CLAVE-COORDINADOR.txt` (además de `.env`, `*.sqlite`, bitácora).
+- **ISPConfig: el glob `tfc2-*.service` no lo expande `administrator`** (no traversa el home de web6).
+  Mecanismo: el glob lo hace root (`sudo bash -c 'cp …'`); para un archivo único basta `sudo cp /ruta/…`.
+- **ISPConfig: si solo se crea el Website y no se guarda la pestaña Redirección**, sirve la página
+  "Welcome!" por defecto (pasó con el monitor). Mecanismo: verificar el proxy por SSH tras publicar.
+- **PostgreSQL/Redis compartidos de producción**: nunca `DROP`/limpieza global; rol/base `tfc2` e índice
+  Redis propios; cuidado con no afectar a otros proyectos.
+
+---
+
+## 12. Comandos Frecuentes
+```bash
+uv sync                                               # entorno + dependencias
+uv run pytest -q                                      # suite completa (offline)
+uv run langgraph dev --host 127.0.0.1 --port 2027     # agentes (A2A)
+uv run uvicorn src.api.app:app --host 127.0.0.1 --port 8820   # gateway
+uv run python src/canales/web.py                       # BFF chat+voz (:8821)
+uv run python src/canales/monitor.py                   # monitor (:8822)
+uv run python src/canales/admin.py                     # admin CRUD (:8823)
+bash deploy/deploy_local_a_vps.sh                      # desplegar a la VPS (sin secretos)
+```
+Shell de referencia: **bash**.
+
+---
+
+## 12-bis. Límites del agente
+Viven en [`AGENTS.md`](../../AGENTS.md) (raíz), en tres niveles —siempre / preguntá primero / nunca—.
+Aquí **no se repiten**.
+
+---
+
+## 13. Checklist de Contribución (Definition of Done de un PR)
+- [ ] Encabezado del archivo con la **Última modificación** actualizada (§4.1)
+- [ ] Docstrings Objetivo/Entrada/Salida en toda función no trivial (§4.2)
+- [ ] Rutas/constantes nuevas desde el entorno o el almacén de config, nunca literales dispersos (§5)
+- [ ] Variables de entorno nuevas en `.env.example` **y** `deploy/tfc2.env.example`, mismo commit (§5)
+- [ ] Tests agregados/actualizados y **`uv run pytest -q` en verde** (§6)
+- [ ] La suite sigue corriendo **sin red ni Postgres** (§6)
+- [ ] Sin secretos ni datos reales en el repo; sin datos sensibles en logs (§5, §9)
+- [ ] Persistencia **sin SQLite** (PostgreSQL+InMem) para datos nuevos (§3.1)
+- [ ] Respeta el **aislamiento**: puertos/servicios `tfc2-*`, PG/Redis compartidos con cuidado (§3.1, §11.1)
+- [ ] Commit con propósito único y mensaje Conventional en español (§8)
+- [ ] Documentación afectada actualizada (`docs/ARQUITECTURA.md`, `AGENTS.md`, este doc si cambió una regla) (§10)
+- [ ] **Bitácora** actualizada (prompt/resultado/evidencia) cuando el cambio lo amerite (§10)
+- [ ] Si una marca 🚧 dejó de aplicar porque el código existe **y se verificó**, se le quitó (§3)
+- [ ] Si nació de un error que costó tiempo: **mecanismo** que lo detecta, no solo el arreglo (§11)
+- [ ] **El PR lo mergea Ezequiel** (merge+deploy); nadie commitea a `main` directo (§8)
+- [ ] `<Si hay usuarios/roles (cuando exista agente_catering):>` toda ruta/acción protegida con su control (§9)
+
+---
+
+# Anexo — Bloques por rasgo (solo los que aplican a este proyecto)
+
+## A. Interfaz web
+- **Lógica de negocio fuera de la interfaz**: el BFF (`web.py`) solo arma HTML y llama al gateway con la
+  `API_KEY` server-side; el navegador **nunca** ve la clave. Toda llamada de red va por el BFF.
+- **Errores donde ocurren**, con componente común; el backend devuelve **JSON**, no HTML de depuración.
+- **Cabeceras de seguridad** (`X-Frame-Options`, `nosniff`, `Referrer-Policy`) las pone el BFF; **HSTS**
+  lo pone el proxy (ISPConfig).
+- **La interfaz no crece más rápido que el motor**: primero robustez/trazabilidad, luego estética.
+
+## B. Base de datos relacional (PostgreSQL)
+- **Motor igual en todos los ambientes**: PostgreSQL (instancia compartida; base `tfc2`).
+- **El dominio no escribe SQL crudo disperso**: pasa por los módulos de acceso (`src/memoria/bd.py`,
+  `src/config/almacen.py`, `src/catalogo/bd_catalogo.py`), que encapsulan el acceso (Postgres+InMem).
+- **La cadena de conexión** (`PG_DSN`) se lee de variable de entorno, declarada una sola vez.
+- **DDL idempotente** (`CREATE TABLE IF NOT EXISTS`), compatible PostgreSQL+SQLite(InMem). 🚧 **Pendiente**:
+  migraciones versionadas formales (hoy el esquema se crea/siembra solo).
+- **Marcas de tiempo** en ISO con zona `America/Santiago`.
+
+## D. La máquina comparte recursos con otros proyectos
+> [!CAUTION]
+> Vecinos en la misma VPS/instancias: **`t2c2-*`** (Tarea 2), **`recetario-*`**, y **otros proyectos en
+> producción** que usan el **PostgreSQL** y el **Redis** compartidos. Sus datos **no son recuperables**.
+
+- **Recursos reservados de este proyecto**: servicios `tfc2-*`; puertos **2027/8820/8821/8822/8823**;
+  rol/base PostgreSQL **`tfc2`**; índice Redis **`tfc2_catering_rag`**; `/etc/tfc2.env`.
+- **Prohibido sin excepción**: `DROP`/limpieza global en PostgreSQL/Redis, o tocar bases/índices ajenos.
+  Nunca se instala ni reconfigura la instancia compartida: solo se **agrega** el rol/base/índice propios.
+- **Antes de publicar un puerto nuevo se verifica que esté libre** (`ss -ltn` en el server) contra todos
+  los vecinos.
+
+## E. Componentes con LLM (Gemini)
+- **Ningún componente crítico depende solo del modelo**: hay **respaldo determinista real** — A2A caído →
+  **réplica local** del grafo; MCP de clima caído → **Open-Meteo keyless**; (planificado) `with_fallbacks`
+  a `MODELO_RESPALDO`; router con respaldo por palabras clave.
+- **No confiar en el formato del modelo**: la salida se normaliza/valida (p. ej. el supervisor normaliza
+  el nombre elegido; los montos salen **solo** de herramientas, nunca los escribe el LLM).
+- **Testear por contrato, no por contenido** (la suite no afirma una respuesta concreta del modelo).
+- **"Proveedor caído" es caso de prueba** (ver resiliencia A2A/clima).
+- **El system prompt se asume descubrible**: sin secretos ni credenciales.
+- **La agencia se verifica, no se supone**: lo que el agente puede disparar se enumera (fichas) y se prueba.
+- **Costo de Gemini**: el monitor muestra el estado/cuota (`src/config/estado.py`).
+
+## F. Fuentes de datos externas
+- Los componentes que hablan con terceros viven **aislados** (`agente_meteorologia`, `agente_meteo_mcp`,
+  `integraciones/`), para que su inestabilidad no contamine el dominio.
+- **Degradación por fuente**: clima Chile Open-Meteo; clima mundial MCP Meteosource → **respaldo
+  Open-Meteo keyless**. Cada agente captura sus excepciones y responde controlado (no inventa datos).
+- **Egress necesario** (documentado en `deploy/GUIA-DESPLIEGUE-VPS.md`): `generativelanguage.googleapis.com`,
+  `*.open-meteo.com`, `mcp.meteosource.com`.

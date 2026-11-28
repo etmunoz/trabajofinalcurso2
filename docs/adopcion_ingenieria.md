@@ -49,12 +49,17 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 ## Secuencia de adopción
 
 - [x] 0. Diagnóstico — 2026-11-28
-- [ ] 1. `puntero`
-- [ ] 2. `higiene`
-- [ ] 3. `reglas`
-- [ ] 4. `estructura`
+- [x] 1. `puntero` — 2026-11-28 (`AGENTS.md` reescrito como puerta + `CLAUDE.md` → `@AGENTS.md`)
+- [ ] 2. `higiene` — **hooks/CI diferidos** (enforcement de PRs: pre-commit secretos + pre-push tests + GitHub Action). Acordado hacerlo después.
+- [x] 3. `reglas` — 2026-11-28 (`docs/reglas/reglas_desarrollo.md` completo, con el flujo de equipo PR→merge→deploy y el DoD)
+- [ ] 4. `estructura` — **ajustado fuera**: el proyecto ya tiene su estructura de `docs/` propia (decisión del PM). No se reorganiza.
 - [ ] 5. `readme-proyecto`
 - [ ] 6. `manuales`
 - [ ] 7. `auditoria`
 - [ ] 8. `seguridad`
 - [ ] 9. `cierre`
+
+> **Nota de adaptación (proyecto especial, equipo de 3 con PRs):** se priorizó **reglas + puntero** para
+> que los PRs de los compañeros cumplan un estándar escrito. El enforcement (hooks + CI) y los manuales
+> van después. La constitución (`docs/requerimientos/constitucion.md`) y la especificación
+> (`docs/requerimientos/especificacion.md`) las define el PM (preguntas pendientes).
