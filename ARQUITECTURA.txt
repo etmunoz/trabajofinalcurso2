@@ -1,0 +1,79 @@
+                         SISTEMA MULTIAGENTE A2A
+  ====================================================================
+
+                         +------------------------+
+                         |        USUARIOS        |
+                         |    Chat web / Voz      |
+                         +-----------+------------+
+                                     |
+                                     v
+                         +------------------------+
+                         |      FRONTEND WEB      |
+                         | HTTPS / Login / STT-TTS|
+                         +-----------+------------+
+                                     |
+                                     v
+                         +------------------------+
+                         |    GATEWAY FASTAPI     |
+                         | API KEY / Autorizacion |
+                         +-----------+------------+
+                                     |
+                                     v
+                         +------------------------+
+                         |     SUPERVISOR A2A     |
+                         | Ruteo / Guardrails     |
+                         | Contexto / Coordinacion|
+                         +-----------+------------+
+                                     |
+               +---------------------+---------------------+
+               |                     |                     |
+               v                     v                     v
+    +-------------------+ +-------------------+ +-------------------+
+    |   Meteorologia    | |    Reiki (RAG)    | |  Bioinformatica   |
+    +-------------------+ +-------------------+ +-------------------+
+    | ML-Bioinformatica | | Machine Learning  | |   Cocina chilena  |
+    +-------------------+ +-------------------+ +-------------------+
+    |      Viajes       | |   Administrador   | |     Meteo MCP     |
+    +-------------------+ +-------------------+ +-------------------+
+               |                     |                     |
+               v                     v                     v
+    +-------------------+ +-------------------+ +-------------------+
+    |   Herramientas    | | Fuentes de datos  | |   Servidor MCP    |
+    |   especializadas  | |   UniProt / RAG   | |    Meteosource    |
+    +-------------------+ +-------------------+ +---------+---------+
+                                                         |
+                                                         v
+                                               +-------------------+
+                                               |     Open-Meteo    |
+                                               | Respaldo automatico|
+                                               +-------------------+
+
+  ====================================================================
+                       SERVICIOS TRANSVERSALES
+  ====================================================================
+
+    +-------------------+ +-------------------+ +-------------------+
+    |   Persistencia    | |  Monitorizacion   | |      Correo       |
+    | SQLite + Postgres | |    Backoffice     | |     Allowlist     |
+    +-------------------+ +-------------------+ +-------------------+
+
+    (*) Persistencia:
+        - SQLite .......... store de la app (conversaciones, allowlist, eventos, perfiles)
+        - PostgreSQL ...... MEMORIA DURABLE del coordinador (checkpointer del hilo),
+                            con FALLBACK AUTOMATICO a memoria en RAM (InMemory) si
+                            PostgreSQL no esta disponible.
+
+    +-------------------+ +-------------------+ +-------------------+
+    |     Seguridad     | |   Configuracion   | | Registro de eventos|
+    |    Guardrails     | |     Secretos      | |    Trazabilidad   |
+    +-------------------+ +-------------------+ +-------------------+
+
+  ====================================================================
+                         INFRAESTRUCTURA
+  ====================================================================
+
+    +---------------------------------------------------------------+
+    |                         VPS DEDICADA                          |
+    |                                                               |
+    |   Proxy HTTPS | systemd | Servicios locales | 127.0.0.1       |
+    +---------------------------------------------------------------+
