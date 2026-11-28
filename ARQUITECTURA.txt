@@ -2,8 +2,9 @@
                    (Trabajo Final · Curso 2 · deriva de tarea_2)
   ====================================================================
     (*) agente_catering está PLANIFICADO (aún no existe): el "agente
-        principal" router+worker que exige la pauta. Los 4 especialistas
-        y los servicios transversales son HEREDADOS y funcionan.
+        principal" router+worker que exige la pauta (ROADMAP Hito 3).
+        Los 4 especialistas y los servicios transversales funcionan, y
+        la persistencia YA está en PostgreSQL+InMem (Hito 2, sin SQLite).
 
                          +------------------------+
                          |        USUARIOS        |
@@ -36,8 +37,8 @@
                v                     v                     v
     +-------------------+ +-------------------+ +-------------------+
     |   Meteorologia    | |     Meteo MCP     | |  Cocina chilena   |
-    | clima REAL Chile  | | clima mundial MCP | | catalogo/costeo   |
-    | (destino de A2A)  | | (p.ej. Mendoza)   | | (ampliar 3 cocinas)|
+    | clima REAL Chile  | | clima mundial MCP | | costeo 3 cocinas  |
+    | (destino de A2A)  | | (p.ej. Mendoza)   | | delega al catalogo|
     +-------------------+ +---------+---------+ +-------------------+
     |   Administrador   |           |
     | recepcion/orienta |           v
@@ -62,17 +63,28 @@
     |    (sin SQLite)   | | (:8822) + ejecuc. | |                   |
     +-------------------+ +-------------------+ +-------------------+
 
-    (*) Persistencia (OBJETIVO; migracion PLANIFICADA, hoy codigo
-        heredado aun usa SQLite):
-        - PostgreSQL ...... almacen PRIMARIO de TODA la persistencia:
-                            hilos del agente principal (PostgresSaver),
-                            store de la app (conversaciones, allowlist,
-                            despachos, accesos, eventos, perfiles,
-                            ejecuciones), catalogo, config y login.
+    +-------------------+ +-------------------+
+    |  Administracion   | |  Catalogo unico   |
+    |   CRUD (:8823)    | |  src/catalogo/    |
+    | usuarios, config, | | 40 recetas 3 coc. |
+    | allowlist, perfil,| | 70 ingredientes   |
+    |     catalogo      | | PostgreSQL + InMem|
+    +-------------------+ +-------------------+
+
+    (*) Persistencia (HECHO, Hito 2: sin ningun *.sqlite en disco):
+        - PostgreSQL ...... almacen PRIMARIO: store de la app
+                            (conversaciones, allowlist, despachos,
+                            accesos, eventos, perfiles), catalogo,
+                            config y login. Helper comun:
+                            src/config/almacen.py.
                             Instancia COMPARTIDA de produccion ->
                             rol/base dedicados "tfc2" (no tocar lo ajeno).
         - InMemory ........ FALLBACK automatico si PostgreSQL no esta
-                            disponible (tolerancia total).
+                            disponible (tolerancia total). Motor del
+                            fallback: sqlite ":memory:" (parte del
+                            patron, no persistencia en disco).
+        - PLANIFICADO ..... hilos del agente principal (PostgresSaver)
+                            y la tabla "ejecuciones" (Hitos 3 y 6).
 
     +-------------------+ +-------------------+ +-------------------+
     |     Seguridad     | |   Configuracion   | |  RAG documental   |
@@ -89,4 +101,5 @@
     |                                                               |
     |   Proxy HTTPS | systemd (tfc2-*) | locales | 127.0.0.1        |
     |   sabores.etmk.cl (:8821) · monitorsabores.etmk.cl (:8822)    |
+    |   administrasabores.etmk.cl (:8823)                           |
     +---------------------------------------------------------------+

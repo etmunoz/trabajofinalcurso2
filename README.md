@@ -2,6 +2,7 @@
 > **Archivo:** `README.md`  
 > **Objetivo:** Trabajo Final · Curso 2 ("Catering Sabores de Chile") — qué es, arquitectura, cómo correr local y probar  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
+> **Creación:** 20261110 1514 · **Última modificación:** 20261128 1830
 <!--/encabezado-grupo-->
 
 # Trabajo Final · Curso 2 — "Catering Sabores de Chile"
@@ -10,16 +11,27 @@ Sistema **multiagente A2A** para **cotizar eventos de catering**. Deriva de `tar
 (conserva toda su arquitectura) y la reorienta al caso de catering. **Todo en español (Chile)**,
 horarios en `America/Santiago`.
 
-> ⚠️ **Estado del repositorio (importante).** Hoy este repo es un **clon en transición de
-> `tarea_2_curso_2` + un PLAN**. La **infraestructura heredada funciona** (gateway, canal web+voz,
-> correo, monitor, coordinador/A2A, guardrails, agentes conservados, RAG y MCP), pero **el caso de
-> catering aún NO está implementado**. Todo lo que este README marca como **PLANIFICADO / objetivo**
-> (el agente `agente_catering`, las 3 cocinas, las reglas de clima, GraphRAG, la migración a
-> PostgreSQL, etc.) **todavía no existe**: describe el diseño, no lo construido.
+> ⚠️ **Estado del repositorio (importante).** Lo que este README marca como **PLANIFICADO** describe
+> el diseño, no lo construido. Hoy:
+>
+> | Hito ([`ROADMAP.md`](ROADMAP.md)) | Estado |
+> |---|---|
+> | 0 · Separación aislada desde `tarea_2_curso_2` | ✅ hecho |
+> | 1 · Rewiring a los 4 agentes conservados + suite verde | ✅ hecho |
+> | 2 · Persistencia en **PostgreSQL + InMem, sin SQLite** (store, config, usuarios y **catálogo único** de 3 cocinas) + **app de administración** | ✅ hecho |
+> | 3 · Agente principal `agente_catering` (router + worker ReAct) | ⏳ por construir |
+> | 4 · Delegación A2A del clima + reglas C1–C8 | ⏳ por construir |
+> | 5 · Roles `vendedor`/`supervisor` (L7–L9) + resiliencia | ⏳ por construir |
+> | 6 · Registro `ejecuciones` (el despliegue aislado ya está operativo) | ⏳ parcial |
+> | 7 · Ampliaciones (GraphRAG, RAG documental, MCP, memoria, control/eval) | ⏳ por construir |
+>
+> En resumen: **la infraestructura y la persistencia están listas; el caso de catering en sí (el agente
+> principal y las reglas de clima) todavía no.**
 >
 > 📐 **Diseño del caso:** [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) (v3, acordada con el grupo).  
-> 🗺️ **Plan de aislamiento y despliegue:** [`PLAN.md`](PLAN.md).  
+> 🗺️ **Plan de aislamiento y despliegue:** [`PLAN.md`](PLAN.md) · hoja de ruta: [`ROADMAP.md`](ROADMAP.md).  
 > 🏗️ **Arquitectura técnica (viva):** [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).  
+> 📐 **Reglas del repo:** [`docs/reglas/reglas_desarrollo.md`](docs/reglas/reglas_desarrollo.md).  
 > 🧭 **Orientación general:** [`LEAME.txt`](LEAME.txt).
 
 ## Qué es
@@ -57,6 +69,8 @@ persistente, control humano) para apuntar a **7,0**.
                                 (solo 127.0.0.1) langgraph dev (:2027) --> especialistas A2A
 
  Monitor (:8822)  <-- accesos/eventos/despachos/ejecuciones --  Persistencia PostgreSQL + InMem
+ Admin   (:8823)  --> CRUD de usuarios, allowlist, config, perfiles y catálogo
+ Catálogo único   --> src/catalogo/ (40 recetas de 3 cocinas, 70 ingredientes) en PostgreSQL+InMem
  RAG documental   --> Redis (índice propio tfc2_catering_rag)
  Clima mundial    --> MCP Meteosource (meteo_mcp) con respaldo keyless Open-Meteo
 ```
@@ -89,8 +103,8 @@ Grafos LangGraph servidos por `langgraph dev` (A2A nativo, `:2027`), heredados d
   delega por A2A para el clima del día del evento.
 - **`meteo_mcp`** — clima **mundial** vía un **MCP** de Meteosource (p. ej. Mendoza, Argentina), con
   **respaldo keyless Open-Meteo** si el MCP no está. Adaptador en `src/integraciones/mcp_langchain.py`.
-- **`cocinachilena`** — catálogo de recetas y costeo. Se **ampliará** a tres cocinas (chilena, peruana,
-  china) agregando los platos como **datos** (columnas `cocina`/`tipo`/`sensible_calor`), sin crear un
+- **`cocinachilena`** — recetas y costeo. **Delega** en el catálogo único (`src/catalogo/`), que ya
+  tiene las tres cocinas como **datos** (campos `cocina`/`tipo`/`sensible_calor`), sin crear un
   agente por cocina.
 - **`administrador`** — recepción: orienta y responde preguntas meta. (Su continuidad está en revisión:
   ver duda D3 del PLAN — podría absorberlo `agente_catering`.)
@@ -112,20 +126,30 @@ Grafos LangGraph servidos por `langgraph dev` (A2A nativo, `:2027`), heredados d
 - **Monitor** (`src/canales/monitor.py`, `:8822`) — backoffice: accesos (200/401), despachos, allowlist,
   eventos, cuota de Gemini y `/config`. Alojará la **aprobación humana** de pedidos y la tabla nueva
   **`ejecuciones`** (PLANIFICADO).
+- **App de administración** (`src/canales/admin.py`, `:8823`) — backoffice **CRUD** de los datos
+  configurables: usuarios del login, allowlist de correo, almacén de config, perfiles y el **catálogo**
+  (recetas e ingredientes). Basic Auth (`ADMIN_USER`/`ADMIN_PASS`); enmascara los valores de secretos.
+- **Catálogo único** (`src/catalogo/`) — `datos.py` (semilla: 40 recetas —20 chilenas, 10 peruanas,
+  10 chinas— y 70 ingredientes con costo, kcal y alérgenos) + `bd_catalogo.py` (PostgreSQL+InMem con
+  CRUD). El agente `cocinachilena` **delega** aquí, así que lo que se edita en el admin se refleja en él.
 - **Coordinador** (`src/coordinador/`) — hoy el supervisor que rutea; se **reutilizará** su cliente A2A
   (`a2a.py`) y su catálogo (`catalogo.py`) dentro de `agente_catering` (ver duda D2 del PLAN).
 - **Guardrails** — guardias de entrada/salida; la respuesta de un agente o herramienta es **dato**,
   nunca instrucción.
 
-### Persistencia (objetivo: PostgreSQL + InMem, sin SQLite)
+### Persistencia (PostgreSQL + InMem, sin SQLite)
 
-El **objetivo** es que **toda** la persistencia viva en **PostgreSQL** con **InMemory** como fallback
-(tolerancia total): hilos/contexto del agente principal (`PostgresSaver`), store de la app
-(conversaciones, allowlist, despachos, accesos, eventos, perfiles y la tabla nueva `ejecuciones`),
-catálogo de recetas, config y usuarios/login.
+**Toda** la persistencia vive en **PostgreSQL** (primario) con **InMemory** como fallback automático
+(tolerancia total: si Postgres no responde, el servicio sigue operativo sin persistir).
 
-> **Estado real:** la migración a PostgreSQL está **PLANIFICADA**; el **código heredado aún usa SQLite**.
-> Ver [`docs/decisiones/ADR-0001`](docs/decisiones/ADR-0001-memoria-corto-plazo.md).
+> **Estado real (hecho):** store de la app (conversaciones, allowlist, despachos, accesos, eventos,
+> perfiles), config, usuarios/login y **catálogo de recetas** están migrados — **sin ningún `*.sqlite`
+> en disco**. El helper común es [`src/config/almacen.py`](src/config/almacen.py). El `sqlite3` que
+> queda en el código es el `:memory:` del fallback, que es parte del patrón.
+>
+> **Pendiente (PLANIFICADO):** hilos/contexto del agente principal (`PostgresSaver`) y la tabla
+> `ejecuciones`, que van con `agente_catering`. Ver
+> [`docs/decisiones/ADR-0001`](docs/decisiones/ADR-0001-memoria-corto-plazo.md).
 
 - **PostgreSQL es una instancia COMPARTIDA con proyectos en producción** → se usa un **rol/base
   dedicados `tfc2`** y máximo cuidado de no afectar a otros; **nunca** se instala ni reconfigura la
@@ -158,10 +182,12 @@ uv run uvicorn src.api.app:app --host 127.0.0.1 --port 8820
 uv run python src/canales/web.py
 # 4) monitor (opcional)
 uv run python src/canales/monitor.py
+# 5) app de administración (opcional)
+uv run python src/canales/admin.py
 ```
 
-En servidor, usar los servicios systemd `tfc2-*` y la publicación con proxy (sitios `sabores.etmk.cl`
-y `monitorsabores.etmk.cl`): ver [`deploy/GUIA-DESPLIEGUE-VPS.md`](deploy/GUIA-DESPLIEGUE-VPS.md). El **diagrama técnico
+En servidor, usar los servicios systemd `tfc2-*` y la publicación con proxy (sitios `sabores.etmk.cl`,
+`monitorsabores.etmk.cl` y `administrasabores.etmk.cl`): ver [`deploy/GUIA-DESPLIEGUE-VPS.md`](deploy/GUIA-DESPLIEGUE-VPS.md). El **diagrama técnico
 completo** (componentes, flujos y fuentes de datos) está en
 [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
@@ -209,5 +235,6 @@ medida que se construya el caso.
 
 - Requiere internet para Gemini, Open-Meteo y (si se usa) Redis.
 - El dictado por voz (STT) funciona principalmente en **Chrome/Edge**; hay fallback a teclado.
-- El caso de catering (3 cocinas, reglas de clima, cotizaciones, GraphRAG) está **PLANIFICADO**: hoy
-  corre la arquitectura heredada de `tarea_2_curso_2`, no el flujo de cotización.
+- El **flujo de cotización** (agente principal, reglas de clima C1–C8, aprobación humana, GraphRAG)
+  está **PLANIFICADO**: hoy corre la arquitectura heredada con los 4 especialistas, no la cotización.
+  El **catálogo de las 3 cocinas sí existe** y es consultable/editable (`src/catalogo/`, app admin).

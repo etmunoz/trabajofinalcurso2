@@ -2,14 +2,17 @@
 > **Archivo:** `PLAN.md`
 > **Objetivo:** Plan de la separación aislada para la **Tarea Final · Curso 2** ("Catering Sabores de Chile").
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128
+> **Creación:** 20261128 · **Última modificación:** 20261128 1830
 <!--/encabezado-grupo-->
 
 # PLAN — Trabajo Final Curso 2 ("Catering Sabores de Chile")
 
-> **Estado:** PLAN para revisar. El clon ya está colocado, pero **no se ha construido nada**
-> (ni rewiring, ni `agente_catering`, ni migraciones). Este documento fija las decisiones y deja
-> todo listo para ejecutar en **otro chat**.
+> **Estado (2026-11-28 18:30):** este documento fija las **decisiones de aislamiento y despliegue**, y
+> se mantiene como registro de ellas. Ya **ejecutado**: el rewiring (§3) y la migración de persistencia
+> (§5), más el despliegue aislado (§6) con un **cuarto servicio** no previsto aquí, la app de
+> administración (`tfc2-admin`, `:8823`, `administrasabores.etmk.cl`). **Pendiente:** `agente_catering`
+> y el caso de catering. El avance vivo se sigue en [`ROADMAP.md`](ROADMAP.md); las dudas abiertas, en
+> [`docs/MEJORAS_FUTURAS.md`](docs/MEJORAS_FUTURAS.md) §C.
 >
 > **Diseño del caso:** ver [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) (v3, acordada con el grupo) y la
 > pauta en [`docs/Pauta_tarea_final_Curso_2.pdf`](docs/Pauta_tarea_final_Curso_2.pdf). Este PLAN **no
@@ -35,7 +38,8 @@
 | 1 | Repo | **`etmunoz/trabajofinalcurso2`** (privado), clon local en `proyectos/trabajofinalcurso2` |
 | 2 | Sitio web (chat+voz) | **`sabores.etmk.cl`** |
 | 3 | Monitor | **`monitorsabores.etmk.cl`** |
-| 4 | Puertos (127.0.0.1) | **langgraph 2027 · gateway API 8820 · web 8821 · monitor 8822** (libres, verificados en el server) |
+| 3b | Administración (añadido después) | **`administrasabores.etmk.cl`** |
+| 4 | Puertos (127.0.0.1) | **langgraph 2027 · gateway API 8820 · web 8821 · monitor 8822 · admin 8823** (libres, verificados en el server) |
 | 5 | Agentes conservados | `meteorologia`, `cocinachilena`, `administrador`, `meteo_mcp` + **nuevo** `agente_catering` |
 | 6 | Infra conservada | `src/rag/` (RAG, Redis), `src/integraciones/mcp_langchain.py` (MCP), coordinador, api, canales, memoria, config |
 | 7 | Despliegue | **Aislado nuevo** en la VPS (servicios propios, no toca `t2c2-*` ni `recetario-*`) |
@@ -65,9 +69,15 @@ Nota: el `config.sqlite` de tarea_2 no tenía claves → **todas las claves est�
 PDF del enunciado de tarea_2; agentes podados (bioinformatica, machinelearning, mlbioinformatica,
 viajes, reiki) con sus tests/tools/data; `data/*.sqlite` y `data/reiki/`.
 
-## 3. Rewiring pendiente (NO hecho; primera tarea del chat de construcción)
+## 3. Rewiring · ✅ HECHO (Hito 1 del ROADMAP, 2026-11-28)
 
-El clon está **en transición**. Antes de nada hay que:
+> **Estado:** cumplido. `langgraph.json` y `src/fichas.py` quedaron con los **4** agentes
+> conservados, el default de `A2A_GRAFOS_LOCALES` corregido y la suite en verde
+> (`pytest -q` → 191 passed, 10 skipped). Lo que sigue abierto de esta línea está en
+> [`docs/MEJORAS_FUTURAS.md`](docs/MEJORAS_FUTURAS.md) §A. **El `.env` LOCAL todavía NO se ajustó
+> (duda D8): sigue con `A2A_BASE=:2025`, los 9 agentes y los puertos 8796/8797/8798.**
+
+Lo que había que hacer (queda como registro de la decisión):
 1. `langgraph.json` → dejar solo `meteorologia`, `cocinachilena`, `administrador`, `meteo_mcp`
    (+ `agente_catering` cuando exista). Hoy aún lista los 5 podados.
 2. `src/fichas.py` → quitar las fichas de los 5 agentes podados.

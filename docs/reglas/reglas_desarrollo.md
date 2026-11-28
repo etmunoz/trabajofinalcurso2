@@ -1,3 +1,10 @@
+<!--encabezado-grupo-->
+> **Archivo:** `docs/reglas/reglas_desarrollo.md`  
+> **Objetivo:** Fuente única de verdad del contexto, arquitectura y estándares del repositorio  
+> **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
+> **Creación:** 20261128 1726 · **Última modificación:** 20261128 1830
+<!--/encabezado-grupo-->
+
 # 📐 Reglas de Desarrollo — Trabajo Final Curso 2 ("Catering Sabores de Chile")
 
 Fuente única de verdad para el **contexto, arquitectura y estándares** (código, proceso, documentación)
@@ -12,7 +19,7 @@ y aquí **se referencian, no se copian**.
 | Orden | Documento | Gobierna |
 |---|---|---|
 | 1 | **Pauta oficial** `docs/Pauta_tarea_final_Curso_2.pdf` | Lo que la tarea exige (criterios de nota). Obligación externa. |
-| 2 | `docs/requerimientos/constitucion.md` | Principios del producto. La cambia solo el PM. **🚧 Pendiente (la llena el PM).** |
+| 2 | [`docs/requerimientos/constitucion.md`](../requerimientos/constitucion.md) | Principios del producto (P1–P4). La cambia solo el PM. ✅ Escrita (2026-11-28). |
 | 3 | `docs/requerimientos/especificacion.md` | **Qué** debe hacer el sistema, con identificadores. **🚧 Pendiente.** Hoy el "qué" vive en [`docs/PROPUESTA.txt`](../PROPUESTA.txt) (diseño del grupo) y [`PLAN.md`](../../PLAN.md). |
 | 4 | Manual de ingeniería (central) | **Cómo** se construye software. Doctrina general. |
 | 5 | **Este documento** | Cómo se aplican los anteriores a este repo. |
@@ -168,7 +175,7 @@ Una responsabilidad por archivo; evaluar partición cerca de **500 líneas**, de
   se **skippea**.
 - **DoD de cobertura**: cada bug deja un **test de regresión**; cada capacidad pública, al menos un test
   de éxito (y de error si aplica). Un refactor "sin cambio" se confirma corriendo la **suite completa**.
-- **Estado actual**: `pytest -q` → **161 passed, 10 skipped** (2026-11-28).
+- **Estado actual**: `env -u PG_DSN uv run pytest -q` → **191 passed, 10 skipped** (2026-11-28).
 - **Verde es afirmación sobre lo que el chequeo mira, no sobre el sistema.**
 
 ---
