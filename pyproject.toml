@@ -1,15 +1,16 @@
 # --8<-- encabezado-grupo
 # Archivo: pyproject.toml
 # Objetivo: Configuración del proyecto y dependencias (uv).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile" (derivado de tarea_2_curso_2).
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 1514
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 [project]
-name = "tarea-1-curso-2"
+name = "trabajofinalcurso2"
 version = "0.1.0"
-description = "Taller A2A (Curso 2 · Sesión 1): agente de viajes LangGraph expuesto por A2A nativo, swarm y agente conversacional."
+description = "Trabajo Final Curso 2: sistema multiagente A2A para cotización de catering (Catering Sabores de Chile)."
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Grupo: Fabio Durán · Gustavo Reyes · Ezequiel Muñoz" }]
@@ -19,7 +20,6 @@ dependencies = [
   "langchain-core>=1.6,<2",
   "langgraph>=1.2,<2",
   "langchain-google-genai>=4.3,<5",
-  "langgraph-swarm>=0.1.0",
   "pydantic>=2.7,<3",
   "fastapi>=0.110",
   "uvicorn>=0.29",
@@ -32,11 +32,15 @@ dependencies = [
   "langgraph-sdk>=0.4",
   "a2a-sdk>=1.2",
   "mcp==2.3.0",
+  # memoria persistente: PostgreSQL primario (durable) + InMem fallback (ver PLAN §5 / ROADMAP Hito 2)
+  "psycopg[binary]>=3.2",
+  "psycopg-pool>=3.2",
+  "langgraph-checkpoint-postgres>=3.2,<4",
   # pruebas y notebooks
   "pytest>=8",
   "nbformat>=5.10",
   "ipykernel>=6",
-  # RAG del agente de Tomás (Redis como vector store + carga de documentos)
+  # RAG documental del catering (Redis como vector store + carga de documentos)
   "langchain-redis>=0.2",
   "redis>=5",
   "pypdf>=5",

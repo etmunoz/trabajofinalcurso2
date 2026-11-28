@@ -34,8 +34,8 @@ from src.config import usuarios  # noqa: E402
 from src.memoria import bd as memoria  # noqa: E402
 
 HOST = os.environ.get("WEB_HOST", "127.0.0.1")
-PORT = int(os.environ.get("WEB_PORT", "8797"))
-API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8796").rstrip("/")
+PORT = int(os.environ.get("WEB_PORT", "8821"))
+API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8820").rstrip("/")
 API_KEY = os.environ.get("API_KEY", "")
 WEB_USER = os.environ.get("WEB_USER", "")
 WEB_PASS = os.environ.get("WEB_PASS", "")
@@ -58,7 +58,7 @@ if WEB_USER and WEB_PASS:
     WEB_USERS.setdefault(WEB_USER, WEB_PASS)  # compat: admin de un solo usuario
 
 PAGINA = r"""<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Tarea 2 · Agentes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Catering Sabores de Chile</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -138,7 +138,7 @@ code{font-family:'"'"'JetBrains Mono'"'"',monospace;font-size:12px;color:#c9d2ff
 <div class="app">
   <header>
     <div class="logo">🧭</div>
-    <div><h1>Tarea 2 · Agentes</h1><div class="sub">Supervisor A2A · enruta tu pregunta al agente correcto</div></div>
+    <div><h1>Catering Sabores de Chile</h1><div class="sub">Cotización de eventos · cocina chilena, peruana y china · multiagente A2A</div></div>
     <div class="chips" id="chips"></div>
     <button id="tts" class="tbtn" title="Leer respuestas en voz">🔈</button>
     <button id="nuevo" class="tbtn" title="Nueva conversación">🔄</button>
@@ -148,7 +148,7 @@ code{font-family:'"'"'JetBrains Mono'"'"',monospace;font-size:12px;color:#c9d2ff
   <div class="grid">
     <div class="card">
       <div class="hd">💬 Chat</div>
-      <div id="chat"><div class="empty">Escribe una pregunta — el supervisor la enviará al agente<br>que corresponda (clima, cocina chilena, reiki, machine learning…).</div></div>
+      <div id="chat"><div class="empty">Escribe una pregunta — el supervisor la enviará al agente<br>que corresponda (cotizar un evento, menú y alérgenos, clima del día, costos).</div></div>
       <form class="composer" id="form" autocomplete="off">
         <button type="button" id="mic" class="micbtn" title="Hablar">🎤</button>
         <input id="inp" placeholder="¿Qué clima hará hoy en Valdivia?" />
@@ -161,7 +161,7 @@ code{font-family:'"'"'JetBrains Mono'"'"',monospace;font-size:12px;color:#c9d2ff
     </div>
   </div>
 </div>
-<div id="mailModal" class="modal"><div class="sheet"><div class="sheet-hd">✉️ Enviar por correo <button id="mailX" class="x">&times;</button></div><p class="hint">Se envía desde <b>tarea2curso2@etmk.cl</b>. Solo a destinatarios de la <b>allowlist</b>.</p><label>Para<select id="m_para"></select></label><label>Asunto<input id="m_asunto"></label><label>Mensaje<textarea id="m_cuerpo" rows="7" style="resize:vertical;font-family:inherit"></textarea></label><div id="m_estado" class="hint"></div><div class="sheet-ft"><button id="mailCancel" class="btn-ghost">Cancelar</button><button id="mailSend" class="btn-acc">Enviar</button></div></div></div>
+<div id="mailModal" class="modal"><div class="sheet"><div class="sheet-hd">✉️ Enviar por correo <button id="mailX" class="x">&times;</button></div><p class="hint">Se envía desde <b>sabores@etmk.cl</b>. Solo a destinatarios de la <b>allowlist</b>.</p><label>Para<select id="m_para"></select></label><label>Asunto<input id="m_asunto"></label><label>Mensaje<textarea id="m_cuerpo" rows="7" style="resize:vertical;font-family:inherit"></textarea></label><div id="m_estado" class="hint"></div><div class="sheet-ft"><button id="mailCancel" class="btn-ghost">Cancelar</button><button id="mailSend" class="btn-acc">Enviar</button></div></div></div>
 <script>
 let USUARIO="";let thread="";
 const chat=document.getElementById("chat"),ruteo=document.getElementById("ruteo");
@@ -184,16 +184,10 @@ tbtn.addEventListener("click",()=>{const l=root.getAttribute("data-theme")!=="li
 document.getElementById("nuevo").addEventListener("click",()=>{thread=crypto.randomUUID();sessionStorage.setItem("t2_thread_"+USUARIO,thread);historial=[];chat.innerHTML=CHAT_VACIO;ruteo.innerHTML=RUTEO_VACIO;document.getElementById("inp").focus();});
 document.getElementById("salir").addEventListener("click",()=>{if(confirm("¿Cerrar sesión?"))location.href="/logout";});
 function meta(n){n=(n||"").toLowerCase();
- if(n.includes("machine")||n.includes("learning"))return{e:"🤖",c:"#7c5cff"};
- if(n.includes("bioinform")&&n.includes("ml"))return{e:"🧪",c:"#f472b6"};
- if(n.includes("ml en"))return{e:"🧪",c:"#f472b6"};
- if(n.includes("bioinform"))return{e:"🧬",c:"#2dd4bf"};
- if(n.includes("reiki"))return{e:"🧘",c:"#34d399"};
- if(n.includes("cocina"))return{e:"🍲",c:"#fb923c"};
- if(n.includes("meteor")||n.includes("clima"))return{e:"⛅",c:"#22d3ee"};
- if(n.includes("viaje"))return{e:"✈️",c:"#60a5fa"};
+ if(n.includes("cocina")||n.includes("receta")||n.includes("catering"))return{e:"🍲",c:"#fb923c"};
+ if(n.includes("meteor")||n.includes("clima")||n.includes("meteo"))return{e:"⛅",c:"#22d3ee"};
  if(n.includes("admin"))return{e:"🧭",c:"#a78bfa"};
- return{e:"🛰️",c:"#9aa3b6"};}
+ return{e:"🍽️",c:"#9aa3b6"};}
 const PASOS={"guardia_entrada":{i:"🛡️",t:"Guardia de entrada",c:"#fbbf24"},"guardia_entrada:bloqueado":{i:"🛑",t:"Bloqueado (guardrail)",c:"#f87171"},"supervisor":{i:"🧭",t:"Supervisor (decide)",c:"#7c5cff"},"agente_local":{i:"🏠",t:"Agente local",c:"#34d399"},"agente_remoto":{i:"🌐",t:"Agente remoto",c:"#22d3ee"},"fallback_local":{i:"🏠",t:"Réplica local",c:"#fb923c"},"agente_no_disponible":{i:"⚠️",t:"Agente no disponible",c:"#fb923c"},"no_autorizado":{i:"🔒",t:"No autorizado",c:"#f87171"},"sin_agente":{i:"🤷",t:"Sin agente",c:"#9aa3b6"},"guardia_salida":{i:"🛡️",t:"Guardia de salida",c:"#fbbf24"}};
 function _mdEsc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function _mdInline(t){t=_mdEsc(t);t=t.replace(/`([^`]+)`/g,"<code>$1</code>");t=t.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");t=t.replace(/__([^_]+)__/g,"<strong>$1</strong>");t=t.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,"$1<em>$2</em>");return t;}
@@ -221,14 +215,14 @@ async function cargarChips(){try{const r=await fetch("api/agentes");if(!r.ok)ret
 document.getElementById("form").addEventListener("submit",async(e)=>{e.preventDefault();const inp=document.getElementById("inp"),btn=document.getElementById("btn");const texto=inp.value.trim();if(!texto)return;inp.value="";btn.disabled=true;burbuja("me",texto);historial.push({rol:"me",texto});typing();
  try{const r=await fetch("api/consulta",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pregunta:texto,sesion:thread})});const d=await r.json();d.pregunta=texto;document.getElementById("typing")?.remove();const resp=d.respuesta||d.detail||d.error||"(sin respuesta)";burbuja("bot",resp,d.elegido,d);historial.push({rol:"bot",texto:resp,nombre:d.elegido,d});guardarHist();pintarRuteo(d);hablar(resp);}catch(err){document.getElementById("typing")?.remove();burbuja("bot","Error de conexión: "+err);historial.push({rol:"bot",texto:"Error de conexión: "+err,nombre:"",d:null});guardarHist();}finally{btn.disabled=false;inp.focus();}});
 cargarChips();
-async function onboarding(){let yo={},mc={};try{yo=await (await fetch("api/yo")).json();}catch(e){}iniciarUsuario(yo.usuario||"anon");if(yo.usuario){const sb=document.querySelector("header .sub");if(sb)sb.textContent=sb.textContent+" · "+yo.usuario;}if(yo.admin){const a=document.createElement("a");a.href="/usuarios";a.className="tbtn";a.title="Gestionar usuarios";a.textContent="👤";a.style.textDecoration="none";const h=document.querySelector("header");h.insertBefore(a,document.getElementById("nuevo"));}if(historial.length)return;try{mc=await (await fetch("api/mi-correo")).json();}catch(e){}const ch=chat.querySelector(".empty");if(!ch)return;const saludo="¡Hola"+(yo.usuario?(" "+yo.usuario):"")+"! Soy tu asistente. Pregúntame por el clima de ciudades de Chile, cocina chilena, reiki, machine learning, viajes y más — escribiendo o con el 🎤. A la derecha verás el ruteo, y puedes enviar una respuesta por ✉️ correo.";if(mc.correo){ch.innerHTML=saludo+"<br><br>📧 Tu correo registrado: <b>"+mc.correo+"</b>";return;}ch.innerHTML=saludo+"<br><br>📧 Para recibir respuestas por correo, registra tu email:<br><div style=\"margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap\"><input id=\"onbmail\" placeholder=\"tucorreo@ejemplo.com\" style=\"padding:9px 12px;border-radius:10px;border:1px solid var(--panel-brd);background:var(--soft);color:var(--txt)\"><button id=\"onbbtn\" class=\"btn-acc\">Registrar</button></div><div id=\"onbmsg\" style=\"margin-top:8px;font-size:12.5px\"></div>";const bo=document.getElementById("onbbtn");bo.addEventListener("click",async()=>{const correo=document.getElementById("onbmail").value.trim();const mg=document.getElementById("onbmsg");if(!correo||correo.indexOf("@")<0){mg.textContent="Escribe un correo válido.";return;}bo.disabled=true;mg.textContent="Registrando…";try{const r=await fetch("api/registrar-correo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({correo})});const j=await r.json();if(j.ok){mg.innerHTML="✅ ¡Listo! Tu correo <b>"+(j.correo||correo)+"</b> quedó registrado.";cargarCorreo();}else{mg.textContent="❌ "+(j.error||"no se pudo registrar");}}catch(e){mg.textContent="❌ "+e;}finally{bo.disabled=false;}});}
+async function onboarding(){let yo={},mc={};try{yo=await (await fetch("api/yo")).json();}catch(e){}iniciarUsuario(yo.usuario||"anon");if(yo.usuario){const sb=document.querySelector("header .sub");if(sb)sb.textContent=sb.textContent+" · "+yo.usuario;}if(yo.admin){const a=document.createElement("a");a.href="/usuarios";a.className="tbtn";a.title="Gestionar usuarios";a.textContent="👤";a.style.textDecoration="none";const h=document.querySelector("header");h.insertBefore(a,document.getElementById("nuevo"));}if(historial.length)return;try{mc=await (await fetch("api/mi-correo")).json();}catch(e){}const ch=chat.querySelector(".empty");if(!ch)return;const saludo="¡Hola"+(yo.usuario?(" "+yo.usuario):"")+"! Soy tu asistente de Catering Sabores de Chile. Pídeme cotizar un evento (cocina chilena, peruana o china), consultar menú y alérgenos, o el clima del día del evento — escribiendo o con el 🎤. A la derecha verás el ruteo, y puedes enviar la cotización por ✉️ correo.";if(mc.correo){ch.innerHTML=saludo+"<br><br>📧 Tu correo registrado: <b>"+mc.correo+"</b>";return;}ch.innerHTML=saludo+"<br><br>📧 Para recibir respuestas por correo, registra tu email:<br><div style=\"margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap\"><input id=\"onbmail\" placeholder=\"tucorreo@ejemplo.com\" style=\"padding:9px 12px;border-radius:10px;border:1px solid var(--panel-brd);background:var(--soft);color:var(--txt)\"><button id=\"onbbtn\" class=\"btn-acc\">Registrar</button></div><div id=\"onbmsg\" style=\"margin-top:8px;font-size:12.5px\"></div>";const bo=document.getElementById("onbbtn");bo.addEventListener("click",async()=>{const correo=document.getElementById("onbmail").value.trim();const mg=document.getElementById("onbmsg");if(!correo||correo.indexOf("@")<0){mg.textContent="Escribe un correo válido.";return;}bo.disabled=true;mg.textContent="Registrando…";try{const r=await fetch("api/registrar-correo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({correo})});const j=await r.json();if(j.ok){mg.innerHTML="✅ ¡Listo! Tu correo <b>"+(j.correo||correo)+"</b> quedó registrado.";cargarCorreo();}else{mg.textContent="❌ "+(j.error||"no se pudo registrar");}}catch(e){mg.textContent="❌ "+e;}finally{bo.disabled=false;}});}
 onboarding();
 window.__correoOK=false;let __dest=[];async function cargarCorreo(){try{const r=await fetch("api/correo");if(!r.ok)return;const c=await r.json();window.__correoOK=!!c.configurado;__dest=c.destinatarios||[];}catch(e){}}const mailModal=document.getElementById("mailModal");function abrirMail(d){const sel=document.getElementById("m_para");sel.innerHTML=(__dest.length?__dest:["(sin destinatarios)"]).map(x=>"<option>"+x+"</option>").join("");document.getElementById("m_asunto").value="Respuesta del sistema de agentes"+(d.elegido?(" — "+d.elegido):"");document.getElementById("m_cuerpo").value=d.respuesta||"";document.getElementById("m_estado").textContent="";mailModal.__d=d;mailModal.classList.add("show");}function cerrarMail(){mailModal.classList.remove("show");}document.getElementById("mailX").addEventListener("click",cerrarMail);document.getElementById("mailCancel").addEventListener("click",cerrarMail);mailModal.addEventListener("click",e=>{if(e.target===mailModal)cerrarMail();});document.getElementById("mailSend").addEventListener("click",async()=>{const d=mailModal.__d||{};const para=document.getElementById("m_para").value,asunto=document.getElementById("m_asunto").value,mensaje=document.getElementById("m_cuerpo").value;const est=document.getElementById("m_estado"),b=document.getElementById("mailSend");if(!para||para.charAt(0)==="("){est.textContent="No hay destinatario.";return;}b.disabled=true;est.textContent="Enviando…";try{const r=await fetch("api/enviar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({destinatario:para,asunto:asunto,mensaje:mensaje,pregunta:d.pregunta||"",agente:d.elegido||null,ruta:d.ruta||[]})});const j=await r.json();est.textContent=j.ok?"✅ Enviado.":("❌ "+(j.error||j.detail||"error"));if(j.ok)setTimeout(cerrarMail,900);}catch(e){est.textContent="❌ "+e;}finally{b.disabled=false;}});
 cargarCorreo();
 </script></body></html>"""
 
 PAGINA_VOZ = """<!doctype html><html lang=es><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>Tarea 2 · Voz</title>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Sabores de Chile · Voz</title>
 <style>
  body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:720px;margin:0 auto;padding:16px;color:#222;background:#fafafa}
  h1{font-size:20px} .sub{color:#888;font-weight:400;font-size:15px} a{color:#0a7}
@@ -244,7 +238,7 @@ PAGINA_VOZ = """<!doctype html><html lang=es><head><meta charset=utf-8>
  button#enviar{padding:10px 16px;border:0;border-radius:8px;background:#0b5;color:#fff;cursor:pointer}
  .tts{font-size:14px;color:#444} .resp{margin-top:16px;background:#fff;border:1px solid #e3e3e3;border-radius:10px;padding:14px;white-space:pre-wrap;line-height:1.5;min-height:60px}
 </style></head><body>
-<h1>Avatar por voz <span class=sub>— Tarea 2 · Etapa A</span></h1>
+<h1>Avatar por voz <span class=sub>— Catering Sabores de Chile</span></h1>
 <p>Habla y el sistema te responde en voz. <a href=".">Ir al chat de texto</a></p>
 <div class=panel><button id=mic class=mic title="Hablar">🎤</button><div id=estado class=estado>listo</div></div>
 <label for=q>Transcripción (puedes corregirla antes de enviar):</label>
@@ -363,9 +357,9 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}th,td{b
 def _pagina_login(error=""):
     e = '<div class="err">' + html.escape(error) + '</div>' if error else ''
     return ('<!doctype html><html lang=es><head><meta charset=utf-8>'
-            '<meta name=viewport content="width=device-width,initial-scale=1"><title>Ingreso - Tarea 2</title>'
+            '<meta name=viewport content="width=device-width,initial-scale=1"><title>Ingreso - Sabores de Chile</title>'
             + _ESTILO_AUTH + '</head><body><form class=card method=post action="/login">'
-            '<h2>Tarea 2 - Agentes</h2><div class=sub>Inicia sesion con tu usuario.</div>'
+            '<h2>Catering Sabores de Chile</h2><div class=sub>Inicia sesion con tu usuario.</div>'
             '<label>Usuario</label><input name=usuario autofocus autocomplete=username>'
             '<label>Clave</label><input name=clave type=password autocomplete=current-password>'
             + e + '<button type=submit>Entrar</button></form></body></html>')
@@ -404,7 +398,7 @@ def _pagina_admin(usuario):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "t2c2"  # no revelar BaseHTTP/Python en la cabecera Server
+    server_version = "tfc2"  # no revelar BaseHTTP/Python en la cabecera Server
     sys_version = ""
 
     def end_headers(self):

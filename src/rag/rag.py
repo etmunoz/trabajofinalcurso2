@@ -23,7 +23,7 @@ Variables de entorno:
   RAG_BACKEND         'local' (def.) o 'redis'
   RAG_LOCAL_FILE      archivo del índice local (def. logs/rag.json)
   REDIS_URL           conexión a Redis (def. redis://localhost:6379)  [solo backend redis]
-  REDIS_INDEX         nombre del índice vectorial (def. recetario_rag) [solo backend redis]
+  REDIS_INDEX         nombre del índice vectorial (def. tfc2_catering_rag) [solo backend redis]
   MODELO_EMBEDDINGS   modelo de embeddings de Gemini (def. models/gemini-embedding-001)
   RAG_DOCS            carpeta de documentos a indexar (def. data/rag)
 """
@@ -74,7 +74,7 @@ BACKEND = (
     else os.environ.get("RAG_BACKEND", "local").strip().lower()
 )
 LOCAL_FILE = Path(os.environ.get("RAG_LOCAL_FILE", RAIZ / "logs" / "rag.json"))
-REDIS_INDEX = _config_store("REDIS_INDEX") or os.environ.get("REDIS_INDEX") or "recetario_rag"
+REDIS_INDEX = _config_store("REDIS_INDEX") or os.environ.get("REDIS_INDEX") or "tfc2_catering_rag"
 CARPETA_DOCS = Path(os.environ.get("RAG_DOCS", RAIZ / "data" / "rag"))
 
 

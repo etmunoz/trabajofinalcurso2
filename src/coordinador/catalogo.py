@@ -11,7 +11,7 @@
 Las direcciones vienen del entorno (nunca del código, regla de AGENTS.md):
 
   A2A_BASE            base del servidor local de langgraph dev (def. http://127.0.0.1:2024)
-  A2A_GRAFOS_LOCALES  grafos locales a incluir, separados por comas (def. agente_viajes,agente_machinelearning,agente_cocinachilena,agente_reiki)
+  A2A_GRAFOS_LOCALES  grafos locales a incluir, separados por comas (def. agente_meteorologia,agente_cocinachilena,agente_administrador,meteo_mcp)
   URLS_AGENTES        agentes de compañeros: lista separada por comas de `url` o `url#grafo`
                       (si no se indica grafo, se asume 'agente'); cada url es su túnel público
   A2A_AGENTES_PERMITIDOS  allow-list opcional de grafos permitidos (coma-separada); si está
@@ -204,7 +204,7 @@ def construir_catalogo() -> list[AgenteRemoto]:
     """Arma el catálogo desde el entorno: grafos locales + agentes de compañeros,
     filtrado por el allow-list `A2A_AGENTES_PERMITIDOS` si está definido."""
     base = os.environ.get("A2A_BASE", "http://127.0.0.1:2024").rstrip("/")
-    locales = os.environ.get("A2A_GRAFOS_LOCALES", "agente_viajes,agente_machinelearning,agente_cocinachilena,agente_reiki")
+    locales = os.environ.get("A2A_GRAFOS_LOCALES", "agente_meteorologia,agente_cocinachilena,agente_administrador,meteo_mcp")
     catalogo = [AgenteRemoto(base, g.strip(), local=True) for g in locales.split(",") if g.strip()]
     for url, graph in _parse_urls_agentes(os.environ.get("URLS_AGENTES", "")):
         catalogo.append(AgenteRemoto(url, graph, local=False))

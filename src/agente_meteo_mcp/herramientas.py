@@ -117,8 +117,7 @@ async def pronostico_respaldo(ciudad: str, dias: int = 3) -> str:
     respaldo si las herramientas de Meteosource respondieron que no se pudo consultar el servidor."""
     try:
         from src.agente_meteorologia import openmeteo  # import tardío
-        from src.agente_viajes import clientes
-        geo = await asyncio.to_thread(clientes.geocodificar, ciudad)
+        geo = await asyncio.to_thread(openmeteo.geocodificar, ciudad)
         if not geo:
             return f"No pude ubicar «{ciudad}»."
         p = await asyncio.to_thread(openmeteo.pronostico, geo["lat"], geo["lon"], max(1, min(dias, 7)))

@@ -309,9 +309,8 @@ def test_pronostico_respaldo_usa_openmeteo(monkeypatch):
     # Opción "clima resiliente": si Meteosource no está, meteo_mcp cae a Open-Meteo (keyless, mundial).
     import asyncio
     from src.agente_meteo_mcp.herramientas import pronostico_respaldo
-    from src.agente_viajes import clientes
     from src.agente_meteorologia import openmeteo
-    monkeypatch.setattr(clientes, "geocodificar",
+    monkeypatch.setattr(openmeteo, "geocodificar",
                         lambda c: {"nombre": "Lima", "pais": "Perú", "lat": -12.0, "lon": -77.0})
     monkeypatch.setattr(openmeteo, "pronostico",
                         lambda lat, lon, dias=3: {"actual": {"temp_c": 22, "condicion": "Despejado"},
@@ -324,8 +323,8 @@ def test_pronostico_respaldo_usa_openmeteo(monkeypatch):
 def test_pronostico_respaldo_ciudad_no_ubicada(monkeypatch):
     import asyncio
     from src.agente_meteo_mcp.herramientas import pronostico_respaldo
-    from src.agente_viajes import clientes
-    monkeypatch.setattr(clientes, "geocodificar", lambda c: None)
+    from src.agente_meteorologia import openmeteo
+    monkeypatch.setattr(openmeteo, "geocodificar", lambda c: None)
     out = asyncio.run(pronostico_respaldo.ainvoke({"ciudad": "Xyzzy", "dias": 3}))
     assert "no pude ubicar" in out.lower()
 

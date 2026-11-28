@@ -8,9 +8,11 @@
 
 """Pruebas rápidas y deterministas (sin GOOGLE_API_KEY ni red) de lo construido en T2.
 
-Cubre: validación de API_KEY, memoria SQLite (allowlist/despachos/accesos/historial), catálogo de
-ciudades y mapeo WMO, persistencia de clima, fichas (8 agentes), herramientas del administrador y
+Cubre: validación de API_KEY, memoria (allowlist/despachos/accesos/historial), catálogo de
+ciudades y mapeo WMO, persistencia de clima, fichas (4 agentes), herramientas del administrador y
 composición/allowlist del correo. No llama a Gemini ni a Open-Meteo (se prueban las partes offline).
+
+Nota: la persistencia aún usa SQLite (heredada); su migración a PostgreSQL es el Hito 2 del ROADMAP.
 """
 import importlib
 
@@ -80,12 +82,11 @@ def test_bd_clima(tmp_path, monkeypatch):
     assert bd_clima.observado_guardado("santiago", "2026-11-07")[1] == 26.1
 
 
-def test_fichas_nueve_agentes():
+def test_fichas_cuatro_agentes():
     from src.fichas import FICHAS
-    assert len(FICHAS) == 9
-    for g in ("agente_machinelearning", "agente_meteorologia", "agente_administrador"):
+    assert len(FICHAS) == 4
+    for g in ("agente_cocinachilena", "agente_meteorologia", "agente_administrador", "meteo_mcp"):
         assert g in FICHAS and FICHAS[g]["name"] and FICHAS[g]["description"]
-    assert "meteo_mcp" in FICHAS
 
 
 def test_administrador_tools():
@@ -93,18 +94,20 @@ def test_administrador_tools():
     lista = h.listar_agentes.invoke({})
     ids = {a["agente"] for a in lista}
     assert "agente_administrador" not in ids  # no se lista a sí mismo
-    assert "agente_reiki" in ids and "meteo_mcp" in ids and len(lista) == 8
-    d = h.describir_agente.invoke({"nombre": "agente_reiki"})
-    assert d["agente"] == "agente_reiki"
+    assert ids == {"agente_cocinachilena", "agente_meteorologia", "meteo_mcp"} and len(lista) == 3
+    d = h.describir_agente.invoke({"nombre": "agente_cocinachilena"})
+    assert d["agente"] == "agente_cocinachilena"
     assert "error" in h.describir_agente.invoke({"nombre": "agente_inexistente"})
 
 
 def test_correo(tmp_path, monkeypatch):
     monkeypatch.setenv("MEMORIA_DB", str(tmp_path / "m2.sqlite"))
+    monkeypatch.setenv("SMTP_USER", "")  # hermetico: sin credenciales SMTP (ignora un .env local)
+    monkeypatch.setenv("SMTP_PASS", "")
     from src.memoria import bd
     importlib.reload(bd)
     from src.canales import correo, grafo_imagen
-    importlib.reload(correo)
+    importlib.reload(correo)  # re-lee SMTP_* (vacios) -> ruta "no configurado"
     # composición: HTML con ruta + grafo
     html, texto = correo.componer("clima?", "Hoy 22.9°C", ["supervisor", "agente_local"], "agente_meteorologia")
     assert "Ruta de los agentes" in html and "Grafo del coordinador" in html
@@ -117,15 +120,6 @@ def test_correo(tmp_path, monkeypatch):
     bd.registrar_destinatario("dest@etmk.cl", "Dest")
     res2 = correo.enviar("dest@etmk.cl", "A", "q", "r", ["supervisor"], "agente_meteorologia")
     assert res2["ok"] is False and "no configurado" in res2["error"]
-
-
-def test_convertir_rechaza_monto_absurdo(monkeypatch):
-    # fallo 1 (fallos.md): 1e308 CLP rompía al Agente de Viajes con TypeError
-    from src.agente_viajes import clientes
-    monkeypatch.setattr(clientes, "_get", lambda *a, **k: {"result": "success", "rates": {"USD": 0.001}})
-    assert clientes.convertir(float("inf"), "CLP", "USD") is None
-    assert clientes.convertir(1e308, "CLP", "USD") is None
-    assert clientes.convertir(1000, "CLP", "USD")["resultado"] == 1.0
 
 
 def test_consulta_rechaza_pregunta_vacia():
@@ -166,8 +160,8 @@ def test_ultimo_agente_memoria_durable(tmp_path, monkeypatch):
     from src.memoria import bd as memoria
     importlib.reload(memoria)
     hilo = "ezequiel:sesionX"
-    memoria.guardar_mensaje(hilo, "usuario", "voy a Lima, que moneda?")
-    memoria.guardar_mensaje(hilo, "asistente", "[Agente de Viajes] Sol peruano", agente="Agente de Viajes")
-    memoria.guardar_mensaje(hilo, "usuario", "y en Santiago?")
-    assert memoria.ultimo_agente(hilo) == "Agente de Viajes"
+    memoria.guardar_mensaje(hilo, "usuario", "receta del pastel de choclo?")
+    memoria.guardar_mensaje(hilo, "asistente", "[Agente de Cocina Chilena] …", agente="Agente de Cocina Chilena")
+    memoria.guardar_mensaje(hilo, "usuario", "y el costo?")
+    assert memoria.ultimo_agente(hilo) == "Agente de Cocina Chilena"
     assert memoria.ultimo_agente("hilo:inexistente") is None

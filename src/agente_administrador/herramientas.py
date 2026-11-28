@@ -52,7 +52,7 @@ def listar_agentes() -> list[dict]:
 
 @tool
 def describir_agente(nombre: str) -> dict:
-    """Describe UN agente por su identificador (p. ej. 'agente_reiki') o por su nombre.
+    """Describe UN agente por su identificador (p. ej. 'agente_cocinachilena') o por su nombre.
 
     Devuelve qué hace, qué no hace y cuándo conviene. Si no existe, lo dice y lista los disponibles.
     """

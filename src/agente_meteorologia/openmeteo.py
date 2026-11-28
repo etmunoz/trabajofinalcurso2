@@ -29,6 +29,7 @@ def dia_semana(fecha: str) -> str:
 
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 TZ = "America/Santiago"
 
 WMO = {
@@ -54,6 +55,24 @@ def _get(url: str, params: dict) -> dict:
     q = urllib.parse.urlencode(params)
     with urllib.request.urlopen(f"{url}?{q}", timeout=20) as r:
         return json.load(r)
+
+
+def geocodificar(ciudad: str) -> dict | None:
+    """Objetivo: ubicar una ciudad del mundo (Open-Meteo geocoding, sin API key).
+    Entradas: ciudad (str). Salida: {nombre, pais, lat, lon} o None si no se encuentra."""
+    nombre = (ciudad or "").strip()
+    if not nombre:
+        return None
+    try:
+        d = _get(GEOCODING_URL, {"name": nombre, "count": 1, "language": "es", "format": "json"})
+    except Exception:  # noqa: BLE001 - red caída / ciudad no resuelta
+        return None
+    res = (d or {}).get("results") or []
+    if not res:
+        return None
+    r0 = res[0]
+    return {"nombre": r0.get("name", nombre), "pais": r0.get("country", ""),
+            "lat": r0.get("latitude"), "lon": r0.get("longitude")}
 
 
 def pronostico(lat: float, lon: float, dias: int = 7) -> dict:

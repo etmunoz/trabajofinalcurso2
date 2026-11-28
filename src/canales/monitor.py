@@ -10,7 +10,7 @@
 
 Vistas: `/` (panel: estado de la clave Gemini, accesos 200/401, despachos, allowlist, historial) y
 `/config` (ingreso ALTERNATIVO de secretos por web: GOOGLE_API_KEY, API_KEY, SMTP_PASS; el .env tiene
-prioridad). Cambiar la GOOGLE_API_KEY requiere reiniciar t2c2-langgraph y t2c2-api para aplicar.
+prioridad). Cambiar la GOOGLE_API_KEY requiere reiniciar tfc2-langgraph y tfc2-api para aplicar.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from src.config import ajustes, estado
 from src.memoria import bd as memoria
 
 HOST = os.environ.get("MONITOR_HOST", "127.0.0.1")
-PORT = int(os.environ.get("MONITOR_PORT", "8798"))
+PORT = int(os.environ.get("MONITOR_PORT", "8822"))
 USER = os.environ.get("MONITOR_USER", "")
 PASS = os.environ.get("MONITOR_PASS", "")
 
@@ -72,8 +72,8 @@ def _pagina_panel() -> bytes:
     r = memoria.resumen_accesos()
     dest = memoria.listar_destinatarios(solo_activos=False)
     html = f"""<!doctype html><html lang=es><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>Monitor &middot; Tarea 2</title>{_ESTILO}</head><body>
-<h1>Monitor de operacion &mdash; Tarea 2</h1>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Monitor &middot; Sabores de Chile</title>{_ESTILO}</head><body>
+<h1>Monitor de operacion &mdash; Catering Sabores de Chile</h1>
 <p><a href="config">&#9881; Configuracion (claves por web)</a></p>
 {_banner_gemini()}
 <div class=cards>
@@ -105,9 +105,9 @@ def _pagina_config(guardado: bool = False) -> bytes:
             return '<span class=ok>definida en .env (prioritaria)</span>'
         return '<span class=ok>definida por web</span>' if est.get(k) else '<span class=no>no definida</span>'
 
-    aviso = '<div class=aviso>Ajustes guardados. Reinicia <code>t2c2-langgraph</code> y <code>t2c2-api</code> para aplicar.</div>' if guardado else ''
+    aviso = '<div class=aviso>Ajustes guardados. Reinicia <code>tfc2-langgraph</code> y <code>tfc2-api</code> para aplicar.</div>' if guardado else ''
     html = f"""<!doctype html><html lang=es><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>Configuracion &middot; Tarea 2</title>{_ESTILO}</head><body>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Configuracion &middot; Sabores de Chile</title>{_ESTILO}</head><body>
 <h1>Configuracion &mdash; claves por web</h1>
 <p><a href=".">&larr; Volver al panel</a></p>
 {_banner_gemini()}
@@ -140,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
         return u == USER and p == PASS
 
     def _login(self):
-        self.send_response(401); self.send_header("WWW-Authenticate", 'Basic realm="Monitor Tarea 2"'); self.end_headers()
+        self.send_response(401); self.send_header("WWW-Authenticate", 'Basic realm="Monitor Sabores de Chile"'); self.end_headers()
 
     def _html(self, code, body):
         self.send_response(code); self.send_header("Content-Type", "text/html; charset=utf-8")

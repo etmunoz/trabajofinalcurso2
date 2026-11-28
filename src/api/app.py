@@ -29,7 +29,7 @@ from src.api.seguridad import verificar_api_key
 from src.config import estado
 from src.fichas import FICHAS
 
-app = FastAPI(title="Gateway Tarea 2 · Curso 2", version="0.2.0")
+app = FastAPI(title="Gateway · Catering Sabores de Chile", version="0.2.0")
 
 
 @app.middleware("http")

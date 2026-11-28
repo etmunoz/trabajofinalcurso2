@@ -351,8 +351,8 @@ if __name__ == "__main__":
     # Demo: requiere `langgraph dev` (agentes locales) y GOOGLE_API_KEY.
     hilo = {"configurable": {"thread_id": "demo-coord-1"}}
     for pregunta in [
-        "¿Qué técnica uso si tengo desbalance de clases?",      # → agente_machinelearning
-        "Quiero un vuelo de Santiago a Lima el 2026-11-10",      # → agente_viajes
+        "Dame la receta del pastel de choclo y su costo",        # → agente_cocinachilena
+        "¿Va a llover mañana en Valdivia?",                       # → agente_meteorologia / meteo_mcp
         "¿Quién ganó el mundial de 1962?",                        # → ninguno
     ]:
         r = graph.invoke({"messages": [HumanMessage(content=pregunta)]}, hilo)
