@@ -1,0 +1,60 @@
+# Adopción del manual de ingeniería — Trabajo Final Curso 2 ("Catering Sabores de Chile")
+
+**Diagnóstico:** 2026-11-28 17:30
+**Rasgos del proyecto:** interfaz web · base de datos relacional (PostgreSQL, objetivo) · máquina
+compartida con otros proyectos (PostgreSQL y Redis de producción) · componentes con LLM (Gemini) ·
+fuentes de datos externas (Gemini, Open-Meteo, Meteosource MCP) · portado con original de referencia
+(`tarea_2_curso_2`) · multiusuario · datos personales (correos/usuarios de login). **No:** contenedores,
+escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
+
+## Brecha medida
+
+| Área | Estado | Evidencia |
+|---|---|---|
+| Puerta de entrada | parcial | Hay `AGENTS.md` en la raíz, pero **no hay `CLAUDE.md`**; `AGENTS.md` apunta a `docs/PROPUESTA.txt`/`docs/ARQUITECTURA.md`, **no al documento de reglas ni al manual central**. |
+| Reglas | parcial | Convenciones en `CONVENCIONES.md` (raíz) y reglas de arquitectura dentro de `AGENTS.md`; **no existe `docs/reglas/reglas_desarrollo.md`** con stack/módulos/convenciones/proceso/DoD. Sin constitución ni especificación con requisitos identificados (decidido vs observado). |
+| Documentación | parcial | `docs/`: `APRENDIZAJES.md`, `ARQUITECTURA.md`, `MEJORAS_FUTURAS.md`, `decisiones/ADR-0001`, `PROPUESTA.txt`, `Pauta_...pdf`. Hoja de ruta **sí** (`ROADMAP.md`). Sin `historicos/`. **Binario versionado** en `docs/` (`Pauta_...pdf`). `README.md` enlaza docs pero **sin un índice único** de documentación. |
+| Manuales | falta | De los 8 del núcleo (usuario, administrador, técnico, integración, despliegue, seguridad, riesgos, resolución de problemas) existe equivalente solo de **despliegue** (`deploy/GUIA-DESPLIEGUE-VPS.md`) y parcial de **técnico** (`docs/ARQUITECTURA.md`). |
+| Higiene | parcial | `.gitignore` saneado (ignora `.env`, `*.sqlite` con excepción del catálogo, `logs/`, credenciales). **Sin `core.hooksPath`** (no hay hooks pre-commit/pre-push). **Sin `ingenieria.rutas-prohibidas`** declarada. Secretos (`.env`, `CREDENCIALES.txt`) presentes localmente y **correctamente gitignored**. Hay scripts heredados de tarea_2 sin consumidor claro en este proyecto (`tools/coordinador_web.py`, `evidencia_robustez.py`, `empaquetar_entrega.py`). |
+| Calidad / verificación | parcial | Suite `pytest`: **161 passed, 10 skipped** (corre **sin red**; los skip requieren `GOOGLE_API_KEY`). Una sola suite. **Sin linter/type-check/análisis de seguridad bloqueantes** ni CI configurado. |
+| Seguridad | falta | **Sin modelo de amenaza** ni `manual_riesgos.md` con estados. Multiusuario con roles (vendedor/supervisor, planificados) **sin matriz de autorización escrita**. Usa LLM: **no está declarado formalmente qué puede disparar el modelo** (hay guardrails en código). |
+
+## Hallazgos, por severidad
+
+### Bloquean trabajo seguro
+- **Sin hooks de git** (`core.hooksPath`): no hay barrera automática contra secretos ni contra romper la
+  suite al commitear. El `.env` y `CREDENCIALES.txt` reales viven en el working tree (gitignored); un
+  hook de secretos reduce el riesgo de que entren por error.
+
+### Cuestan tiempo cada vez
+- **No hay `docs/reglas/reglas_desarrollo.md`**: las reglas están repartidas entre `AGENTS.md` y
+  `CONVENCIONES.md`, y la puerta de entrada no lleva a ellas ni al manual central.
+- **Sin índice único de documentación** en el README: hay que recorrer `docs/` para saber qué existe.
+- **Binario versionado** (`docs/Pauta_...pdf`) y **scripts heredados sin consumidor** (ruido).
+
+### Deuda declarable
+- Manuales del núcleo ausentes (se irán creando donde aporten; el proyecto aún está en fase de armado).
+- Persistencia aún en SQLite (migración a PostgreSQL es el Hito 2 del `ROADMAP.md`).
+- Seguridad formal (modelo de amenaza, matriz de autorización) pendiente hasta tener `agente_catering`.
+
+## Propuestas al manual central
+<se completa durante la adopción, con el formato del central; el paso 9 las filtra y el PM decide.>
+
+## Lo que NO se va a tocar, y por qué
+- La **bitácora** (`prompts_ejecutados/`, `respuestas/`, `evidencias/`) sigue su propia convención del
+  grupo (registros numerados); se respeta.
+- `docs/PROPUESTA.txt` es el **diseño acordado con el grupo** (fuente), no se reescribe al estándar.
+- El `.env`/`CREDENCIALES.txt` locales se conservan (claves del grupo), gitignored.
+
+## Secuencia de adopción
+
+- [x] 0. Diagnóstico — 2026-11-28
+- [ ] 1. `puntero`
+- [ ] 2. `higiene`
+- [ ] 3. `reglas`
+- [ ] 4. `estructura`
+- [ ] 5. `readme-proyecto`
+- [ ] 6. `manuales`
+- [ ] 7. `auditoria`
+- [ ] 8. `seguridad`
+- [ ] 9. `cierre`
