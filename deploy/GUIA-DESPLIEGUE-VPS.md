@@ -28,8 +28,10 @@ Verificados libres contra el server en vivo (`ss -ltn`), contra **t2c2** (2025/8
 | `tfc2-api` | **8820** | Gateway **FastAPI** protegido por **API_KEY**. Único acceso a los agentes. |
 | `tfc2-web` | **8821** | Frontend **BFF** (chat + voz, login por sesión). → publicado en `sabores.etmk.cl`. |
 | `tfc2-monitor` | **8822** | Backoffice (accesos, despachos, registro `ejecuciones`, aprobación humana). → `monitorsabores.etmk.cl`. |
+| `tfc2-admin` | **8823** | App de administración: CRUD de datos configurables (allowlist, usuarios, config, perfiles, catálogo). → `administrasabores.etmk.cl`. |
 
-URLs públicas: **`sabores.etmk.cl`** (web/chat/voz) y **`monitorsabores.etmk.cl`** (monitor).
+URLs públicas: **`sabores.etmk.cl`** (web/chat/voz), **`monitorsabores.etmk.cl`** (monitor) y
+**`administrasabores.etmk.cl`** (administración).
 
 ## 1. Subir el código (desde local)
 
@@ -117,9 +119,9 @@ las evidencias (lo exige la pauta).
 
 Los `*.etmk.cl` resuelven por wildcard (no hay que tocar DNS). Por **cada** subdominio:
 
-1. **Website** en ISPConfig: `sabores.etmk.cl` y `monitorsabores.etmk.cl`.
+1. **Website** en ISPConfig: `sabores.etmk.cl`, `monitorsabores.etmk.cl` y `administrasabores.etmk.cl`.
 2. **Redirect tipo proxy:** `sabores.etmk.cl` → `http://127.0.0.1:8821/`; `monitorsabores.etmk.cl` →
-   `http://127.0.0.1:8822/`.
+   `http://127.0.0.1:8822/`; `administrasabores.etmk.cl` → `http://127.0.0.1:8823/` (cuando `tfc2-admin` esté arriba).
 3. **SSL + Let's Encrypt** en cada website.
 4. **Force-HTTPS ANTES del proxy** (Options → Apache Directives), antes de la regla de proxy:
    ```apache
