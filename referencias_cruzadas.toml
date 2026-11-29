@@ -1,0 +1,107 @@
+# Configuración de `herramientas/revision/referencias_cruzadas.py` CALIBRADA para
+# este repositorio (trabajofinalcurso2). No es la de otro proyecto: declara solo
+# lo propio de este. Autodetección de carpetas de código verificada (94 módulos,
+# 681 funciones, 97 docs, 5530 aristas → conteo plausible para el tamaño del repo).
+#
+# Correr:  ingenieria referencias_cruzadas --config referencias_cruzadas.toml
+
+[scan]
+# python_dirs y doc_globs: autodetección (inventario plausible: 94 módulos, 97 docs)
+# → NO se fuerzan, para no mirar media mitad del repo (SKILL §1: eso da verde falso).
+excluir = [".git", ".venv", "venv", "node_modules", "__pycache__",
+           ".pytest_cache", ".ruff_cache", "dist", "build", "docs/referencias"]
+
+# Puntos de entrada que NADIE importa POR DISEÑO (no son huérfanos):
+entrypoints = [
+  # Grafos A2A: los carga `langgraph.json` POR NOMBRE; `langgraph dev` los invoca.
+  "src/agente_administrador/graph.py",
+  "src/agente_cocinachilena/graph.py",
+  "src/agente_meteorologia/graph.py",
+  "src/agente_meteo_mcp/graph.py",
+  # Herramientas que corre una PERSONA (no se importan).
+  "tools/exportar_pdf.py",
+  "tools/generar_docs_rag.py",
+  "tools/guardar_evidencias.py",
+  "tools/probar_gemini.py",
+  "tools/prueba_voz_correo.py",
+  "tools/qa_entrega.py",
+  "tools/txt_a_png.py",
+  # Marcadores de paquete y fixtures (por basename; el AVISO "no existe" es cosmético).
+  "conftest.py",
+  "__init__.py",
+]
+
+[salida]
+dir = "docs/referencias"
+
+# ---------------------------------------------------------------------------
+# FALSOS POSITIVOS DECLARADOS (SKILL de auditoría §2): métodos de `http.server`
+# invocados por el framework (BaseHTTPRequestHandler despacha do_GET/do_POST;
+# log_message es un override), y overrides de urllib. No son código muerto.
+# ---------------------------------------------------------------------------
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "src/canales/web.py::Handler.do_GET"
+motivo = "http.server invoca do_GET por el framework; no hay llamada directa."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "src/canales/web.py::Handler.do_POST"
+motivo = "http.server invoca do_POST por el framework; no hay llamada directa."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "src/canales/web.py::Handler.log_message"
+motivo = "Override de BaseHTTPRequestHandler.log_message que el framework llama."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "src/canales/monitor.py::Handler.do_GET"
+motivo = "http.server invoca do_GET por el framework; no hay llamada directa."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "src/canales/monitor.py::Handler.do_POST"
+motivo = "http.server invoca do_POST por el framework; no hay llamada directa."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "src/canales/monitor.py::Handler.log_message"
+motivo = "Override de BaseHTTPRequestHandler.log_message que el framework llama."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "src/canales/admin.py::Handler.do_GET"
+motivo = "http.server invoca do_GET por el framework; no hay llamada directa."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "src/canales/admin.py::Handler.do_POST"
+motivo = "http.server invoca do_POST por el framework; no hay llamada directa."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "src/canales/admin.py::Handler.log_message"
+motivo = "Override de BaseHTTPRequestHandler.log_message que el framework llama."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "tools/prueba_voz_correo.py::_SinRedireccion.redirect_request"
+motivo = "Override de urllib que la librería invoca; el script es un entrypoint manual."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "tools/qa_entrega.py::NoRedir.redirect_request"
+motivo = "Override de urllib que la librería invoca; el script es un entrypoint manual."
+# Handlers de scripts heredados de T2 (candidatos de RETIRO en auditoria-codigo-muerto.md):
+# el método es framework-invoked (no es defecto en sí), pero el archivo es obsoleto.
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "tools/coordinador_web.py::Handler.do_GET"
+motivo = "http.server lo invoca. El archivo es obsoleto (ver auditoria-codigo-muerto.md §A), se retira aparte."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "tools/coordinador_web.py::Handler.do_POST"
+motivo = "http.server lo invoca. El archivo es obsoleto (ver auditoria-codigo-muerto.md §A), se retira aparte."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "tools/coordinador_web.py::Handler.log_message"
+motivo = "Override que el framework llama. El archivo es obsoleto (ver auditoria-codigo-muerto.md §A)."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "tools/monitor_web.py::Handler.do_GET"
+motivo = "http.server lo invoca. El archivo es 'a revisar' (ver auditoria-codigo-muerto.md §B)."
+[[declarados]]
+tipo = "funcion_muerta"
+objeto = "tools/monitor_web.py::Handler.log_message"
+motivo = "Override que el framework llama. El archivo es 'a revisar' (ver auditoria-codigo-muerto.md §B)."

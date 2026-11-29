@@ -73,8 +73,12 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
   está cada cosa").
 - [~] 6. `manuales` — carpeta `docs/manuales/` creada con el mapa de los 8 del núcleo; se crean **solo los
   que aportan** (P2). Hoy existen despliegue y técnico (fuera de la carpeta); usuario queda 🚧.
-- [x] 7. `auditoria` — 2026-11-28 (reporte [`docs/referencias/auditoria-codigo-muerto.md`](referencias/auditoria-codigo-muerto.md):
-  3 scripts muertos de T2 identificados; retiro pendiente de confirmación del PM, en PR aparte).
+- [x] 7. `auditoria` — 2026-11-28 (herramienta **referencias cruzadas** del plugin, config calibrada en
+  `referencias_cruzadas.toml`: **1050 objetos / 5507 aristas**, **5 hallazgos nuevos** media + **16 falsos
+  positivos declarados**, **0 enlaces rotos**. Reporte crudo en [`docs/referencias/`](referencias/),
+  consolidado en [`docs/revisiones/auditoria_codigo_20261128_2244.md`](revisiones/auditoria_codigo_20261128_2244.md)
+  + lectura manual de podados en [`referencias/auditoria-codigo-muerto.md`](referencias/auditoria-codigo-muerto.md).
+  Retiro de código muerto pendiente de confirmación del PM, en PR aparte).
 - [ ] 8. `seguridad`
 - [ ] 9. `cierre`
 
