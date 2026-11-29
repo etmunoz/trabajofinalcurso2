@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/canales/monitor.py
 # Objetivo: Monitor/backoffice: accesos, despachos, destinatarios, historial, estado Gemini y config web de secretos.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1629
-# Última modificación: 20261117 1852
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Monitor/backoffice de operación (stdlib http.server, login Basic Auth).

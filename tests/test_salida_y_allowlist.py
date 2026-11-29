@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tests/test_salida_y_allowlist.py
 # Objetivo: Pruebas del guardrail de SALIDA común y del allow-list de agentes (prompt 47).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261111 1204
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Pruebas del guardrail de SALIDA común y del allow-list de agentes (prompt 47).

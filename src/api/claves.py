@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/api/claves.py
 # Objetivo: Validación de la API_KEY del gateway (stdlib; comparación en tiempo constante).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1544
-# Última modificación: 20261117 1544
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Validación de la API_KEY del gateway, aislada (solo stdlib) para poder probarla sin FastAPI."""

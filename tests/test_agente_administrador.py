@@ -1,8 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tests/test_agente_administrador.py
 # Objetivo: Pruebas del administrador: saludo por hora (Santiago) + recordar/obtener nombre (durable).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261119 1110 · Última modificación: 20261119 1110
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Pruebas del agente administrador (sin API key ni servidor)."""

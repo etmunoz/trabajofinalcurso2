@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_meteorologia/bd_clima.py
 # Objetivo: Persistencia SQLite del clima: pronósticos diarios y observados reales (para comparar).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1534
-# Última modificación: 20261117 1534
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Persistencia en SQLite (stdlib) de pronósticos diarios y observados reales del clima.

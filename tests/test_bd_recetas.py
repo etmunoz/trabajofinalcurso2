@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tests/test_bd_recetas.py
 # Objetivo: Pruebas de la BD de recetas chilenas y el costeo. Sin API key ni servidor.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 2013
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Pruebas de la BD de recetas chilenas y el costeo. Sin API key ni servidor."""

@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/coordinador/guardrails.py
 # Objetivo: Guardrails del coordinador: controles de entrada, salida y comunicación A2A.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261111 0730
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Guardrails del coordinador: controles de entrada, salida y comunicación A2A.

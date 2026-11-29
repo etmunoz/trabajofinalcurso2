@@ -3,6 +3,8 @@
 # Objetivo: Generar los documentos .md del catálogo (para el RAG en Redis) desde src/catalogo/datos.py.
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128 1538
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 """Genera un documento Markdown por receta en `data/catering/recetas/` desde la fuente única
 `src/catalogo/datos.py`. Esos documentos son el **corpus del RAG** (se indexan en Redis con

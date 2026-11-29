@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/canales/web.py
 # Objetivo: Frontend web (BFF): chat de texto y chat por VOZ (Etapa A); añade la API_KEY server-side.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1552
-# Última modificación: 20261117 1608
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Frontend web como BFF (Backend for Frontend), con la biblioteca estándar.

@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tests/test_guardrails_auth_48.py
 # Objetivo: Guardrails por capas y auth/authz A2A (prompt 48, correcciones 2 y 3).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261111 1405
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Guardrails por capas y auth/authz A2A (prompt 48, correcciones 2 y 3).

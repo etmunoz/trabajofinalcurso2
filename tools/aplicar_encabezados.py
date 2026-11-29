@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/aplicar_encabezados.py
 # Objetivo: Inserta/actualiza el encabezado de grupo en los archivos del repo (idempotente).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 1746
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Inserta/actualiza el encabezado de grupo en los archivos del repo (idempotente).
@@ -28,6 +29,7 @@ from datetime import datetime
 from pathlib import Path
 
 GRUPO = "Fabio Durán - Gustavo Reyes - Ezequiel Muñoz"
+PROYECTO = 'Trabajo Final Curso 2 — "Catering Sabores de Chile".'
 AHORA = datetime.now().strftime("%Y%m%d %H%M")
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -102,6 +104,7 @@ def _construir(rel: str, objetivo: str, creacion: str, markup: bool) -> str:
     campos = [
         f"Archivo: {rel}",
         f"Objetivo: {objetivo}",
+        f"Proyecto: {PROYECTO}",
         f"Grupo del curso: {GRUPO}",
         f"Creación: {creacion}",
         f"Última modificación: {AHORA}",
@@ -161,6 +164,7 @@ def _header_hash_lines(rel: str, objetivo: str, creacion: str) -> list[str]:
     campos = [
         f"Archivo: {rel}",
         f"Objetivo: {objetivo}",
+        f"Proyecto: {PROYECTO}",
         f"Grupo del curso: {GRUPO}",
         f"Creación: {creacion}",
         f"Última modificación: {AHORA}",

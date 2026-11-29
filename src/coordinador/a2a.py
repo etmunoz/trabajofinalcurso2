@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/coordinador/a2a.py
 # Objetivo: Cliente A2A general: habla con cualquier agente expuesto por `langgraph dev`.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 1933
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Cliente A2A general: habla con cualquier agente expuesto por `langgraph dev`.

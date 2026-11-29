@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/config/bootstrap.py
 # Objetivo: Volcar los ajustes guardados por la web al entorno, SIN pisar las variables ya definidas (.env gana).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1845
-# Última modificación: 20261117 1845
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Al importarse, carga los ajustes del almacén web en os.environ como FALLBACK.

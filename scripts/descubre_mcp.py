@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: scripts/descubre_mcp.py
 # Objetivo: Descubrir y mostrar las herramientas expuestas por el MCP Meteosource.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261122 0000
-# Última modificación: 20261122 0000
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Descubre las tools de Meteosource mediante el adaptador MCP del proyecto."""

@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/integraciones/ejemplo_mcp_langgraph.py
 # Objetivo: Ejemplo de uso del adaptador MCP como herramientas LangGraph.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261122 0000
-# Última modificación: 20261122 0000
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Ejemplo no ejecutado automáticamente de integración MCP + LangGraph.

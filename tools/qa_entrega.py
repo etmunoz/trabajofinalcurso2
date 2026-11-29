@@ -1,3 +1,12 @@
+# --8<-- encabezado-grupo
+# Archivo: tools/qa_entrega.py
+# Objetivo: QA en vivo de https://tarea2curso2.etmk.cl. Claves por entorno: P_PROF, P_CRIS, P_JOSE.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128 1509
+# Última modificación: 20261128
+# --8<-- fin-encabezado-grupo
+
 """QA en vivo de https://tarea2curso2.etmk.cl. Claves por entorno: P_PROF, P_CRIS, P_JOSE.
 No cambia claves, no hace fuerza bruta sobre cuentas reales, no envía correo (eso va con prueba_voz_correo.py)."""
 import base64, codecs, http.cookiejar, json, os, re, sys, time, urllib.error, urllib.request, urllib.parse, uuid

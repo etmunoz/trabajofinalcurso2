@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/canales/grafo_imagen.py
 # Objetivo: Diagrama del grafo del coordinador (Mermaid) y su PNG para embeber en el correo.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1552
-# Última modificación: 20261117 1552
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Diagrama del flujo del coordinador para el pie del correo.

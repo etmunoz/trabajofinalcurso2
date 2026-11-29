@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/configurar_fichas.py
 # Objetivo: Aplica las fichas (Agent Card) a los agentes de un servidor `langgraph dev`.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 1952
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Aplica las fichas (Agent Card) a los agentes de un servidor `langgraph dev`.

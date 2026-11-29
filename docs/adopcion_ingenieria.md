@@ -1,3 +1,9 @@
+<!--encabezado-grupo-->
+> **Archivo:** `docs/adopcion_ingenieria.md`
+> **Objetivo:** Registro de la adopción del estándar de ingeniería (brecha, hallazgos, secuencia).
+> **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+<!--/encabezado-grupo-->
+
 # Adopción del manual de ingeniería — Trabajo Final Curso 2 ("Catering Sabores de Chile")
 
 **Diagnóstico:** 2026-11-28 17:30 · **Revisado:** 2026-11-28 18:30 (se marcan las brechas ya cerradas)

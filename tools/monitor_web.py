@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/monitor_web.py
 # Objetivo: Backoffice WEB (navegador) del puente A2A: muestra la traza del log, con login por clave.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261112 1030
-# Última modificación: 20261112 1030
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Backoffice WEB del puente A2A — la misma traza que el monitor Tkinter, pero en el navegador.

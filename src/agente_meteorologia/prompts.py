@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_meteorologia/prompts.py
 # Objetivo: System prompt del Agente de Meteorología (clima REAL de ciudades de Chile).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1534
-# Última modificación: 20261117 1534
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """System prompt del Agente de Meteorología: clima real de Chile vía herramientas (Open-Meteo + SQLite)."""

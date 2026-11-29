@@ -3,6 +3,8 @@
 # Objetivo: Cargar el catálogo (src/catalogo/datos.py) a PostgreSQL de forma idempotente (estructuración).
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128 1538
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 """Estructura el catálogo de catering en PostgreSQL desde la fuente única `src/catalogo/datos.py`.
 

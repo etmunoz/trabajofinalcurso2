@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_meteorologia/openmeteo.py
 # Objetivo: Cliente de Open-Meteo (gratis, sin API key): pronóstico y observado real, vía urllib (stdlib).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1534
-# Última modificación: 20261117 1534
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Cliente de Open-Meteo con la biblioteca estándar (sin dependencias ni API key).

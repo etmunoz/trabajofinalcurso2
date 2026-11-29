@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_meteo_mcp/herramientas.py
 # Objetivo: Herramientas LangChain del agente meteo_mcp sobre Meteosource MCP.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261122 0000
-# Última modificación: 20261122 0000
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Herramientas del agente meteo_mcp.

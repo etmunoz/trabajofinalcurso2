@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_administrador/prompts.py
 # Objetivo: System prompt del agente administrador (recepción y orientación del sistema de agentes).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1508
-# Última modificación: 20261117 1508
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """System prompt del agente administrador: recepción amable del sistema de agentes (en español)."""

@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_cocinachilena/herramientas.py
 # Objetivo: Herramientas del agente de cocina chilena (recetas + costeo desde SQLite).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 2013
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Herramientas del agente de cocina chilena (recetas + costeo desde SQLite)."""

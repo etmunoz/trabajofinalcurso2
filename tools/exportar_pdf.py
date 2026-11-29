@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/exportar_pdf.py
 # Objetivo: Exporta entrega/documento-entrega.md a entrega/documento-entrega.pdf.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 2334
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Exporta entrega/documento-entrega.md a entrega/documento-entrega.pdf.

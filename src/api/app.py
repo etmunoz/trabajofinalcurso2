@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/api/app.py
 # Objetivo: Gateway FastAPI: unico punto de entrada a los agentes (API_KEY); ruta por turno, correo y aviso de cuota.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1544
-# Última modificación: 20261117 1941
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Gateway FastAPI (requisito duro §2): todo pasa por aquí; los agentes nunca se llaman directo.

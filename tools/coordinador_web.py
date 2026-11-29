@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/coordinador_web.py
 # Objetivo: Web chat del COORDINADOR A2A (moderna) con panel de RUTEO al lado.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261112 1210
-# Última modificación: 20261112 1508
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Web chat del COORDINADOR A2A (moderna) con panel de RUTEO al lado.

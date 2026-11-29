@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/api/seguridad.py
 # Objetivo: Dependencia de FastAPI que exige la API_KEY (header X-API-Key) en endpoints que invocan agentes.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1544
-# Última modificación: 20261117 1544
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Dependencia de seguridad: valida la API_KEY (env API_KEY) contra el header X-API-Key. Sin ella -> 401."""
