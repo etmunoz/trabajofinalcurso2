@@ -12,6 +12,11 @@ jobs:
   pruebas:
     name: Pruebas (offline)
     runs-on: ubuntu-latest
+    env:
+      # Clave FICTICIA (no es un secreto): varios grafos crean el modelo Gemini al
+      # importarse y exigen la variable. Los tests están mockeados y NO llaman a la
+      # red; esto solo evita que el import falle (igual que el .env en local).
+      GOOGLE_API_KEY: clave-ficticia-ci
     steps:
       - uses: actions/checkout@v4
       - name: Instalar uv

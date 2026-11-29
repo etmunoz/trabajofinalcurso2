@@ -55,3 +55,23 @@ uv run pytest -q  ->  161 passed, 10 skipped   (2026-11-28)
 ```
 bash -n hooks/pre-commit && bash -n hooks/pre-push && bash -n hooks/instalar.sh  ->  sintaxis OK
 ```
+
+## E8 · Primer run del CI: rojo → verde (fix aplicado)
+
+El primer run del workflow falló: el job `pruebas` reventaba en *collection* porque
+`src/agente_meteo_mcp/graph.py` crea el modelo Gemini **al importarse** y exige `GOOGLE_API_KEY`
+(en local lo tapa el `.env` que `uv run` carga; en el runner no hay `.env`). `secretos` sí pasó.
+
+Diagnóstico reproducido clonando solo lo versionado (`git archive HEAD`) y corriendo la suite:
+
+```
+ERROR tests/test_meteo_mcp.py - pydantic ValidationError: API key required for Gemini…
+```
+
+Fix: se declara una **clave ficticia** en el job `pruebas` (`GOOGLE_API_KEY: clave-ficticia-ci`).
+No es un secreto; los tests están mockeados y no llaman a la red. Verificado en el clon-CI:
+
+```
+env GOOGLE_API_KEY=clave-ficticia-ci uv run --no-env-file pytest -q  ->  161 passed, 10 skipped
+```
+
