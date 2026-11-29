@@ -75,7 +75,8 @@ viajes, reiki) con sus tests/tools/data; `data/*.sqlite` y `data/reiki/`.
 > conservados, el default de `A2A_GRAFOS_LOCALES` corregido y la suite en verde
 > (`pytest -q` → 191 passed, 10 skipped). Lo que sigue abierto de esta línea está en
 > [`docs/MEJORAS_FUTURAS.md`](docs/MEJORAS_FUTURAS.md) §A. **El `.env` LOCAL todavía NO se ajustó
-> (duda D8): sigue con `A2A_BASE=:2025`, los 9 agentes y los puertos 8796/8797/8798.**
+> (duda D8): sigue con `A2A_BASE=:2025`, los 9 agentes y los puertos 8796/8797/8798.** Cómo localizarlo:
+> [`deploy/ENTORNO-LOCAL-MAC.md`](deploy/ENTORNO-LOCAL-MAC.md).
 
 Lo que había que hacer (queda como registro de la decisión):
 1. `langgraph.json` → dejar solo `meteorologia`, `cocinachilena`, `administrador`, `meteo_mcp`

@@ -76,7 +76,9 @@ Objetivo: base 3,0 (nota 4,0) + **+3,0** en ampliaciones (con 0,5 de reserva).
   `8796/8797/8798`. Es decir: **sobrescribe los defaults ya corregidos** y apunta el entorno local a
   la instancia de `tarea_2_curso_2` (colisión de puertos si ambos corren). Hay que ajustar lo **NO
   secreto** (puertos → `882x`, `A2A_BASE` → `:2027`, `A2A_GRAFOS_LOCALES` → los 4 conservados, DSN →
-  `tfc2`) **manteniendo intactos** los valores secretos. El `.env` está gitignored → no entra por PR.
+  `tfc2`) **manteniendo intactos** los valores secretos. El `.env` está gitignored → no entra por PR, pero
+  el **cómo** sí: guía [`deploy/ENTORNO-LOCAL-MAC.md`](../deploy/ENTORNO-LOCAL-MAC.md) y script
+  [`deploy/localizar_env_mac.sh`](../deploy/localizar_env_mac.sh) (`bash deploy/localizar_env_mac.sh`).
 
 ## D. Infra / hardening (heredado, aún aplica)
 

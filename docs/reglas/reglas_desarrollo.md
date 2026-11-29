@@ -101,7 +101,7 @@ otra persona clona, sigue el README y levanta el sistema sin acceso a la máquin
 | `src/rag/` | RAG documental reusable (vector store en Redis). Sin agente que lo use **aún** 🚧. |
 | `src/fichas.py` | Agent cards (nombre + descripción) de los agentes. |
 | `data/catering/recetas/` | Documentos `.md` del catálogo (corpus del RAG). Salidas regenerables (de `datos.py`). |
-| `deploy/` | `systemd/tfc2-*.service`, `tfc2.env.example`, `GUIA-DESPLIEGUE-VPS.md`, scripts. |
+| `deploy/` | `systemd/tfc2-*.service`, `tfc2.env.example`, `GUIA-DESPLIEGUE-VPS.md`, `ENTORNO-LOCAL-MAC.md` (localizar el `.env` del Mac), scripts. |
 | `tests/` | Suite offline (`conftest.py` fuerza `PG_DSN=""`). |
 
 **Podados** (de `tarea_2_curso_2`): `bioinformatica`, `machinelearning`, `mlbioinformatica`, `viajes`,
@@ -201,6 +201,42 @@ Una responsabilidad por archivo; evaluar partición cerca de **500 líneas**, de
 - **Ningún commit/push por iniciativa propia de un agente**: requieren pedido explícito del PM en el
   momento.
 
+### 8.1. Recepción y revisión de un PR (lo hace Ezequiel antes de mergear)
+
+Ningún PR entra a `main` sin pasar por esto. El orden es fijo: **primero se entiende y se verifica, después
+se decide, y recién entonces se mergea y despliega.** Cada PR que se mergea deja **bitácora** (abajo).
+
+**Paso 1 — Revisar qué viene (entender el alcance).**
+- Leer el **diff completo**, no solo el título. ¿Qué archivos toca y por qué?
+- Marcar si toca **zonas sensibles**: PostgreSQL/Redis compartidos, secretos/`.env`, gateway/`API_KEY`,
+  puertos o servicios `tfc2-*`, `deploy/`, o los guardrails del coordinador. Si toca una de estas, la
+  revisión es **más estricta** y no se mergea con dudas.
+
+**Paso 2 — ¿Rompe algo? (verificar, no suponer).**
+- Traer la rama y correr la suite **offline**: `git fetch` + checkout de la rama del PR + `uv run pytest -q`
+  → tiene que quedar **verde** (y seguir corriendo **sin red ni Postgres**).
+- Pasar el **DoD de un PR** (§13) punto por punto: sin secretos, sin SQLite, aislamiento respetado, todo en
+  **español**, `.env.example`/`tfc2.env.example` al día, documentación afectada actualizada.
+- El ✅ del CI (cuando esté activo) es **requisito, no reemplazo** de esta revisión local.
+
+**Paso 3 — Cómo abordarlo (clasificar y actuar).**
+- **Verde** (cumple DoD + suite verde + no rompe + no toca zona sensible con dudas): **mergear a `main`**
+  y **desplegar** a la VPS; verificar en vivo que el sitio/servicio afectado sigue respondiendo.
+- **Ajustes menores** (falta un test, un dato en `.env.example`, texto en inglés, doc sin actualizar): se
+  **piden cambios en el PR** citando el punto del DoD; **no se mergea** hasta que estén.
+- **Rompe o hay riesgo** (suite en rojo, conflicto con `main`, secreto en el diff, `DROP`/global sobre el
+  recurso compartido, o salta el aislamiento): **no se mergea**. Se devuelve con **el problema concreto y
+  cómo corregirlo**. Un secreto en el diff además obliga a **rotar la clave**, aunque se quite después.
+- Reglas duras: **nunca** mergear con la suite en rojo, con un secreto, ni saltándose el aislamiento.
+
+**Paso 4 — Estructurar el prompt, resultados y evidencias (bitácora del merge).**
+Cada PR mergeado se registra, numerado y consecutivo:
+- `prompts_ejecutados/NNNN-pr-<nº>-<tema>.md` — **qué PR llegó, qué se pidió revisar y la decisión**.
+- `respuestas/NNNN-pr-<nº>-<tema>.md` — **qué se decidió y por qué** (merge / ajustes pedidos / rechazo),
+  y qué se desplegó.
+- `evidencias/NNNN-pr-<nº>/EVIDENCIAS.md` — **prueba**: salida de `uv run pytest -q`, resumen del diff,
+  resultado del CI si aplica, y la verificación en vivo post-deploy.
+
 ---
 
 ## 9. Seguridad
@@ -272,6 +308,7 @@ uv run uvicorn src.api.app:app --host 127.0.0.1 --port 8820   # gateway
 uv run python src/canales/web.py                       # BFF chat+voz (:8821)
 uv run python src/canales/monitor.py                   # monitor (:8822)
 uv run python src/canales/admin.py                     # admin CRUD (:8823)
+bash deploy/localizar_env_mac.sh                       # localizar el .env del Mac (dev; solo no-secretos)
 bash deploy/deploy_local_a_vps.sh                      # desplegar a la VPS (sin secretos)
 ```
 Shell de referencia: **bash**.
@@ -299,7 +336,7 @@ Aquí **no se repiten**.
 - [ ] **Bitácora** actualizada (prompt/resultado/evidencia) cuando el cambio lo amerite (§10)
 - [ ] Si una marca 🚧 dejó de aplicar porque el código existe **y se verificó**, se le quitó (§3)
 - [ ] Si nació de un error que costó tiempo: **mecanismo** que lo detecta, no solo el arreglo (§11)
-- [ ] **El PR lo mergea Ezequiel** (merge+deploy); nadie commitea a `main` directo (§8)
+- [ ] **El PR lo mergea Ezequiel** siguiendo el protocolo de **recepción de PR** (§8.1); nadie commitea a `main` directo (§8)
 - [ ] `<Si hay usuarios/roles (cuando exista agente_catering):>` toda ruta/acción protegida con su control (§9)
 
 ---

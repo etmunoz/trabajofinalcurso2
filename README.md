@@ -170,6 +170,10 @@ Grafos LangGraph servidos por `langgraph dev` (A2A nativo, `:2027`), heredados d
 
 ## Instalar y levantar (LOCAL)
 
+> 💻 **En el Mac del grupo**, el `.env` del clon viene de `tarea_2_curso_2` y apunta a **ese** proyecto
+> (puertos ocupados, PostgreSQL compartido). Localízalo **antes** de levantar nada:
+> [`deploy/ENTORNO-LOCAL-MAC.md`](deploy/ENTORNO-LOCAL-MAC.md) → `bash deploy/localizar_env_mac.sh`.
+
 ```bash
 uv sync
 cp .env.example .env      # completar GOOGLE_API_KEY, API_KEY, WEB_USUARIOS/WEB_ADMIN/CLAVE_INICIAL…

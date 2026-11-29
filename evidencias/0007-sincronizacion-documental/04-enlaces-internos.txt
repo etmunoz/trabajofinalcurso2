@@ -1,5 +1,5 @@
 $ barrido de enlaces internos ](ruta) de los documentos VIVOS contra el disco
   (se excluye la bitácora: prompts_ejecutados/ respuestas/ evidencias/, que cita rutas de ejemplo)
 
-enlaces internos distintos revisados: 38
+enlaces internos distintos revisados: 43
 enlaces ROTOS: 0

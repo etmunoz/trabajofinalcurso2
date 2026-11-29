@@ -89,11 +89,12 @@ cambio no toca comportamiento, así que no requiere despliegue ni reinicio de se
 
 ## 5. Pendiente
 
-- ⚠️ **El `.env` LOCAL (duda D8).** Sigue con `A2A_BASE=:2025`, los 9 agentes (5 podados) en
-  `A2A_GRAFOS_LOCALES` y los puertos `8796/8797/8798` de `tarea_2_curso_2`: sobrescribe los
-  defaults ya corregidos y apunta el entorno local a la instancia de la Tarea 2 (colisión de
-  puertos si ambas corren). **Está gitignored, así que no puede ir en este PR**: lo aplica el
-  PM en su máquina, ajustando solo lo NO secreto.
+- **El `.env` LOCAL (duda D8).** El archivo no puede ir en un PR (gitignored, con secretos
+  reales), pero el PR **sí lleva qué hacer con él**: la guía
+  [`deploy/ENTORNO-LOCAL-MAC.md`](../deploy/ENTORNO-LOCAL-MAC.md) y el script
+  [`deploy/localizar_env_mac.sh`](../deploy/localizar_env_mac.sh), que reescribe solo las claves
+  no-secretas. **Lo aplica el PM** (una línea: `bash deploy/localizar_env_mac.sh`). Hasta que se
+  aplique, el entorno local sigue apuntando a `tarea_2_curso_2` — ver el detalle en §6.
 - **`tools/reset_evaluador.py`** quedó roto por la migración (apunta a `logs/memoria.sqlite`,
   que ya no existe): reescribir contra `src/memoria/bd.py` o retirar.
 - **`src/agente_meteorologia/bd_clima.py`** sigue con `logs/clima.sqlite`: confirmar si queda
@@ -101,7 +102,37 @@ cambio no toca comportamiento, así que no requiere despliegue ni reinicio de se
 - **`logs/config.sqlite`** local quedó huérfano tras la migración (tabla vacía, nadie lo lee).
 - **Hito 3 (`agente_catering`)**: el primer hito que suma puntaje en la pauta. Sin empezar.
 
-## 6. Nota para el PM
+## 6. Auditoría del acoplamiento a otros proyectos (Mac)
+
+Pedido expreso del PM: revisar si el proyecto está ligado a otro. **La VPS está correcta** —los cinco
+servicios `tfc2-*` escuchan en 2027/8820/8821/8822/8823, verificado por SSH— y el **código** también
+(`langgraph.json`, `fichas.py`, los defaults de `catalogo.py` y de `rag.py` apuntan a `tfc2`; en código
+solo quedan comentarios de origen y 4 `tools/` heredados sin consumidor). **El único acoplamiento vivo
+es el `.env` del Mac**, en seis frentes:
+
+| # | Acoplamiento | Efecto |
+|---|---|---|
+| 1 | `PG_DSN` → base **`t2c2`** | Seis tablas homónimas (`conversaciones`, `destinatarios`, `despachos`, `accesos`, `eventos`, `perfiles`): **escribiría sobre los datos vivos de la Tarea 2**. Y crearía 7 tablas nuevas dentro de la base ajena. |
+| 2 | `PG_DSN` → checkpointer | Usaría las tablas `checkpoints*` de la Tarea 2: hilos mezclados. |
+| 3 | Puertos `8796/8797/8798` | **Ocupados ahora mismo**: la Tarea 2 está corriendo en este Mac. |
+| 4 | `A2A_BASE=:2025` | Pediría los agentes a la instancia de la Tarea 2. |
+| 5 | `A2A_GRAFOS_LOCALES` | Los 9 agentes, incluidos los 5 podados. |
+| 6 | `SMTP_USER`/`MAIL_FROM` | Identidad de correo de la Tarea 2. |
+
+**No hay contaminación todavía** (se verificó: la base `t2c2` no tiene ninguna tabla de este proyecto).
+Se previene localizando el `.env` **antes** de levantar algo. Redis ya quedó aislado por código: el
+default de `src/rag/rag.py` es `tfc2_catering_rag` (antes era `recetario_rag`, de otro proyecto, y
+`cargar()` hace `dropindex(delete_documents=True)`).
+
+### Lo que el Mac tiene, verificado
+
+PostgreSQL 16.16 (Homebrew) **corriendo** en `127.0.0.1:5432` con `pg_hba` en `trust` → el DSN de
+desarrollo va **sin clave** y no introduce un secreto nuevo. Falta crear el rol/base `tfc2` (existen
+`postgres` y `t2c2`). **Redis no hay** (6379 libre): la guía ofrece el backend local del RAG —cero
+infraestructura— o Redis en Docker (instalado, 28.1.1 + Compose, daemon detenido). Y `import mcp`
+funciona, así que el gotcha de `cryptography` está resuelto y no hace falta `langgraph.local.json`.
+
+## 7. Nota para el PM
 
 El trailer de los commits dice `Claude Opus 5`, que es el modelo real de esta sesión;
 `CONVENCIONES.md` §3 fija `Claude Opus 4.8` y los 23 commits previos lo usan. Decidí no
