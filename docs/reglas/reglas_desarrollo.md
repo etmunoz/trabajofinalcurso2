@@ -213,29 +213,32 @@ se decide, y recién entonces se mergea y despliega.** Cada PR que se mergea dej
   revisión es **más estricta** y no se mergea con dudas.
 
 **Paso 2 — ¿Rompe algo? (verificar, no suponer).**
-- Traer la rama y correr la suite **offline**: `git fetch` + checkout de la rama del PR + `uv run pytest -q`
-  → tiene que quedar **verde** (y seguir corriendo **sin red ni Postgres**).
-- Pasar el **DoD de un PR** (§13) punto por punto: sin secretos, sin SQLite, aislamiento respetado, todo en
+- El **CI** (`.github/workflows/ci.yml`) ya corrió en el PR: `pruebas` (suite) y `secretos` deben estar en
+  **✅**. Es requisito, pero **no reemplaza** mirar el diff. **Nota:** GitHub cobra la *branch protection*
+  en repos privados, así que el ✅/❌ es **informativo** (no bloquea el botón de merge); hacerlo cumplir es
+  responsabilidad del PM al mergear (por eso es el único que mergea).
+- Ante la duda, traer la rama y correr la suite **offline**: `git fetch` + checkout de la rama del PR +
+  `uv run pytest -q` → **verde**, y sigue corriendo **sin red ni Postgres**.
+- Pasar el **DoD** (§13) punto por punto: sin secretos, sin SQLite, aislamiento respetado, todo en
   **español**, `.env.example`/`tfc2.env.example` al día, documentación afectada actualizada.
-- El ✅ del CI (cuando esté activo) es **requisito, no reemplazo** de esta revisión local.
 
 **Paso 3 — Cómo abordarlo (clasificar y actuar).**
-- **Verde** (cumple DoD + suite verde + no rompe + no toca zona sensible con dudas): **mergear a `main`**
-  y **desplegar** a la VPS; verificar en vivo que el sitio/servicio afectado sigue respondiendo.
+- **Verde** (cumple DoD + CI/suite verde + no rompe + sin dudas en zona sensible): **mergear a `main`** y
+  **desplegar** a la VPS; verificar en vivo que el sitio/servicio afectado sigue respondiendo.
 - **Ajustes menores** (falta un test, un dato en `.env.example`, texto en inglés, doc sin actualizar): se
   **piden cambios en el PR** citando el punto del DoD; **no se mergea** hasta que estén.
-- **Rompe o hay riesgo** (suite en rojo, conflicto con `main`, secreto en el diff, `DROP`/global sobre el
-  recurso compartido, o salta el aislamiento): **no se mergea**. Se devuelve con **el problema concreto y
-  cómo corregirlo**. Un secreto en el diff además obliga a **rotar la clave**, aunque se quite después.
-- Reglas duras: **nunca** mergear con la suite en rojo, con un secreto, ni saltándose el aislamiento.
+- **Rompe o hay riesgo** (CI/suite en rojo, conflicto con `main`, secreto en el diff, `DROP`/global sobre
+  el recurso compartido, o salta el aislamiento): **no se mergea**. Se devuelve con **el problema concreto
+  y cómo corregirlo**. Un secreto en el diff además obliga a **rotar la clave**, aunque se quite después.
+- Reglas duras: **nunca** mergear con el CI/suite en rojo, con un secreto, ni saltándose el aislamiento.
 
 **Paso 4 — Estructurar el prompt, resultados y evidencias (bitácora del merge).**
 Cada PR mergeado se registra, numerado y consecutivo:
 - `prompts_ejecutados/NNNN-pr-<nº>-<tema>.md` — **qué PR llegó, qué se pidió revisar y la decisión**.
 - `respuestas/NNNN-pr-<nº>-<tema>.md` — **qué se decidió y por qué** (merge / ajustes pedidos / rechazo),
   y qué se desplegó.
-- `evidencias/NNNN-pr-<nº>/EVIDENCIAS.md` — **prueba**: salida de `uv run pytest -q`, resumen del diff,
-  resultado del CI si aplica, y la verificación en vivo post-deploy.
+- `evidencias/NNNN-pr-<nº>/EVIDENCIAS.md` — **prueba**: resultado del CI, salida de `uv run pytest -q`,
+  resumen del diff y la verificación en vivo post-deploy.
 
 ---
 

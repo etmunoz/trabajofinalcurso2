@@ -21,14 +21,18 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 
 ## Hallazgos, por severidad
 
-> **Sigue abierto** tras el paso 3: hooks de git (`core.hooksPath`), linter/type-check,
-> `docs/requerimientos/especificacion.md`, los manuales del núcleo y la seguridad formal
-> (modelo de amenaza, matriz de autorización — depende de `agente_catering`).
+> **Las marcas de abajo son el diagnóstico tal como se midió** (2026-11-28 17:30). Lo que ya se
+> cerró después está anotado en cada hallazgo y en el avance del final del documento: los **hooks
+> y el CI** se hicieron en el paso 2, y las **reglas, el puntero y la constitución** en los pasos
+> 1 y 3. **Sigue abierto:** linter/type-check, `docs/requerimientos/especificacion.md`, los
+> manuales del núcleo y la seguridad formal (modelo de amenaza, matriz de autorización — depende
+> de `agente_catering`).
 
 ### Bloquean trabajo seguro
-- **Sin hooks de git** (`core.hooksPath`): no hay barrera automática contra secretos ni contra romper la
-  suite al commitear. El `.env` y `CREDENCIALES.txt` reales viven en el working tree (gitignored); un
-  hook de secretos reduce el riesgo de que entren por error.
+- ✅ **CERRADO** (paso 2, 2026-11-28): `hooks/pre-commit` (secretos y archivos prohibidos) +
+  `hooks/pre-push` (suite) + CI en cada PR. ~~Sin hooks de git (`core.hooksPath`): no hay barrera
+  automática contra secretos ni contra romper la suite al commitear.~~ El `.env` y
+  `CREDENCIALES.txt` reales siguen en el working tree, correctamente gitignored.
 
 ### Cuestan tiempo cada vez
 - ✅ **CERRADO** (paso 1 y 3, 2026-11-28): existen `docs/reglas/reglas_desarrollo.md`,
@@ -56,7 +60,11 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 
 - [x] 0. Diagnóstico — 2026-11-28
 - [x] 1. `puntero` — 2026-11-28 (`AGENTS.md` reescrito como puerta + `CLAUDE.md` → `@AGENTS.md`)
-- [ ] 2. `higiene` — **hooks/CI diferidos** (enforcement de PRs: pre-commit secretos + pre-push tests + GitHub Action). Acordado hacerlo después.
+- [x] 2. `higiene` — **hooks + CI hechos** (2026-11-28): `hooks/pre-commit` (secretos) + `hooks/pre-push`
+  (pytest) + `.github/workflows/ci.yml` (jobs `pruebas` y `secretos`, **verde** en `main`). **Branch
+  protection: NO se aplica** — GitHub la cobra en repos privados (Pro/público). Decisión del PM: quedarse
+  con **regla §8.1 + CI informativo** (el ✅/❌ se ve en cada PR pero no bloquea el merge; la barrera es la
+  revisión del PM como único que mergea).
 - [x] 3. `reglas` — 2026-11-28 (`docs/reglas/reglas_desarrollo.md` completo, con el flujo de equipo PR→merge→deploy y el DoD)
 - [ ] 4. `estructura` — **ajustado fuera**: el proyecto ya tiene su estructura de `docs/` propia (decisión del PM). No se reorganiza.
 - [ ] 5. `readme-proyecto`
