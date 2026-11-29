@@ -207,7 +207,9 @@ se decide, y recién entonces se mergea y despliega.** Cada PR que se mergea dej
 
 **Paso 2 — ¿Rompe algo? (verificar, no suponer).**
 - El **CI** (`.github/workflows/ci.yml`) ya corrió en el PR: `pruebas` (suite) y `secretos` deben estar en
-  **✅**. Es requisito, pero **no reemplaza** mirar el diff.
+  **✅**. Es requisito, pero **no reemplaza** mirar el diff. **Nota:** GitHub cobra la *branch protection*
+  en repos privados, así que el ✅/❌ es **informativo** (no bloquea el botón de merge); hacerlo cumplir es
+  responsabilidad del PM al mergear (por eso es el único que mergea).
 - Ante la duda, traer la rama y correr la suite **offline**: `git fetch` + checkout de la rama del PR +
   `uv run pytest -q` → **verde**, y sigue corriendo **sin red ni Postgres**.
 - Pasar el **DoD** (§13) punto por punto: sin secretos, sin SQLite, aislamiento respetado, todo en

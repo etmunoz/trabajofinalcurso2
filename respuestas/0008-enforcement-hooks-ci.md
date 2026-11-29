@@ -44,6 +44,12 @@ En GitHub → repo `trabajofinalcurso2` → **Settings → Branches → Add bran
 
 Hasta que esto se active, el CI informa (✅/❌) pero no **bloquea** el merge.
 
+> **Resolución (2026-11-28):** GitHub **cobra** la branch protection (y los rulesets) en repos privados
+> —ambos endpoints responden *"Upgrade to GitHub Pro or make this repository public"*—. Opciones
+> ofrecidas al PM: workflow por forks (gratis), repo público (gratis), GitHub Pro (pago), o solo regla +
+> CI informativo. **Decisión del PM: solo regla §8.1 + CI informativo** (no se aplica barrera de
+> plataforma). El ✅/❌ del CI se ve en cada PR; hacerlo cumplir es la revisión del PM (único que mergea).
+
 ## 4. Nota de concurrencia
 
 Otra sesión reescribía `reglas_desarrollo.md` (registro 0007). Este commit trae **solo** archivos nuevos

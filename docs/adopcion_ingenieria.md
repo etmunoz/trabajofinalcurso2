@@ -50,7 +50,11 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 
 - [x] 0. Diagnóstico — 2026-11-28
 - [x] 1. `puntero` — 2026-11-28 (`AGENTS.md` reescrito como puerta + `CLAUDE.md` → `@AGENTS.md`)
-- [ ] 2. `higiene` — **hooks/CI diferidos** (enforcement de PRs: pre-commit secretos + pre-push tests + GitHub Action). Acordado hacerlo después.
+- [x] 2. `higiene` — **hooks + CI hechos** (2026-11-28): `hooks/pre-commit` (secretos) + `hooks/pre-push`
+  (pytest) + `.github/workflows/ci.yml` (jobs `pruebas` y `secretos`, **verde** en `main`). **Branch
+  protection: NO se aplica** — GitHub la cobra en repos privados (Pro/público). Decisión del PM: quedarse
+  con **regla §8.1 + CI informativo** (el ✅/❌ se ve en cada PR pero no bloquea el merge; la barrera es la
+  revisión del PM como único que mergea).
 - [x] 3. `reglas` — 2026-11-28 (`docs/reglas/reglas_desarrollo.md` completo, con el flujo de equipo PR→merge→deploy y el DoD)
 - [ ] 4. `estructura` — **ajustado fuera**: el proyecto ya tiene su estructura de `docs/` propia (decisión del PM). No se reorganiza.
 - [ ] 5. `readme-proyecto`
