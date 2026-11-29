@@ -1,0 +1,8 @@
+$ presencia de las piezas del Hito 2 en los documentos de arquitectura (ANTES todas en 0)
+PIEZA            ARQUITECTURA.md    ARQUITECTURA.txt   README.md  LEAME.txt
+8823             5                  2                  2          2       
+tfc2-admin       3                  0                  0          0       
+src/catalogo     5                  1                  4          1       
+admin.py         2                  0                  2          1       
+bd_catalogo      2                  0                  1          1       
+almacen.py       3                  1                  1          2       

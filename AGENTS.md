@@ -46,7 +46,8 @@ reglas no se encuentran y no se cumplen. No lo borres.
 - **Plan y hoja de ruta** → [`PLAN.md`](PLAN.md), [`ROADMAP.md`](ROADMAP.md),
   [`docs/MEJORAS_FUTURAS.md`](docs/MEJORAS_FUTURAS.md)
 - **Diseño del caso (grupo)** → [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) y la pauta `docs/Pauta_...pdf`
-- **Despliegue** → [`deploy/GUIA-DESPLIEGUE-VPS.md`](deploy/GUIA-DESPLIEGUE-VPS.md)
+- **Despliegue** → [`deploy/GUIA-DESPLIEGUE-VPS.md`](deploy/GUIA-DESPLIEGUE-VPS.md); **entorno local (Mac)** →
+  [`deploy/ENTORNO-LOCAL-MAC.md`](deploy/ENTORNO-LOCAL-MAC.md)
 - **Bitácora** → `prompts_ejecutados/` · `respuestas/` · `evidencias/`
 - **Aprendizajes** → [`docs/APRENDIZAJES.md`](docs/APRENDIZAJES.md)
 - **Adopción del estándar** → [`docs/adopcion_ingenieria.md`](docs/adopcion_ingenieria.md)

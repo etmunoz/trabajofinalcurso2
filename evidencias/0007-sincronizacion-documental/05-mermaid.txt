@@ -1,0 +1,3 @@
+$ validación de los bloques Mermaid de docs/ARQUITECTURA.md
+bloque 1: subgraph=6 end=6 nodos=25 duplicados=ninguno id-'end'=ninguno -> OK
+bloque 2: subgraph=0 end=0 nodos=0 duplicados=ninguno id-'end'=ninguno -> OK

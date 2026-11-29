@@ -4,6 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 """Backoffice de **administración** (stdlib http.server, Basic Auth) para editar/borrar/cambiar los
 datos configurables del sistema, vía la **misma capa de datos** que usa la app (así la migración a
@@ -13,8 +14,9 @@ PostgreSQL del Hito 2 no obliga a tocar esta app):
 - **Usuarios (login):** listar · crear · resetear clave          (src/config/usuarios.py)
 - **Config (almacén de ajustes):** listar · fijar/editar         (src/config/ajustes.py)
 - **Perfiles:** ver · editar (nombre/idioma/saludo)              (src/memoria/bd.py)
-- **Catálogo (3 cocinas):** vista de solo lectura                (src/catalogo/datos.py)
-  (editar el catálogo requiere el catálogo en PostgreSQL — Hito 2 del ROADMAP.)
+- **Catálogo (3 cocinas):** listar · crear/editar · borrar        (src/catalogo/bd_catalogo.py)
+  (recetas, ingredientes y los ítems de cada receta; lo que se edita aquí lo ve el agente
+  `cocinachilena`, que delega en el mismo catálogo.)
 
 Auth: `ADMIN_USER`/`ADMIN_PASS`; si no están, usa `MONITOR_USER`/`MONITOR_PASS` (credenciales del
 monitor, por pedido). Escucha en `ADMIN_HOST:ADMIN_PORT` (def. 127.0.0.1:8823), solo tras el proxy HTTPS.

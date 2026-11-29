@@ -2,7 +2,7 @@
 > **Archivo:** `ROADMAP.md`
 > **Objetivo:** Ruta de ejecución PROPUESTA (razonable, ordenada por dependencias) para el Trabajo Final.
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128
+> **Creación:** 20261128 1541 · **Última modificación:** 20261128 1830
 <!--/encabezado-grupo-->
 
 # ROADMAP — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -15,7 +15,13 @@ la **pauta** ([`docs/Pauta_tarea_final_Curso_2.pdf`](docs/Pauta_tarea_final_Curs
 Regla de la pauta que guía el orden: **primero toda la base (3,0 → nota 4,0); recién con la base
 completa suman las ampliaciones (hasta +3,0 → 7,0).** Un extra fallido no descuenta la base.
 
-## Estado actual (Hito 0 ✅)
+## Estado actual — Hitos 0, 1 y 2 ✅ (base de infraestructura lista)
+
+> Medido el 2026-11-28: `pytest -q` → **191 passed, 10 skipped**; `langgraph.json` y `src/fichas.py`
+> con los **4** agentes conservados; sin ningún `*.sqlite` en disco para store/config/usuarios/catálogo.
+> **Lo que puntúa en la pauta (los 3,0 de base) empieza en el Hito 3: aún no hay nada de eso.**
+
+### Hito 0 ✅
 
 - Separación aislada: repo `etmunoz/trabajofinalcurso2`, clon de tarea_2 con copia selectiva (agentes
   `meteorologia`, `meteo_mcp`, `cocinachilena`, `administrador` + infra RAG/MCP), secretos locales,
@@ -27,24 +33,34 @@ completa suman las ampliaciones (hasta +3,0 → 7,0).** Un extra fallido no desc
 
 ---
 
-## Hito 1 · Rewiring del clon y entorno  *(base: habilita todo)*
+## Hito 1 ✅ · Rewiring del clon y entorno  *(base: habilita todo)*
 **Objetivo:** dejar el clon coherente y la suite en verde.
 - `langgraph.json`, `src/fichas.py`, default de `catalogo.py` → solo los 4 agentes conservados.
 - Depurar/ajustar tests ligados a agentes podados (`test_tarea2.py`, etc.); `uv sync`; suite verde.
 - Resolver **D6** (nombres de aislamiento: servicios `tfc2-*`, `/etc/tfc2.env`, rol/base `tfc2`, índice
   `tfc2_catering_rag`) — ya propuestos; confirmar.
 **Entregable:** repo que levanta `langgraph dev` (:2027) y pasa `pytest`.
+**✅ Verificado:** `langgraph.json` + `src/fichas.py` + default de `catalogo.py` con los 4 agentes;
+`pytest -q` → 191 passed, 10 skipped.
 
-## Hito 2 · Persistencia a PostgreSQL (sin SQLite)  *(transversal; PLAN §5, D4)*
+## Hito 2 ✅ · Persistencia a PostgreSQL (sin SQLite)  *(transversal; PLAN §5, D4)*
 **Objetivo:** toda la persistencia en PostgreSQL (instancia **compartida de producción** → rol/base
 dedicados `tfc2`) con **InMem** de fallback (tolerancia total).
 - Aplicar `deploy/sql/catalogo.sql` y cargar el catálogo con `tools/cargar_catalogo_pg.py`.
 - Migrar el **costeo** (`bd_recetas.py`) para que lea el catálogo desde PostgreSQL (y filtre por cocina).
 - Migrar `src/memoria/bd.py`, config y usuarios a PostgreSQL (reutilizable el `bd.py` Postgres+InMem del
   recetario como base, **D4**).
+- **App de administración** (`src/canales/admin.py`, `tfc2-admin` `:8823`, sitio
+  `administrasabores.etmk.cl`): CRUD de usuarios, allowlist, config, perfiles y catálogo, sobre la
+  misma capa de datos.
 **Entregable:** costeo, memoria, config y login sin SQLite; si Postgres cae, el sistema sigue (InMem).
+**✅ Verificado:** `src/catalogo/` (40 recetas de 3 cocinas, 70 ingredientes) + `src/memoria/bd.py` +
+`src/config/almacen.py`; `bd_recetas.py` **delega** en el catálogo único; app admin (`:8823`) edita
+el catálogo y lo ve el agente. Sin `*.sqlite` en disco (fuera de alcance declarado: `bd_clima.py`).
 
-## Hito 3 · Agente principal `agente_catering` (router + worker ReAct)  *(pauta: 1,0)*
+## Hito 3 ⏳ · Agente principal `agente_catering` (router + worker ReAct)  *(pauta: 1,0)*
+
+> **Siguiente paso.** Es el primer hito que suma puntaje.
 **Objetivo:** el mismo agente clasifica la intención **y** ejecuta el trabajo (lo que exige la pauta).
 - Router de 5 intenciones (cotizar/modificar/consultar/confirmar/fuera_alcance) con salida estructurada
   + respaldo por palabras clave (PROPUESTA §3).
@@ -69,7 +85,12 @@ dedicados `tfc2`) con **InMem** de fallback (tolerancia total).
 **Entregable:** 401 sin clave; acción no autorizada bloqueada sin ejecutarse; un fallo provocado degrada
 con mensaje claro.
 
-## Hito 6 · Despliegue aislado + registro  *(pauta: 0,5 → cierra la base = 4,0)*
+## Hito 6 ⏳ (parcial) · Despliegue aislado + registro  *(pauta: 0,5 → cierra la base = 4,0)*
+
+> **Ya hecho:** el despliegue aislado está operativo en la VPS con los tres sitios publicados
+> (`sabores` → `:8821`, `monitorsabores` → `:8822`, `administrasabores` → `:8823`), servicios `tfc2-*`,
+> `/etc/tfc2.env` y rol/base `tfc2`. **Falta** la tabla `ejecuciones` + `id_ejecucion` en la respuesta,
+> que depende del Hito 3.
 **Objetivo:** servicio desplegado que el docente pueda probar, con registro de ejecuciones.
 - Tabla `ejecuciones` (en PostgreSQL) + `id_ejecucion` en cada respuesta, visible en el monitor.
 - Despliegue en la VPS con `deploy/GUIA-DESPLIEGUE-VPS.md` (rol/base `tfc2`, `/etc/tfc2.env`, servicios

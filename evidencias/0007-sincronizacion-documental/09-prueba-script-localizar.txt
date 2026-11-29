@@ -1,0 +1,21 @@
+$ prueba del script deploy/localizar_env_mac.sh
+  Se probó sobre una COPIA del .env en el scratchpad; el .env real del Mac NO se modificó
+  (huella sha256 idéntica antes y después: 532bf6dc955098c404f4d93cfb4df25f).
+
+--- bash -n (sintaxis) ---
+  OK
+
+--- 1. secretos idénticos byte a byte tras la localización ---
+  secretos comparados: 11
+  secretos alterados : NINGUNO
+
+--- 2. REDIS_URL se comentó (valor conservado, no borrado) ---
+  23:# (localizado para dev en Mac; descomentar para volver a Redis) REDIS_URL=redis://<cred>@nut-milk-xenic-58289.db.redis.io:10484
+
+--- 3. idempotencia: segunda corrida ---
+    (sin cambios: el .env ya estaba localizado)
+
+--- 4. efecto en el código: backend del RAG y destino de PostgreSQL ---
+  RAG_BACKEND = local | REDIS_URL = (no definido)
+  backend que elegiría src/rag/rag.py: local
+  PG_DSN = postgresql://tfc2@127.0.0.1:5432/tfc2   (sin clave: pg_hba usa trust en local)

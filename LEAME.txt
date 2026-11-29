@@ -17,12 +17,16 @@ responde consultas de menú y alérgenos y prepara pedidos que SOLO se cierran c
 aprobación humana. El diseño completo del caso está en docs/PROPUESTA.txt.
 
 >>> ESTADO ACTUAL (leer con atención) <<<
-    Hoy el repo es un CLON EN TRANSICIÓN de tarea_2_curso_2 + un PLAN. La
-    infraestructura heredada FUNCIONA (gateway, web+voz, correo, monitor,
-    coordinador/A2A, guardrails, agentes conservados, RAG y MCP), pero el CASO de
-    catering AÚN NO está implementado. El agente principal agente_catering, las 3
-    cocinas, las reglas de clima, GraphRAG y la migración a PostgreSQL están
-    PLANIFICADOS (ver PLAN.md y docs/PROPUESTA.txt): describen el objetivo, no lo
+    HECHO (Hitos 0-2 del ROADMAP.md): la separación aislada, el rewiring a los 4
+    agentes conservados (suite verde), la persistencia completa en PostgreSQL +
+    InMem SIN SQLite (store de la app, config, usuarios y el CATÁLOGO ÚNICO de 3
+    cocinas), la app de ADMINISTRACIÓN (CRUD, :8823) y el despliegue aislado en
+    la VPS con sus tres sitios.
+
+    POR CONSTRUIR (Hitos 3-7): el caso de catering en sí. El agente principal
+    agente_catering, las reglas de clima C1-C8, los roles vendedor/supervisor, la
+    tabla ejecuciones, GraphRAG y el RAG documental están PLANIFICADOS (ver
+    ROADMAP.md, PLAN.md y docs/PROPUESTA.txt): describen el objetivo, no lo
     construido.
 
 OBJETIVO DE NOTA
@@ -41,7 +45,7 @@ ARQUITECTURA (resumen)
       - meteorologia .. clima REAL de Chile (Open-Meteo); destino de la A2A.
       - meteo_mcp ..... clima MUNDIAL vía MCP de Meteosource (p. ej. Mendoza),
                         con respaldo keyless Open-Meteo si el MCP no está.
-      - cocinachilena . catálogo/costeo; se AMPLIARÁ a las 3 cocinas (datos).
+      - cocinachilena . costeo; DELEGA en el catálogo único (3 cocinas, datos).
       - administrador . recepción/orienta (su continuidad está en revisión, D3).
     Agentes PODADOS (retirados respecto de tarea_2): bioinformatica,
     machinelearning, mlbioinformatica, viajes y reiki. De reiki se conservó su
@@ -85,14 +89,19 @@ SEGURIDAD (protecciones incorporadas)
   * SECRETOS FUERA DEL REPOSITORIO: claves y tokens viven en /etc/tfc2.env del VPS
     o en el almacén de config; en el repo solo hay .env.example con valores ficticios.
 
-PERSISTENCIA (objetivo: PostgreSQL + InMem, sin SQLite)
--------------------------------------------------------
-  El OBJETIVO es que toda la persistencia viva en PostgreSQL (hilos del agente
-  principal, store de la app, catálogo, config, login) con InMemory como fallback
-  (tolerancia total). La migración está PLANIFICADA; el código heredado AÚN usa
-  SQLite. PostgreSQL es una instancia COMPARTIDA de producción -> rol/base
-  dedicados "tfc2", sin tocar lo de otros proyectos. Redis es el del usuario en la
-  VPS (compartido), con índice propio "tfc2_catering_rag" para el RAG.
+PERSISTENCIA (PostgreSQL + InMem, sin SQLite)
+----------------------------------------------
+  HECHO: el store de la app (conversaciones, allowlist, despachos, accesos,
+  eventos, perfiles), la config, los usuarios/login y el CATÁLOGO de recetas viven
+  en PostgreSQL (primario) con InMemory como fallback automático (tolerancia
+  total). No queda ningún *.sqlite en disco; el helper común es
+  src/config/almacen.py. El sqlite3 ":memory:" que aparece en el código es el
+  motor del fallback, parte del patrón.
+  PLANIFICADO: los hilos del agente principal (PostgresSaver) y la tabla
+  "ejecuciones", que van con agente_catering.
+  PostgreSQL es una instancia COMPARTIDA de producción -> rol/base dedicados
+  "tfc2", sin tocar lo de otros proyectos. Redis es el del usuario en la VPS
+  (compartido), con índice propio "tfc2_catering_rag" para el RAG.
 
 ARCHIVOS RELEVANTES (rutas)
 ---------------------------
@@ -115,7 +124,9 @@ ARCHIVOS RELEVANTES (rutas)
     src/agente_catering/ .......... (PLANIFICADO) agente principal router+worker ReAct
     src/agente_meteorologia/ ...... clima REAL de Chile (destino de la A2A)
     src/agente_meteo_mcp/ ......... clima mundial vía MCP Meteosource + respaldo Open-Meteo
-    src/agente_cocinachilena/ ..... catálogo/costeo (se ampliará a 3 cocinas)
+    src/agente_cocinachilena/ ..... costeo; delega en el catálogo único
+    src/catalogo/ ................. catálogo único: datos.py (semilla 3 cocinas) +
+                                    bd_catalogo.py (PostgreSQL+InMem, CRUD)
     src/agente_administrador/ ..... recepción/orienta (continuidad en revisión)
     src/integraciones/mcp_langchain.py ... adaptador del protocolo MCP
     src/rag/ ...................... RAG documental del catering (vector store en Redis)
@@ -123,9 +134,10 @@ ARCHIVOS RELEVANTES (rutas)
     src/api/app.py ................ gateway FastAPI (API_KEY)
     src/canales/web.py ............ frontend web (chat + VOZ, login por sesión)
     src/canales/monitor.py ........ monitor (accesos 200/401, eventos, cuota, /config)
+    src/canales/admin.py .......... app de administración, CRUD (:8823)
     src/canales/correo.py ......... despacho de correo (allowlist)
-    src/memoria/ .................. store de la app (hoy SQLite; objetivo PostgreSQL+InMem)
-    src/config/ ................... almacén de config y login de usuarios
+    src/memoria/ .................. store de la app (PostgreSQL + InMem, sin SQLite)
+    src/config/ ................... almacén de config y login (almacen.py = PG+InMem)
 
   Despliegue:
     deploy/GUIA-DESPLIEGUE-VPS.md .... guía para crear todo en la VPS (PG, Redis, env, systemd, URLs, usuarios, SSL)

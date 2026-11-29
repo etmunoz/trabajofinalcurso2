@@ -1,0 +1,6 @@
+$ comparación pyproject.toml <-> requirements.txt
+dependencias en pyproject.toml : 24
+dependencias en requirements   : 24
+solo en pyproject   : ninguna
+solo en requirements: ninguna
+PARIDAD: OK

@@ -2,7 +2,7 @@
 > **Archivo:** `docs/APRENDIZAJES.md`
 > **Objetivo:** Guía práctica para una sesión nueva: aprendizajes, gotchas y atajos de las construcciones ya hechas (dev LOCAL en Mac + deploy en la VPS)
 > **Autor:** Ezequiel Muñoz
-> **Creación:** 20261127 · **Última modificación:** 20261128
+> **Creación:** 20261127 · **Última modificación:** 20261128 1830
 <!--/encabezado-grupo-->
 
 # Aprendizajes y gotchas — guía para nuevas sesiones
@@ -38,7 +38,7 @@
 | SMTP (correo) | `SMTP_HOST=localhost` → **no hay servidor** → el **envío falla** (registrar correo sí funciona). | Postfix local real → envía. |
 | Redis / MCP | Dependen de tener `REDIS_URL` / token; se pueden reusar los remotos. | OK. |
 | Playwright / screenshots de navegador | El driver `node` de Playwright **no arranca** (libc++ vieja). El navegador integrado **no guarda** screenshots a disco. | — |
-| `langgraph dev` | Runtime **`inmem`**: los **hilos internos de cada agente** viven solo en RAM (igual en Mac y VPS). | La **memoria durable** (checkpointer del coordinador **y el store de la app**) va **aparte, en PostgreSQL**. Lo que `langgraph dev` **no** persiste es el hilo interno de cada agente; durabilidad real de esos hilos requeriría `langgraph up` (Docker). No confundir ambas memorias. |
+| `langgraph dev` | Runtime **`inmem`**: los **hilos internos de cada agente** viven solo en RAM (igual en Mac y VPS). | La **memoria durable** (checkpointer del coordinador **y el store de la app**) va **aparte, en PostgreSQL** (ya migrado: store, config, usuarios y catálogo). Lo que `langgraph dev` **no** persiste es el hilo interno de cada agente; durabilidad real de esos hilos requeriría `langgraph up` (Docker). No confundir ambas memorias. |
 
 **Consecuencia práctica:** para evidencia funcional "de verdad" (consultas reales, voz, correo) a menudo
 conviene la VPS; lo hermético (tests sin red/secretos) corre local.
@@ -97,9 +97,10 @@ conviene la VPS; lo hermético (tests sin red/secretos) corre local.
 
 ## 5. Despliegue (local → VPS)
 - Script `deploy/deploy_local_a_vps.sh`: **rsync** del código local a la VPS. **Excluye** `.env`,
-  `*.sqlite`, `logs`, `.git`, `.venv`, y la **bitácora** (`prompts_ejecutados`/`respuestas`). **Ojo:
-  NO excluye `evidencias/`** → si hay archivos grandes (videos), se suben al VPS. Para un deploy puntual,
-  agregar `--exclude evidencias`.
+  `CREDENCIALES.txt`, `CLAVE-COORDINADOR.txt`, `*.sqlite`, `logs`, `.git`, `.venv` y la **bitácora**
+  (`prompts_ejecutados`/`respuestas`/`evidencias`). Los dos archivos de credenciales se agregaron a la
+  lista tras colarse en el primer rsync (2026-11-28): **verificar la lista de exclusiones** al agregar
+  cualquier archivo con secretos.
 - **Después del rsync, el usuario reinicia** los servicios (sudo administrator):
   `sudo systemctl restart <proyecto>-langgraph <proyecto>-fichas <proyecto>-api …`. **Tú no puedes.**
 - **Orden de arranque:** `*-fichas` y `*-api` esperan a `:<puerto>/ok` de langgraph. Si un grafo falla

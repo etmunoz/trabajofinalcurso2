@@ -1,0 +1,44 @@
+$ auditoría de acoplamiento del .env del Mac a tarea_2_curso_2  (2026-11-28)
+
+--- 1. qué escucha en el MAC ahora mismo ---
+  2025  python3.1 (pid 20258)
+  2027  — libre
+  8796  python3.1 (pid 31116)
+  8797  python3.1 (pid 9151)
+  8798  python3.1 (pid 9152)
+  8820  — libre
+  8821  — libre
+  8822  — libre
+  8823  — libre
+  5432  postgres (pid 4128)
+  6379  — libre
+  => la Tarea 2 OCUPA 2025/8796/8797/8798, que son los que pide el .env del clon.
+  => el bloque propio 2027/8820/8821/8822/8823 está LIBRE en el Mac.
+
+--- 2. qué escucha en la VPS (ya estructurada) ---
+  127.0.0.1:2027
+  127.0.0.1:8820
+  127.0.0.1:8821
+  127.0.0.1:8822
+  127.0.0.1:8823
+  => los 5 servicios tfc2-* están arriba en la VPS. Nada que cambiar allí.
+
+--- 3. destino del PG_DSN del .env (sin exponer la clave) ---
+  usuario=t2c2  host=localhost:5432  base=t2c2  clave=<23 chars>
+
+--- 4. bases y roles del PostgreSQL local del Mac ---
+  base: postgres
+  base: t2c2
+  rol : ezequielmunoz
+  rol : t2c2
+  => NO existe rol/base tfc2: hay que crearlos (guía §3).
+
+--- 5. tablas de la base t2c2 vs. las que declara ESTE repo ---
+  en t2c2: accesos, checkpoint_blobs, checkpoint_migrations, checkpoint_writes, checkpoints, conversaciones, despachos, destinatarios, eventos, perfiles
+  declara repo: _ping, accesos, config, conversaciones, despachos, destinatarios, estado, eventos, ingredientes, perfiles, receta_items, recetas, usuarios
+  COMPARTIDAS : accesos, conversaciones, despachos, destinatarios, eventos, perfiles  <-- escribiría sobre datos VIVOS de la Tarea 2
+  se crearían dentro de la base ajena: _ping, config, estado, ingredientes, receta_items, recetas, usuarios
+
+--- 6. hay contaminación ya? ---
+  tablas de este proyecto dentro de t2c2: ninguna
+  => NO hay contaminación todavía. Se previene localizando el .env ANTES de levantar nada.
