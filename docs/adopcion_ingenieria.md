@@ -66,10 +66,15 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
   con **regla §8.1 + CI informativo** (el ✅/❌ se ve en cada PR pero no bloquea el merge; la barrera es la
   revisión del PM como único que mergea).
 - [x] 3. `reglas` — 2026-11-28 (`docs/reglas/reglas_desarrollo.md` completo, con el flujo de equipo PR→merge→deploy y el DoD)
-- [ ] 4. `estructura` — **ajustado fuera**: el proyecto ya tiene su estructura de `docs/` propia (decisión del PM). No se reorganiza.
-- [ ] 5. `readme-proyecto`
-- [ ] 6. `manuales`
-- [ ] 7. `auditoria`
+- [~] 4. `estructura` — **ligero** (2026-11-28): no se reorganiza (ajustado fuera), pero se adoptan dos
+  convenciones: `docs/historicos/` (archivo) y `docs/manuales/` (lugar fijo de manuales), cada una con su
+  README. Constitución y especificación ya viven en `docs/requerimientos/`.
+- [x] 5. `readme-proyecto` — 2026-11-28 (`README.md` con **índice único de documentación**: tabla "dónde
+  está cada cosa").
+- [~] 6. `manuales` — carpeta `docs/manuales/` creada con el mapa de los 8 del núcleo; se crean **solo los
+  que aportan** (P2). Hoy existen despliegue y técnico (fuera de la carpeta); usuario queda 🚧.
+- [x] 7. `auditoria` — 2026-11-28 (reporte [`docs/referencias/auditoria-codigo-muerto.md`](referencias/auditoria-codigo-muerto.md):
+  3 scripts muertos de T2 identificados; retiro pendiente de confirmación del PM, en PR aparte).
 - [ ] 8. `seguridad`
 - [ ] 9. `cierre`
 

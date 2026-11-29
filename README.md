@@ -34,6 +34,27 @@ horarios en `America/Santiago`.
 > 📐 **Reglas del repo:** [`docs/reglas/reglas_desarrollo.md`](docs/reglas/reglas_desarrollo.md).  
 > 🧭 **Orientación general:** [`LEAME.txt`](LEAME.txt).
 
+## Documentación — dónde está cada cosa
+
+Índice único: qué documento responde qué (así nadie tiene que bucear en `docs/`).
+
+| Si buscas… | Documento |
+|---|---|
+| **Por dónde empezar** (orden de lectura, límites) | [`AGENTS.md`](AGENTS.md) |
+| **Principios del producto** (lo que manda) | [`docs/requerimientos/constitucion.md`](docs/requerimientos/constitucion.md) |
+| **Qué debe hacer el sistema** (requisitos con ID, estado) | [`docs/requerimientos/especificacion.md`](docs/requerimientos/especificacion.md) |
+| **Diseño del caso** (escenarios, límites L1–L12, reglas de clima) | [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) · pauta: [`docs/Pauta_tarea_final_Curso_2.pdf`](docs/Pauta_tarea_final_Curso_2.pdf) |
+| **Reglas de desarrollo y DoD** (incluye §8.1 recepción de PR) | [`docs/reglas/reglas_desarrollo.md`](docs/reglas/reglas_desarrollo.md) |
+| **Arquitectura técnica** | [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · decisiones: [`docs/decisiones/`](docs/decisiones/) |
+| **Plan y hoja de ruta** | [`PLAN.md`](PLAN.md) · [`ROADMAP.md`](ROADMAP.md) · [`docs/MEJORAS_FUTURAS.md`](docs/MEJORAS_FUTURAS.md) |
+| **Desplegar a la VPS** | [`deploy/GUIA-DESPLIEGUE-VPS.md`](deploy/GUIA-DESPLIEGUE-VPS.md) |
+| **Correr en tu Mac** | [`deploy/ENTORNO-LOCAL-MAC.md`](deploy/ENTORNO-LOCAL-MAC.md) |
+| **Adopción del estándar de ingeniería** | [`docs/adopcion_ingenieria.md`](docs/adopcion_ingenieria.md) |
+| **Aprendizajes** | [`docs/APRENDIZAJES.md`](docs/APRENDIZAJES.md) |
+| **Manuales** (por audiencia) | [`docs/manuales/`](docs/manuales/) |
+| **Documentos archivados** (histórico) | [`docs/historicos/`](docs/historicos/) |
+| **Bitácora** (prompt · resultado · evidencia) | `prompts_ejecutados/` · `respuestas/` · `evidencias/` |
+
 ## Qué es
 
 Asistente para el equipo de **ventas** de una empresa de catering. **Cotiza eventos** (matrimonios,
