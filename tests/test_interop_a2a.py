@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tests/test_interop_a2a.py
 # Objetivo: Pruebas de interoperabilidad A2A (prompt 49).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261111 1342
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Pruebas de interoperabilidad A2A (prompt 49).

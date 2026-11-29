@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/prueba_voz_correo.py
 # Objetivo: Prueba E2E reproducible del canal web: acceso rechazado/permitido, consulta al supervisor y despacho por correo.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261123 1800
-# Última modificación: 20261123 1800
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Prueba E2E del recorrido "hablo con el chat → me responde → me llega el correo".

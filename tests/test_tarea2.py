@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tests/test_tarea2.py
 # Objetivo: Pruebas de las piezas nuevas de la Tarea 2 sin secretos ni red (API_KEY, memoria, clima, fichas, admin, correo).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1811
-# Última modificación: 20261117 1811
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Pruebas rápidas y deterministas (sin GOOGLE_API_KEY ni red) de lo construido en T2.

@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_meteorologia/herramientas.py
 # Objetivo: Herramientas del Agente de Meteorología: clima REAL (Open-Meteo) + historial/comparación (SQLite).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1534
-# Última modificación: 20261117 1534
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Herramientas del Agente de Meteorología.

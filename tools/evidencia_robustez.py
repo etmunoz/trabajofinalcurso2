@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/evidencia_robustez.py
 # Objetivo: Genera la evidencia de robustez del coordinador: resiliencia + guardrails.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261111 0730
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Genera la evidencia de robustez del coordinador: resiliencia + guardrails.

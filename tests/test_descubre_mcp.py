@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tests/test_descubre_mcp.py
 # Objetivo: Prueba offline del formato de salida del descubridor MCP.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261122 0000
-# Última modificación: 20261122 0000
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Valida la tabla sin conexión a Meteosource."""

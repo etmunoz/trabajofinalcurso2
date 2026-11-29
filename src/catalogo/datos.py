@@ -4,6 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 """Catálogo de catering (chilena · peruana · china) — **fuente única de verdad**.
 

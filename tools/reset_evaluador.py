@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/reset_evaluador.py
 # Objetivo: Dejar "en cero" el contexto de un usuario (p. ej. el evaluador) para probar de nuevo.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261123 1900
-# Última modificación: 20261123 1900
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 """Reseteador de contexto para pruebas de evaluación.
 

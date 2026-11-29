@@ -1,3 +1,12 @@
+# --8<-- encabezado-grupo
+# Archivo: LEAME.txt
+# Objetivo: Orientación general del proyecto (léeme).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128 1509
+# Última modificación: 20261128
+# --8<-- fin-encabezado-grupo
+
 ===============================================================================
  TRABAJO FINAL · CURSO 2 — "Catering Sabores de Chile" (multi-agente A2A)
  Grupo: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz

@@ -4,6 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 """Capa de acceso compartida: **PostgreSQL primario** (durable, con `PG_DSN`) y **InMem** (SQLite en
 memoria, volátil) como fallback cuando la conexión a PostgreSQL falla — misma tolerancia que

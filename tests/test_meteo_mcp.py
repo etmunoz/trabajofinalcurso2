@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tests/test_meteo_mcp.py
 # Objetivo: Pruebas offline del agente meteo_mcp y su descubrimiento de tools.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261122 0000
-# Última modificación: 20261122 0000
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Pruebas sin red del nuevo agente meteorológico MCP."""

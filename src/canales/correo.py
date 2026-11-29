@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/canales/correo.py
 # Objetivo: Despacho por correo (HTML + texto): respuesta formateada, ruta de agentes y gráfico del grafo.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1552
-# Última modificación: 20261117 1552
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Despacho por correo desde el buzón dedicado (SMTP submission 587 + STARTTLS).

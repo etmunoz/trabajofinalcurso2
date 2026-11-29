@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/txt_a_png.py
 # Objetivo: Renderiza un archivo de texto/markdown a un PNG estilo terminal (para evidencias).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261112 1120
-# Última modificación: 20261112 1120
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Renderiza un archivo de texto/markdown a un PNG estilo terminal.

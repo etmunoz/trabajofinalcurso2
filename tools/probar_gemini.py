@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/probar_gemini.py
 # Objetivo: Prueba mínima y directa de la GOOGLE_API_KEY contra Gemini.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 2030
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Prueba mínima y directa de la GOOGLE_API_KEY contra Gemini.

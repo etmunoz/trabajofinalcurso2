@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_administrador/herramientas.py
 # Objetivo: Herramientas del agente administrador: conoce el catálogo de agentes (lee fichas).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1508
-# Última modificación: 20261117 1508
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Herramientas del agente administrador: listar_agentes y describir_agente, leyendo src/fichas.py.

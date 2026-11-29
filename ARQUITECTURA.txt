@@ -1,3 +1,12 @@
+# --8<-- encabezado-grupo
+# Archivo: ARQUITECTURA.txt
+# Objetivo: Arquitectura del sistema (diagrama y componentes), en texto.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128 1509
+# Última modificación: 20261128
+# --8<-- fin-encabezado-grupo
+
             SISTEMA MULTIAGENTE A2A — "Catering Sabores de Chile"
                    (Trabajo Final · Curso 2 · deriva de tarea_2)
   ====================================================================

@@ -2,8 +2,9 @@
 # Archivo: src/rag/rag.py
 # Objetivo: RAG reutilizable (local embebido o Redis). Capacidad de infraestructura, sin agente asociado.
 # Proyecto: Recetario para Servicios de Catering
-# Origen: extraído y generalizado de tarea_2_curso_2 (src/agente_reiki/rag.py), desacoplado del agente.
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261127
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """RAG reutilizable (vector store + búsqueda semántica). **Capacidad de infraestructura**: no está

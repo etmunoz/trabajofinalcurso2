@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tools/monitor_puente.py
 # Objetivo: Backoffice de escritorio (Tkinter) para VER en vivo quién y qué accede al puente A2A.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261111 1723
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Backoffice de escritorio (Tkinter) para VER en vivo quién y qué accede al puente A2A.

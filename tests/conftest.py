@@ -3,6 +3,8 @@
 # Objetivo: Hacer la suite hermética: fuerza el fallback InMem (sin PostgreSQL) y stores SQLite temporales.
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128 1655
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 """Config global de pytest.
 

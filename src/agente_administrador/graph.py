@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_administrador/graph.py
 # Objetivo: Agente administrador (recepción/orientación del sistema), A2A nativo de langgraph dev.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1508
-# Última modificación: 20261117 1508
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Agente administrador · se expone por A2A de forma NATIVA con el servidor de LangGraph.

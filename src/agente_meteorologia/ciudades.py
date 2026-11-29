@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/agente_meteorologia/ciudades.py
 # Objetivo: Catálogo de ciudades de Chile con coordenadas (lat, lon) y normalización de nombres.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1534
-# Última modificación: 20261117 1534
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Catálogo de ciudades de Chile (lat, lon) y utilidades de normalización de nombres (sin tildes)."""

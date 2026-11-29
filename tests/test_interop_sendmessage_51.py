@@ -1,9 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: tests/test_interop_sendmessage_51.py
 # Objetivo: Interoperabilidad con el dialecto `SendMessage` del compañero (prompt 51).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261111 1737
-# Última modificación: 20261111 2049
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 
 """Interoperabilidad con el dialecto `SendMessage` del compañero (prompt 51).

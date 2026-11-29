@@ -2,7 +2,9 @@
 # Archivo: src/rag/__init__.py
 # Objetivo: Paquete RAG reutilizable (infraestructura, sin agente asociado).
 # Proyecto: Recetario para Servicios de Catering
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261127
+# Última modificación: 20261128
 # --8<-- fin-encabezado-grupo
 """RAG reutilizable. Uso: `from src.rag import cargar, buscar, disponible`."""
 from .rag import buscar, cargar, disponible
