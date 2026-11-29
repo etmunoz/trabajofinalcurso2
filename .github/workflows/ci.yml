@@ -1,0 +1,43 @@
+name: CI
+
+# Barrera obligatoria en cada PR hacia main (y en los push a main).
+# Corre sin red ni secretos: la suite es hermética (conftest fuerza PG_DSN="").
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+jobs:
+  pruebas:
+    name: Pruebas (offline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Sincronizar entorno (bloqueado por uv.lock)
+        run: uv sync --locked
+      - name: Suite
+        run: uv run pytest -q
+
+  secretos:
+    name: Escaneo de secretos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar firmas de secretos en lo versionado
+        run: |
+          set -euo pipefail
+          # Mismas firmas que el hook pre-commit. Se excluyen: docs, ejemplos, los
+          # propios hooks, y tests/ + tools/ (usan API keys FALSAS a propósito para
+          # probar que los guardrails las tapan). Todos son → falso positivo.
+          patrones='AIza[0-9A-Za-z_-]{20,}|AQ\.[A-Za-z0-9._-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+          archivos="$(git ls-files | grep -vE '(\.example$|\.md$|^hooks/|^tests/|^tools/)' || true)"
+          if [ -n "$archivos" ] && printf '%s\n' "$archivos" | xargs -r grep -nEI "$patrones"; then
+            echo "✋ CI: posible secreto versionado (ver arriba)."
+            exit 1
+          fi
+          echo "✓ CI: sin firmas de secretos."

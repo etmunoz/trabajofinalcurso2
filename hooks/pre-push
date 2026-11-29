@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# --8<-- encabezado-grupo
+# Archivo: hooks/pre-push
+# Objetivo: No dejar empujar si la suite offline no está en verde.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128
+# Última modificación: 20261128
+# --8<-- fin-encabezado-grupo
+#
+# Se activa con:  bash hooks/instalar.sh
+# Se puede saltar con --no-verify (desaconsejado); el CI corre la suite igual.
+set -euo pipefail
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "✋ pre-push: no encuentro 'uv'. Instálalo (https://docs.astral.sh/uv/) para correr la suite."
+  exit 1
+fi
+
+echo "▶ pre-push: corriendo la suite offline (uv run pytest -q)…"
+if ! uv run pytest -q; then
+  echo "✋ pre-push: la suite está en ROJO. No se empuja hasta que quede verde."
+  exit 1
+fi
+echo "✓ pre-push: suite verde."
+exit 0
