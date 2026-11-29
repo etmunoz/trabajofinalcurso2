@@ -232,13 +232,20 @@ se decide, y recién entonces se mergea y despliega.** Cada PR que se mergea dej
   y cómo corregirlo**. Un secreto en el diff además obliga a **rotar la clave**, aunque se quite después.
 - Reglas duras: **nunca** mergear con el CI/suite en rojo, con un secreto, ni saltándose el aislamiento.
 
-**Paso 4 — Estructurar el prompt, resultados y evidencias (bitácora del merge).**
-Cada PR mergeado se registra, numerado y consecutivo:
-- `prompts_ejecutados/NNNN-pr-<nº>-<tema>.md` — **qué PR llegó, qué se pidió revisar y la decisión**.
-- `respuestas/NNNN-pr-<nº>-<tema>.md` — **qué se decidió y por qué** (merge / ajustes pedidos / rechazo),
-  y qué se desplegó.
-- `evidencias/NNNN-pr-<nº>/EVIDENCIAS.md` — **prueba**: resultado del CI, salida de `uv run pytest -q`,
-  resumen del diff y la verificación en vivo post-deploy.
+**Paso 4 — Documentar el PR: prompt, respuesta y evidencia (SIEMPRE, obligatorio).**
+**Todo PR que se recibe deja bitácora**, numerada y consecutiva — sin excepción, y cualquiera sea el
+desenlace (merge, ajustes pedidos o rechazo). No es "cuando amerite": en un PR es **siempre** parte de la
+regla. Son tres artefactos, no uno:
+- `prompts_ejecutados/NNNN-pr-<nº>-<tema>.md` — **el PR como prompt**: número, rama, autor, qué trae
+  (commits/archivos) y qué se pidió (revisar / mergear / desplegar).
+- `respuestas/NNNN-pr-<nº>-<tema>.md` — **la respuesta bien documentada**: la revisión §8.1 paso a paso,
+  la **decisión y su porqué** (merge / ajustes / rechazo), y qué se desplegó.
+- `evidencias/NNNN-pr-<nº>/EVIDENCIAS.md` — **la evidencia generada**: resultado del CI, salida de
+  `uv run pytest -q`, paridad de dependencias si cambió, resumen del diff y la verificación en vivo
+  post-deploy.
+
+El registro se escribe en el **mismo flujo** del merge (no "después, si queda tiempo"). Un PR sin su
+bitácora **no está terminado**.
 
 ---
 
@@ -340,6 +347,7 @@ Aquí **no se repiten**.
 - [ ] Si una marca 🚧 dejó de aplicar porque el código existe **y se verificó**, se le quitó (§3)
 - [ ] Si nació de un error que costó tiempo: **mecanismo** que lo detecta, no solo el arreglo (§11)
 - [ ] **El PR lo mergea Ezequiel** siguiendo el protocolo de **recepción de PR** (§8.1); nadie commitea a `main` directo (§8)
+- [ ] **Bitácora del PR SIEMPRE** (no "si amerita"): prompt (el PR) + respuesta documentada + evidencia, cualquiera sea el desenlace (§8.1 Paso 4)
 - [ ] `<Si hay usuarios/roles (cuando exista agente_catering):>` toda ruta/acción protegida con su control (§9)
 
 ---
