@@ -1,0 +1,149 @@
+# --8<-- encabezado-grupo
+# Archivo: docs/COMO-TRABAJAR-CON-PRS.txt
+# Objetivo: Guía para el equipo: cómo aportar al proyecto con Pull Requests sin pisarnos.
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128
+# Última modificación: 20261130
+# --8<-- fin-encabezado-grupo
+===============================================================================
+ CÓMO TRABAJAR CON PULL REQUESTS (PR)  ·  Trabajo Final Curso 2
+ "Catering Sabores de Chile"
+ Para: el equipo (Fabio, Gustavo)   ·   Actualizado: 2026-11-30
+===============================================================================
+
+Repo (privado):  https://github.com/etmunoz/trabajofinalcurso2
+
+Este documento explica cómo aportar al proyecto sin pisarnos. Es corto a
+propósito: es una tarea de universidad, lo importante es que quede ordenado y
+que todo se pueda probar.
+
+
+1) LA IDEA EN TRES FRASES
+-------------------------------------------------------------------------------
+- Nadie trabaja directo sobre la rama principal (main).
+- Cada uno trabaja en SU rama y propone sus cambios con un Pull Request (PR).
+- El único que revisa, mergea y despliega a la VPS es Ezequiel (el PM).
+
+
+2) REGLAS DE ORO (si rompes una, el PR se devuelve)
+-------------------------------------------------------------------------------
+- Todo en ESPAÑOL (código, comentarios, textos de pantalla, mensajes).
+- NUNCA subir secretos: nada de .env, claves, API keys ni CREDENCIALES.txt.
+- Los tests tienen que quedar en VERDE  (uv run pytest -q).
+- Persistencia SIEMPRE en PostgreSQL + respaldo en memoria. NADA de SQLite.
+- PostgreSQL y Redis son COMPARTIDOS de producción: jamás borrar/limpiar de
+  forma global; usamos solo lo nuestro (rol/base "tfc2", índice
+  "tfc2_catering_rag").
+- No empujar a main. No desplegar tú a la VPS. Eso lo hace el PM.
+
+
+3) PASO A PASO (lo que haces tú)
+-------------------------------------------------------------------------------
+a. Clona el repo (una sola vez):
+     git clone https://github.com/etmunoz/trabajofinalcurso2.git
+     cd trabajofinalcurso2
+
+b. Prepara el entorno (una sola vez) y activa los "hooks":
+     uv sync
+     bash hooks/instalar.sh
+   Los hooks te avisan ANTES de equivocarte:
+     - al hacer commit: te frenan si se te cuela un secreto o un .env, y si a
+                        un archivo le falta el encabezado de 6 campos.
+     - al hacer push:   corren los tests y no te dejan empujar si están en rojo.
+
+c. Crea TU rama a partir de main (nunca trabajes sobre main):
+     git checkout main
+     git pull
+     git checkout -b feat/lo-que-voy-a-hacer
+   (usa un nombre claro, p. ej. feat/costeo-eventos o fix/alergenos)
+
+d. Trabaja, y haz commits chicos y con sentido, mensaje en español:
+     git add <archivos>
+     git commit -m "feat(costeo): calcula el total del evento por persona"
+
+e. Antes de subir, corre los tests tú mismo:
+     uv run pytest -q
+
+f. Sube TU rama y abre el PR hacia main (en GitHub, botón "Compare & pull
+   request"):
+     git push -u origin feat/lo-que-voy-a-hacer
+
+g. En el PR, escribe en la descripción: QUÉ cambiaste y POR QUÉ. Si toca algo
+   delicado (base de datos, correo, el gateway, puertos, despliegue), dilo.
+
+
+4) QUÉ DEBE CUMPLIR TU PR (lista rápida)
+-------------------------------------------------------------------------------
+No tienes que memorizarla: al abrir el PR, GitHub te muestra esta lista como
+casillas (.github/pull_request_template.md). Esto es lo mismo, para tenerlo a mano.
+
+[ ] Todo en español.
+[ ] uv run pytest -q en VERDE, y agregaste/ajustaste tests de lo que tocaste.
+[ ] La suite sigue corriendo SIN red y SIN PostgreSQL.
+[ ] Sin secretos ni datos reales en el repo.
+[ ] Persistencia sin SQLite (PostgreSQL + memoria).
+[ ] Respeta el aislamiento (nada global sobre PostgreSQL/Redis compartidos).
+[ ] Cada archivo que tocas lleva el ENCABEZADO de 6 campos arriba, con la fecha
+    de "Última modificación" al día. Si lo olvidas, el hook pre-commit te frena.
+    Lo arregla solo:  uv run python tools/aplicar_encabezados.py
+[ ] Las funciones que escribes llevan DOCSTRING con Objetivo / Entrada / Salida.
+[ ] Commits con un solo propósito y mensaje en español, estilo Conventional:
+    tipo(alcance): descripción      p. ej.  fix(catálogo): resuelve el nombre
+[ ] Si agregaste una dependencia: va en pyproject.toml Y en requirements.txt,
+    en el mismo commit.
+[ ] Si agregaste una variable de entorno: va en .env.example Y en
+    deploy/tfc2.env.example.
+[ ] Actualizaste la documentación afectada (si cambiaste cómo funciona algo).
+(La lista completa es el "Definition of Done" en docs/reglas/reglas_desarrollo.md §13.)
+
+
+5) QUÉ PASA CUANDO ABRES EL PR
+-------------------------------------------------------------------------------
+- Se dispara el CI (automático en GitHub). Vas a ver dos chequeos:
+     * "Pruebas (offline)"   -> corre toda la suite.
+     * "Escaneo de secretos" -> busca claves coladas.
+  Si alguno sale en ROJO, arréglalo antes de pedir revisión. (El CI muestra el
+  semáforo; no bloquea el botón, pero un PR en rojo no se mergea.)
+
+- Ezequiel revisa tu PR con un protocolo fijo (regla §8.1): mira qué traes, si
+  rompe algo, y decide:
+     * VERDE    -> lo mergea y lo despliega a la VPS.
+     * AJUSTES  -> te pide cambios concretos; corriges en la misma rama y el PR
+                   se actualiza solo (haces más commits y push).
+     * SE DEVUELVE -> si rompe, hay conflicto, o se coló un secreto (en ese caso
+                   además hay que rotar la clave).
+  Cada PR queda registrado en la bitácora (prompt + respuesta + evidencia): es
+  parte de la regla, para que todo deje rastro.
+
+
+6) ERRORES COMUNES (evítalos)
+-------------------------------------------------------------------------------
+- Empujar a main directo  -> NO. Siempre tu rama + PR.
+- Subir el .env "para que funcione" -> NO. Usa .env.example y pide al PM los
+  valores por un canal privado.
+- Dejar tests en rojo "después lo arreglo" -> el PR no avanza así.
+- Usar SQLite por comodidad -> va contra la regla; es PostgreSQL + memoria.
+- Tocar la base/Redis compartidos con algo global -> puede afectar otros
+  proyectos en producción. Ante la duda, pregunta antes.
+
+
+7) COMANDOS QUE VAS A USAR SIEMPRE
+-------------------------------------------------------------------------------
+     uv sync                         # preparar/actualizar entorno
+     bash hooks/instalar.sh          # activar los hooks (una vez)
+     git checkout -b feat/mi-cambio  # crear tu rama
+     uv run pytest -q                # correr los tests
+     uv run python tools/aplicar_encabezados.py   # poner/actualizar encabezados
+     git push -u origin feat/mi-cambio  # subir tu rama y abrir el PR
+
+
+8) DÓNDE LEER MÁS
+-------------------------------------------------------------------------------
+- Puerta de entrada del repo:   AGENTS.md
+- Principios del proyecto:       docs/requerimientos/constitucion.md
+- Reglas completas y el DoD:     docs/reglas/reglas_desarrollo.md  (§8.1 y §13)
+- Cómo correr en tu Mac:         deploy/ENTORNO-LOCAL-MAC.md
+
+Dudas: escríbanle al PM. Mejor preguntar antes que devolver un PR después.
+===============================================================================
