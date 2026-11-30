@@ -193,7 +193,7 @@ def test_gateway_401_sin_clave_y_id_con_clave(monkeypatch):
     assert c.post("/consulta", json={"pregunta": "hola"}).status_code == 401
     r = c.post("/consulta", json={"pregunta": "¿Qué menú tienen?"}, headers={"X-API-Key": "clave-test"}).json()
     assert r["id_ejecucion"] and r["intencion"] == "consultar"
-    e = c.get(f"/ejecuciones/{r['id_ejecucion']}", headers={"X-API-Key": "clave-test"}).json()
+    e = c.get(f"/ejecuciones/{r['id_ejecucion']}", headers={"X-API-Key": "clave-test"}).json()  # anon = dueño
     assert e["id"] == r["id_ejecucion"]
     # un vendedor no puede aprobar (403)
     assert c.post("/aprobar", json={"id_cotizacion": 1, "aprobado": True},
@@ -217,3 +217,25 @@ def test_graphrag_pregunta_compuesta():
     assert "SENSIBLE_A" in ceviche["recorrido"]
     assert all(p["cocina"] in ("chilena", "peruana", "china") for p in out["propuesta"])
     assert not any(p["receta"] == "Arroz chaufa" for p in out["propuesta"])
+
+
+def test_idor_vendedor_no_actua_sobre_cotizacion_ajena(monkeypatch):
+    g, idc = _cotizacion_base(monkeypatch, "idor")
+    antes = registro.cotizacion(idc)
+    r = g.invoke({"messages": [HumanMessage(f"Confirma la cotización {idc} con 5 % de descuento.")],
+                  "usuario": "otro_vendedor", "rol": "vendedor", "hilo": "idor-b"},
+                 {"configurable": {"thread_id": "idor-b"}})
+    assert r["desenlace"] == "bloqueado" and registro.cotizacion(idc) == antes
+    assert registro.puede_ver(antes, "otro_supervisor", "supervisor")
+
+
+def test_idor_gateway_cotizacion_ajena_404(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from src.api import app as api
+
+    _, idc = _cotizacion_base(monkeypatch, "idor-api")
+    monkeypatch.setenv("API_KEY", "clave-test")
+    c = TestClient(api.app)
+    assert c.get(f"/cotizaciones/{idc}", headers={"X-API-Key": "clave-test", "X-Usuario": "intruso"}).status_code == 404
+    assert c.get(f"/cotizaciones/{idc}", headers={"X-API-Key": "clave-test", "X-Usuario": "prueba"}).status_code == 200

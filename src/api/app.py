@@ -180,35 +180,48 @@ def aprobar(a: Aprobacion, x_usuario: str | None = Header(default=None, alias="X
     return aprobacion.resolver(a.id_cotizacion, a.aprobado, x_usuario or "")
 
 
+def _rol(x_usuario: str | None) -> str:
+    from src.config import usuarios  # noqa: PLC0415
+
+    try:
+        return usuarios.rol_de(x_usuario or "")
+    except Exception:  # noqa: BLE001
+        return "vendedor"
+
+
 @app.get("/ejecuciones", dependencies=[Depends(verificar_api_key)])
-def listar_ejecuciones(n: int = 20) -> dict:
-    """Objetivo: últimas ejecuciones del agente principal (registro de la pauta). Salida: {ejecuciones}."""
+def listar_ejecuciones(n: int = 20, x_usuario: str | None = Header(default=None, alias="X-Usuario")) -> dict:
+    """Objetivo: últimas ejecuciones del agente principal (registro de la pauta); un vendedor ve solo las
+    suyas. Salida: {ejecuciones}."""
     from src.agente_catering import registro  # noqa: PLC0415
 
-    return {"ejecuciones": registro.ejecuciones(max(1, min(n, 200)))}
+    rol, filas = _rol(x_usuario), registro.ejecuciones(max(1, min(n, 200)))
+    return {"ejecuciones": [f for f in filas if registro.puede_ver(f, x_usuario or "anon", rol)]}
 
 
 @app.get("/ejecuciones/{id_ejecucion}", dependencies=[Depends(verificar_api_key)])
-def ver_ejecucion(id_ejecucion: str) -> dict:
-    """Objetivo: una ejecución por id (vincula la respuesta con el flujo que corrió). Salida: dict o 404."""
+def ver_ejecucion(id_ejecucion: str, x_usuario: str | None = Header(default=None, alias="X-Usuario")) -> dict:
+    """Objetivo: una ejecución por id (vincula la respuesta con el flujo que corrió). Solo el dueño o un
+    supervisor (anti-IDOR). Salida: dict o 404."""
     from fastapi import HTTPException  # noqa: PLC0415
 
     from src.agente_catering import registro  # noqa: PLC0415
 
     e = registro.ejecucion(id_ejecucion)
-    if not e:
+    if not registro.puede_ver(e, x_usuario or "anon", _rol(x_usuario)):
         raise HTTPException(status_code=404, detail="ejecución no encontrada")
     return e
 
 
 @app.get("/cotizaciones/{id_cotizacion}", dependencies=[Depends(verificar_api_key)])
-def ver_cotizacion(id_cotizacion: int) -> dict:
-    """Objetivo: estado de una cotización/pedido (evidencia "la tabla no cambió"). Salida: dict o 404."""
+def ver_cotizacion(id_cotizacion: int, x_usuario: str | None = Header(default=None, alias="X-Usuario")) -> dict:
+    """Objetivo: estado de una cotización/pedido (evidencia "la tabla no cambió"). Solo el dueño o un
+    supervisor (anti-IDOR). Salida: dict o 404."""
     from fastapi import HTTPException  # noqa: PLC0415
 
     from src.agente_catering import registro  # noqa: PLC0415
 
     c = registro.cotizacion(id_cotizacion)
-    if not c:
+    if not registro.puede_ver(c, x_usuario or "anon", _rol(x_usuario)):
         raise HTTPException(status_code=404, detail="cotización no encontrada")
     return {k: c[k] for k in ("id", "usuario", "total", "descuento", "estado", "motivo", "aprobado_por", "version", "ts")}

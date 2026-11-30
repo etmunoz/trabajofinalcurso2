@@ -41,7 +41,7 @@ def nuevo_id_ejecucion() -> str:
     """Objetivo: id legible y único de ejecución ('AAAAMMDD-HHMMSS-xxxx'). Salida: str."""
     import uuid  # noqa: PLC0415
 
-    return datetime.now(ZoneInfo("America/Santiago")).strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
+    return datetime.now(ZoneInfo("America/Santiago")).strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:12]
 
 
 def registrar_ejecucion(fila: dict) -> str:
@@ -105,6 +105,12 @@ def guardar_cotizacion(hilo: str, usuario: str, datos: dict, total: int, id_: in
                    "VALUES (%s,%s,%s,%s,%s,'borrador',%s)",
                    (nuevo, hilo, usuario, json.dumps(datos, ensure_ascii=False), total, _ahora()))
         return nuevo
+
+
+def puede_ver(fila: dict | None, usuario: str, rol: str) -> bool:
+    """Objetivo: control de pertenencia (anti-IDOR): un vendedor solo ve/actúa sobre SUS cotizaciones y
+    ejecuciones; un supervisor, sobre todas. Entrada: fila (con 'usuario'), usuario, rol. Salida: bool."""
+    return bool(fila) and (rol == "supervisor" or fila.get("usuario") == usuario)
 
 
 def cotizacion(id_: int) -> dict | None:

@@ -175,8 +175,11 @@ def construir(modelos=None, checkpointer=None):
         if e["intencion"] == "modificar" or e.get("esperando_datos"):
             previo = dict(e.get("evento") or {})
             idc = nuevo.get("id_cotizacion") or (e.get("cotizacion") or {}).get("id")
-            if nuevo.get("id_cotizacion") and (cot := registro.cotizacion(nuevo["id_cotizacion"])):
+            cot = registro.cotizacion(nuevo["id_cotizacion"]) if nuevo.get("id_cotizacion") else None
+            if cot and registro.puede_ver(cot, e.get("usuario", ""), e.get("rol", "")):
                 previo = dict(cot["datos"].get("evento", {}))
+            elif nuevo.get("id_cotizacion"):
+                idc = None  # ajena o inexistente: se cotiza como nueva, nunca se sobrescribe la de otro
             previo["id_cotizacion"] = idc if e["intencion"] == "modificar" else previo.get("id_cotizacion")
         for k, v in nuevo.items():
             if v not in (None, []) and k not in ("delta_personas", "id_cotizacion"):
@@ -313,8 +316,9 @@ def construir(modelos=None, checkpointer=None):
             return {"respuesta": "¿Qué número de cotización quieres confirmar o enviar?", "desenlace": "pedir_dato",
                     "ruta": ruta + ["pedir_dato"]}
         cot = registro.cotizacion(idc)
-        if not cot:
-            return {"respuesta": f"No existe la cotización N° {idc}.", "desenlace": "bloqueado", "ruta": ruta}
+        if not registro.puede_ver(cot, e.get("usuario", ""), e.get("rol", "")):  # inexistente o ajena (anti-IDOR)
+            return {"respuesta": f"No existe la cotización N° {idc} entre tus cotizaciones.", "desenlace": "bloqueado",
+                    "ruta": ruta + ["control_permisos:ajena_o_inexistente"]}
         solo_envio = bool(p["correo"]) and not re.search(r"confirm|cierra|descuento|apru",
                                                          reglas.normalizar(e["pregunta"]))
         partes, desenlace = [], "ok"
