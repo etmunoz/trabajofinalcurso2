@@ -198,3 +198,29 @@ TRAS EL SEGUNDO REINICIO DEL PM (tfc2-api, tfc2-langgraph) · 2026-11-30
   Nota: la variante (b) de E7 —sin réplica local, mensaje claro y carpa opcional por C7— está
   cubierta por la suite (tests/test_catering_grafo.py) y por el eval offline. En vivo no se
   puede forzar sin romper también Open-Meteo, que es una fuente externa.
+
+
+--- EFECTO COLATERAL del stop/start, detectado y corregido ---
+  Al volver a levantar tfc2-langgraph:
+    tfc2-fichas -> failed  (ExecStart terminó con status=143, o sea SIGTERM: lo mató el corte;
+                            la unidad no tiene reinicio automático)
+
+  Consecuencia real, comprobada: `langgraph dev` RESETEA las agent cards al recargar, y como el
+  vigilante estaba caído nadie las volvió a aplicar. Dos de las cuatro quedaron con la
+  descripción genérica:
+    agente_cocinachilena -> "agente_cocinachilena assistant"
+    agente_administrador -> "agente_administrador assistant"
+  (agente_meteorologia y meteo_mcp conservaban la suya)
+
+  Es exactamente el gotcha de APRENDIZAJES §2. No afectó a las pruebas anteriores porque
+  `agente_catering` delega por NOMBRE de grafo, no por descripción; pero sí degrada el catálogo
+  del coordinador, que elige por la descripción de la card.
+
+  Corregido sin sudo:  uv run python tools/configurar_fichas.py --base http://127.0.0.1:2027
+  Verificado después: las cuatro cards con su descripción real.
+
+  PENDIENTE del PM:  sudo systemctl restart tfc2-fichas   (para que el vigilante vuelva a vigilar)
+
+  Mejora candidata: la unidad tfc2-fichas no se recupera sola de un corte de tfc2-langgraph.
+  Un `Restart=always` + `After=tfc2-langgraph.service` evitaría que las cards queden genéricas
+  sin que nadie se entere.
