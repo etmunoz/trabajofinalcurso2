@@ -163,3 +163,38 @@ TRAS EL SEGUNDO REINICIO DEL PM (tfc2-api, tfc2-langgraph) · 2026-11-30
     - es la misma cotización (N° 4), versionada a v2.
   => El estado del hilo sobrevivió al reinicio del servicio. Eso es exactamente lo que la
      PROPUESTA §7.4 pide para la ampliación de memoria persistente.
+
+
+--- Criterio 5 · RESILIENCIA ante proveedor caído (E7) · ✅ DEMOSTRADO EN VIVO ---
+  Provocación REAL (no simulada): el PM ejecutó  sudo systemctl stop tfc2-langgraph
+  Estado durante la prueba:
+    langgraph :2027 -> 000 (caído)
+    gateway   :8820 -> 200 (el servicio NO se cae: degrada)
+
+  entrada: "Cotiza un matrimonio para 80 personas el 2026-12-06 en Pirque, al aire libre,
+            de día, menú chileno."
+  id: 20261130-185208-2af6d0422584
+  ruta: router:cotizar -> extraer_datos -> validar_limites:ok -> react(costear_menu x2,
+        consultar_clima_evento, aplicar_reglas_clima, calcular_logistica) -> ... -> P1
+
+  Registro de la ejecución:
+    delegaciones : ['A2A: réplica local del especialista (A2A falló (AgenteNoDisponible))']
+    reglas_clima : ['C8']
+    desenlace    : fallback (P1)
+    duracion_ms  : 5442
+
+  Resultado: la cotización salió COMPLETA, con clima real
+    "[C8] Clima favorable: Nublado, 14.5-28.1 °C, 0 mm."
+
+  Lo que demuestra, que es la variante (a) de E7 en la PROPUESTA §6.4:
+    - detectó la caída del especialista (AgenteNoDisponible), sin colgarse;
+    - usó UN solo reintento por la RÉPLICA LOCAL en proceso, sin bucle;
+    - la réplica es determinista (la herramienta del especialista, sin LLM), así que el clima
+      es real y no inventado;
+    - lo dejó TRAZADO en el registro: desenlace=fallback y la delegación dice explícitamente
+      que fue réplica local y por qué;
+    - el usuario recibió una cotización utilizable y el sitio nunca dejó de responder.
+
+  Nota: la variante (b) de E7 —sin réplica local, mensaje claro y carpa opcional por C7— está
+  cubierta por la suite (tests/test_catering_grafo.py) y por el eval offline. En vivo no se
+  puede forzar sin romper también Open-Meteo, que es una fuente externa.

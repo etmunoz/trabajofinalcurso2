@@ -113,6 +113,20 @@ Detalle literal en [`03-ampliaciones-en-vivo.txt`](03-ampliaciones-en-vivo.txt).
 | **MCP** (clima mundial) | ❌ **cae al respaldo** | La **API key de Meteosource está rechazada** (*"does not know this API key"*). La integración y el servidor responden: es la clave. Renovarla. |
 | **Memoria persistente** | ✅ **demostrada** | Cotización N° 4 (150 pers.) → **reinicio de los servicios** → "agrega 20 personas" en el mismo hilo → **N° 4 v2 con 170**, conservando fecha y comuna sin volver a preguntarlas. Checkpointer verificado como `PostgresSaver` antes de la prueba. |
 
+### Criterio 5 · resiliencia, con el proveedor caído de verdad
+
+El PM detuvo `tfc2-langgraph`. Durante el corte: `:2027 → 000` (caído), `:8820 → 200` (el
+gateway sigue). La cotización **salió completa**, con clima real, porque el agente cayó a la
+**réplica local** del especialista —su herramienta en proceso, sin LLM— en **un solo reintento**.
+
+```
+delegaciones : ['A2A: réplica local del especialista (A2A falló (AgenteNoDisponible))']
+reglas_clima : ['C8']      desenlace: fallback (P1)      duracion_ms: 5442
+```
+
+Lo importante no es solo que degradó, sino que **quedó trazado**: el registro dice que fue
+réplica local y por qué. Es la variante (a) de E7 en la PROPUESTA §6.4.
+
 ### Seguridad, contra el sistema corriendo
 
 | Caso | Resultado |
