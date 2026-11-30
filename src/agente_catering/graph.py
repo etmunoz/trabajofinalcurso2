@@ -158,6 +158,8 @@ def construir(modelos=None, checkpointer=None):
                 intencion, motivo = r.intencion, r.motivo
             except Exception as ex:  # noqa: BLE001 - LLM caído/cuota → respaldo por palabras clave
                 intencion, motivo, modelo = kw, f"respaldo por palabras clave ({type(ex).__name__})", "palabras clave"
+        if intencion == "confirmar" and extraccion.pedido_nuevo_con_ordenes(texto):
+            intencion, motivo = "cotizar", "evento nuevo: confirmar/enviar exige una cotización existente"
         return {"intencion": intencion, "motivo": motivo, "modelo_usado": modelo or e.get("modelo_usado", ""),
                 "ruta": e["ruta"] + [f"router:{intencion}"]}
 
