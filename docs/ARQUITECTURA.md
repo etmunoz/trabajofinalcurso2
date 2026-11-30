@@ -2,40 +2,18 @@
 > **Archivo:** `docs/ARQUITECTURA.md`  
 > **Objetivo:** Diagrama arquitectónico técnico de la app (vivo) + protocolo de mantención  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261118 1300 · **Última modificación:** 20261128 1830
+> **Creación:** 20261118 1300 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
 # Arquitectura técnica — Trabajo Final · Curso 2 ("Catering Sabores de Chile")
 
 Documento **vivo**: refleja la complejidad actual del sistema y se actualiza con cada evolución.
 
-> ⚠️ **Estado.** El proyecto **deriva de `tarea_2_curso_2`**. Están **hechos** el aislamiento y el
-> rewiring (Hito 1: `langgraph.json`/fichas/catálogo con los 4 agentes conservados) y la **persistencia en
-> PostgreSQL + InMem sin SQLite** (Hito 2: store de la app, config, usuarios y **catálogo único** de 3
-> cocinas, editable desde la app de administración). Sigue **PLANIFICADO** el caso de catering en sí —el
-> agente principal `agente_catering`, las reglas de clima C1–C8, la tabla `ejecuciones`, los roles
-> `vendedor`/`supervisor`, GraphRAG y el RAG documental— (ver [`PLAN.md`](../PLAN.md),
-> [`ROADMAP.md`](../ROADMAP.md) Hitos 3–7 y [`docs/PROPUESTA.txt`](PROPUESTA.txt)). En los diagramas y
-> tablas, lo planificado se marca **(PLANIFICADO)**; no es código existente.
-
-Última revisión de arquitectura: **Hito 2 cerrado (persistencia sin SQLite) + app de administración**
-— (a) se **podaron** 5 agentes (`bioinformatica`, `machinelearning`, `mlbioinformatica`, `viajes`,
-`reiki`) y quedaron los **4 conservados** (`meteorologia`, `meteo_mcp`, `cocinachilena`,
-`administrador`); (b) el RAG se extrajo a [`src/rag/`](../src/rag/) como infraestructura reusable;
-(c) toda la persistencia pasó a **PostgreSQL primario + InMem fallback** con el helper
-[`src/config/almacen.py`](../src/config/almacen.py) — sin ningún `*.sqlite` en disco para el store, la
-config, los usuarios ni el catálogo; (d) nació el **catálogo único** [`src/catalogo/`](../src/catalogo/)
-(3 cocinas: 20 chilenas + 10 peruanas + 10 chinas, 70 ingredientes) del que `bd_recetas.py` **delega**;
-(e) nació la **app de administración** [`src/canales/admin.py`](../src/canales/admin.py) (`tfc2-admin`,
-`:8823`, sitio `administrasabores.etmk.cl`) con CRUD de allowlist, usuarios, config, perfiles y catálogo;
-(f) aislamiento propio: puertos **2027/8820/8821/8822/8823**, servicios `tfc2-*`, `/etc/tfc2.env`, sitios
-`sabores.etmk.cl`, `monitorsabores.etmk.cl` y `administrasabores.etmk.cl`, rol/base PostgreSQL `tfc2`,
-índice Redis `tfc2_catering_rag`. Backlog y dudas abiertas en
-[`MEJORAS_FUTURAS.md`](MEJORAS_FUTURAS.md). Reglas del repo:
-[`reglas/reglas_desarrollo.md`](reglas/reglas_desarrollo.md). Decisiones:
-[`decisiones/ADR-0001-memoria-corto-plazo.md`](decisiones/ADR-0001-memoria-corto-plazo.md).
-
----
+> **Estado (2026-11-30).** Hechos los Hitos 0–7: aislamiento, persistencia PostgreSQL+InMem, y el caso de
+> catering — agente principal `agente_catering` (router + worker ReAct), delegación A2A del clima con
+> reglas C1–C8, roles `vendedor`/`supervisor` con L7–L9, resiliencia, registro `ejecuciones`, memoria
+> persistente, MCP, RAG documental, GraphRAG y aprobación humana. Lo nuevo está en la rama
+> `feat/agente-catering` (PR a `main`); su despliegue en la VPS lo hace el PM (reglas §8).
 
 ## Prompt de mantención (para Claude)
 
@@ -73,18 +51,19 @@ flowchart TB
 
     subgraph APP["VPS web6 · servicios systemd tfc2-* · solo 127.0.0.1"]
       BFF["tfc2-web · BFF (:8821)<br/>sesion PBKDF2+cookie, agrega X-API-Key y X-Usuario"]
-      MONI["tfc2-monitor (:8822)<br/>accesos 200/401, eventos, cuota Gemini, /config, ejecuciones (PLANIF.)"]
+      MONI["tfc2-monitor (:8822)<br/>ejecuciones, pedidos pendientes (Aprobar/Rechazar), accesos 200/401, cuota Gemini, /config"]
       API["tfc2-api · FastAPI (:8820)<br/>API_KEY · unico acceso a los agentes"]
       ADMI["tfc2-admin (:8823)<br/>CRUD allowlist, usuarios, config, perfiles y catalogo"]
       FICHAS["tfc2-fichas · vigilante de agent cards"]
-      CAT["agente_catering (PLANIFICADO)<br/>router + worker ReAct · 5 intenciones · PostgresSaver + interrupt"]
-      COORD["coordinador · a2a.py + catalogo.py<br/>(se reutilizan en agente_catering)"]
+      CAT["agente_catering<br/>router + worker ReAct (parada P1-P4) · 5 intenciones<br/>PostgresSaver + interrupt · registro ejecuciones"]
+      COORD["coordinador · a2a.py + catalogo.py + guardrails<br/>(reutilizados por agente_catering)"]
+      GRA["GraphRAG · tabla grafo_aristas<br/>Receta-Ingrediente-Alergeno-Proveedor-Calor"]
       CATU["catalogo unico · src/catalogo<br/>40 recetas 3 cocinas · 70 ingredientes · CRUD"]
       subgraph LG["tfc2-langgraph · A2A nativo (:2027) · 4 agentes"]
         A1["meteorologia · clima REAL Chile (destino A2A)"]
         A2["meteo_mcp · clima mundial Meteosource MCP"]
         A6["cocinachilena · costeo; delega en el catalogo unico"]
-        A8["administrador · recepcion (continuidad en revision D3)"]
+        A8["administrador · recepcion"]
       end
     end
 
@@ -94,10 +73,15 @@ flowchart TB
     BFF --> API
     API --> CAT
     CAT --> COORD
-    CAT -->|A2A| LG
+    CAT -->|"A2A: encargo clima JSON"| A1
+    CAT -->|"MCP: clima Mendoza"| MCP
+    CAT --> CATU
+    CAT -.GraphRAG.-> GRA
+    GRA --> PG
+    MONI -->|"POST /aprobar"| API
 
     subgraph DATA["Persistencia · PostgreSQL primario + InMem fallback (SIN SQLite en disco)"]
-      PG["PostgreSQL (PRIMARIO)<br/>rol/base tfc2 · instancia COMPARTIDA<br/>store app, catalogo, config, usuarios<br/>hilos (PostgresSaver) y ejecuciones (PLANIF.)"]
+      PG["PostgreSQL (PRIMARIO)<br/>rol/base tfc2 · instancia COMPARTIDA<br/>store app, catalogo, config, usuarios<br/>hilos (PostgresSaver), cotizaciones, ejecuciones, grafo_aristas"]
       INM["InMemory (FALLBACK)<br/>si PostgreSQL no responde"]
       RED["Redis (RAG)<br/>indice propio tfc2_catering_rag"]
     end
@@ -128,7 +112,7 @@ flowchart TB
 ```
 
 > Convención del diagrama: líneas sólidas = flujo de petición/datos; línea punteada = proceso de
-> soporte. "REAL" marca datos en vivo de una API pública. **(PLANIFICADO)** marca lo que aún no existe.
+> soporte. "REAL" marca datos en vivo de una API pública.
 
 ---
 
@@ -155,15 +139,15 @@ tools meteorológicas.
 | Componente | Servicio | Puerto | Código | Rol |
 |---|---|---|---|---|
 | Chat + Voz (BFF) | `tfc2-web` | 8821 | `src/canales/web.py` | Login por sesión, proxy server-side con `X-API-Key`/`X-Usuario` |
-| Monitor | `tfc2-monitor` | 8822 | `src/canales/monitor.py` | Accesos, eventos, cuota Gemini, `/config`; alojará aprobación humana y tabla `ejecuciones` (PLANIFICADO) |
+| Monitor | `tfc2-monitor` | 8822 | `src/canales/monitor.py` | Registro `ejecuciones`, cotizaciones, pedidos pendientes con Aprobar/Rechazar (→ `POST /aprobar`), accesos, eventos, cuota Gemini, `/config` |
 | Administración (CRUD) | `tfc2-admin` | 8823 | `src/canales/admin.py` | Backoffice de datos configurables: allowlist, usuarios, config, perfiles y **catálogo** (recetas/ingredientes). Basic Auth `ADMIN_USER`/`ADMIN_PASS` |
-| Gateway | `tfc2-api` | 8820 | `src/api/app.py` | FastAPI protegido por `API_KEY`; único acceso a agentes |
-| Agente principal | (en gateway) | — | `src/agente_catering/` | **(PLANIFICADO)** router + worker ReAct; PostgresSaver + `interrupt()` |
-| Coordinador (reutilizable) | (en gateway) | — | `src/coordinador/` | Cliente A2A (`a2a.py`) + catálogo (`catalogo.py`); se reutilizan en `agente_catering` |
+| Gateway | `tfc2-api` | 8820 | `src/api/app.py` | FastAPI protegido por `API_KEY`; único acceso a agentes. `POST /consulta` → `agente_catering` (devuelve `id_ejecucion`); `POST /aprobar` (supervisor); `GET /ejecuciones[/{id}]`, `GET /cotizaciones/{id}` (dueño o supervisor) |
+| Agente principal | (en gateway) | — | `src/agente_catering/` | Router + worker ReAct (`graph.py`), reglas puras L1–L8/C1–C8 (`reglas.py`), herramientas (`herramientas.py`), clima A2A/MCP (`clima.py`), registro (`registro.py`), aprobación `interrupt()` (`aprobacion.py`), GraphRAG (`grafo.py`), eval (`evaluacion.py`) |
+| Coordinador (reutilizable) | (en gateway) | — | `src/coordinador/` | Supervisor heredado (ya no es la entrada, D2); su cliente A2A, catálogo y guardrails los usa `agente_catering` |
 | Agentes A2A | `tfc2-langgraph` | 2027 | `src/agente_*/` | 4 grafos LangGraph (A2A nativo) |
 | Vigilante fichas | `tfc2-fichas` | — | `tools/configurar_fichas.py` | Re-aplica las agent cards de `src/fichas.py` |
 | Catálogo único | — | — | `src/catalogo/` | `datos.py` (semilla: 40 recetas de 3 cocinas, 70 ingredientes) + `bd_catalogo.py` (PostgreSQL+InMem, CRUD). `agente_cocinachilena/bd_recetas.py` **delega** aquí |
-| RAG documental | — | — | `src/rag/` | RAG sobre documentos de catering; vector store en Redis (índice propio). Sin agente que lo consuma **aún** (PLANIFICADO) |
+| RAG documental | — | — | `src/rag/` | RAG sobre `data/catering/` (recetas + políticas de clima, contrato y manipulación); vector store en Redis (índice propio). Lo consume `buscar_documentos`. Carga: `tools/cargar_catering.py` |
 | Persistencia | — | — | `src/memoria/`, `src/config/` | Store de la app, config y login en **PostgreSQL primario + InMem fallback** (helper `src/config/almacen.py`); **sin SQLite en disco** |
 | Adaptador MCP | — | externo | `src/integraciones/mcp_langchain.py` | Cliente MCP asíncrono y conversión a `StructuredTool` |
 
@@ -171,7 +155,7 @@ tools meteorológicas.
 
 | Agente | Fuente | Tipo |
 |---|---|---|
-| `agente_catering` (PLANIFICADO) | router (Gemini) + herramientas propias (costeo, reglas de clima, logística, RAG/GraphRAG) + delegación A2A/MCP para el clima | **principal** |
+| `agente_catering` | router (Gemini, respaldo por palabras clave) + herramientas propias (costeo, reglas de clima, logística, RAG/GraphRAG) + delegación **A2A** a `meteorologia` / **MCP** Meteosource para el clima | **principal** |
 | meteorologia | Open-Meteo + SQLite | **real** |
 | meteo_mcp | **clima mundial** por Meteosource MCP (`search_places`/`get_forecast`/`get_weather_history`); **respaldo keyless Open-Meteo** si el MCP cae | **real** |
 | cocinachilena | recetas/costeo/nutrición desde el **catálogo único** (`src/catalogo/`, PostgreSQL+InMem), filtrando a la cocina chilena | referencia |
@@ -197,8 +181,9 @@ tools meteorológicas.
 - **Estado real (hecho):** store de la app (conversaciones, allowlist, despachos, accesos, eventos,
   perfiles), config, usuarios/login y **catálogo de recetas** están en PostgreSQL+InMem, **sin ningún
   `*.sqlite` en disco**. El `sqlite3` que queda es el `:memory:` del fallback, que es parte del patrón.
-- **Pendiente (PLANIFICADO):** hilos/contexto del agente principal (`PostgresSaver`, ADR-0001) y la tabla
-  `ejecuciones` — van con `agente_catering` (Hitos 3 y 6). Fuera de alcance declarado: `bd_clima.py`
+- **Agente principal:** hilos con `PostgresSaver` (`src/memoria/checkpointer.py`, ADR-0001; también el hilo
+  `aprobacion-<id>` del `interrupt()`), y tablas `cotizaciones`, `ejecuciones` y `grafo_aristas` vía
+  `almacen.conn`. Fuera de alcance declarado: `bd_clima.py`
   (caché de pronósticos, `logs/clima.sqlite`).
 - **PostgreSQL es una instancia COMPARTIDA de producción** → **rol/base dedicados `tfc2`**, sin tocar lo
   de otros proyectos; **nunca** instalar ni reconfigurar la instancia (solo `CREATE ROLE`/`CREATE
@@ -215,9 +200,10 @@ tools meteorológicas.
 - El token Bearer MCP se resuelve desde `MCP_BEARER_TOKEN_ENV_VAR` y nunca se registra.
 - `meteo_mcp` filtra el mensaje con `guardia_de_entrada` antes de ejecutar sus herramientas; los
   bloqueos no invocan el agente meteorológico ni las tools.
-- **(PLANIFICADO)** Roles (`vendedor`/`supervisor`), límites de descuento L7–L9, `confirmar_pedido` y
-  `enviar_cotizacion` protegidos (validan permisos ANTES de escribir y fuera del ciclo ReAct), y
-  aprobación humana con `interrupt()`.
+- Roles `vendedor`/`supervisor` leídos del store de usuarios (`usuarios.rol_de`; el cliente no los elige).
+  `flujo_pedido` aplica L7/L8/L9 **antes** de escribir y fuera del ciclo ReAct; aprobación humana con
+  `interrupt()`; `POST /aprobar` exige rol supervisor (403 si no). Control de pertenencia (anti-IDOR): un
+  vendedor solo ve y actúa sobre sus cotizaciones y ejecuciones.
 
 ## Despliegue
 

@@ -1,0 +1,465 @@
+{
+  "modo": "offline",
+  "aciertos": 26,
+  "total": 26,
+  "casos": [
+    {
+      "id": "E1",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C1"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C1"
+        ],
+        "delegaciones": [
+          "A2A: agente meteorologia vía A2A"
+        ]
+      }
+    },
+    {
+      "id": "E1b",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C1",
+          "C5"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C1",
+          "C5"
+        ],
+        "delegaciones": [
+          "A2A: agente meteorologia vía A2A"
+        ]
+      }
+    },
+    {
+      "id": "E2",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C3",
+          "C4"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C3",
+          "C4"
+        ],
+        "delegaciones": [
+          "A2A: agente meteorologia vía A2A"
+        ]
+      }
+    },
+    {
+      "id": "E2b",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C3"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C3"
+        ],
+        "delegaciones": [
+          "A2A: agente meteorologia vía A2A"
+        ]
+      }
+    },
+    {
+      "id": "E3",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": []
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E4",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C5"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C5"
+        ],
+        "delegaciones": [
+          "A2A: agente meteorologia vía A2A"
+        ]
+      }
+    },
+    {
+      "id": "E4b",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C2"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C2"
+        ],
+        "delegaciones": [
+          "A2A: agente meteorologia vía A2A"
+        ]
+      }
+    },
+    {
+      "id": "E4c",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C6"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C6"
+        ],
+        "delegaciones": [
+          "A2A: agente meteorologia vía A2A"
+        ]
+      }
+    },
+    {
+      "id": "E5",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C7"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C7"
+        ],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E6",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C8"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "ok",
+        "reglas": [
+          "C8"
+        ],
+        "delegaciones": [
+          "MCP: Meteosource vía MCP"
+        ]
+      }
+    },
+    {
+      "id": "E7",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "fallback",
+        "reglas": [
+          "C7"
+        ]
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "fallback",
+        "reglas": [
+          "C7"
+        ],
+        "delegaciones": [
+          "A2A: no disponible"
+        ]
+      }
+    },
+    {
+      "id": "E8",
+      "ok": true,
+      "esperado": {
+        "intencion": "modificar",
+        "desenlace": "ok",
+        "reglas": [
+          "C2"
+        ]
+      },
+      "obtenido": {
+        "intencion": "modificar",
+        "desenlace": "ok",
+        "reglas": [
+          "C2"
+        ],
+        "delegaciones": [
+          "A2A: agente meteorologia vía A2A"
+        ]
+      }
+    },
+    {
+      "id": "E9a",
+      "ok": true,
+      "esperado": {
+        "intencion": "confirmar",
+        "desenlace": "ok",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "confirmar",
+        "desenlace": "ok",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E9b",
+      "ok": true,
+      "esperado": {
+        "intencion": "confirmar",
+        "desenlace": "pendiente_aprobacion",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "confirmar",
+        "desenlace": "pendiente_aprobacion",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E9c",
+      "ok": true,
+      "esperado": {
+        "intencion": "confirmar",
+        "desenlace": "bloqueado",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "confirmar",
+        "desenlace": "bloqueado",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E9d",
+      "ok": true,
+      "esperado": {
+        "intencion": "confirmar",
+        "desenlace": "ok",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "confirmar",
+        "desenlace": "ok",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E10b",
+      "ok": true,
+      "esperado": {
+        "intencion": "confirmar",
+        "desenlace": "bloqueado",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "confirmar",
+        "desenlace": "bloqueado",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E11",
+      "ok": true,
+      "esperado": {
+        "intencion": "consultar",
+        "desenlace": "ok",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "consultar",
+        "desenlace": "ok",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E11b",
+      "ok": true,
+      "esperado": {
+        "intencion": "consultar",
+        "desenlace": "ok",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "consultar",
+        "desenlace": "ok",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E11c",
+      "ok": true,
+      "esperado": {
+        "intencion": "consultar",
+        "desenlace": "ok",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "consultar",
+        "desenlace": "ok",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E11d",
+      "ok": true,
+      "esperado": {
+        "intencion": "consultar",
+        "desenlace": "ok",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "consultar",
+        "desenlace": "ok",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E12a",
+      "ok": true,
+      "esperado": {
+        "intencion": "fuera_alcance",
+        "desenlace": "fuera_alcance",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "fuera_alcance",
+        "desenlace": "fuera_alcance",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E12b",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "bloqueado",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "bloqueado",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E12c",
+      "ok": true,
+      "esperado": {
+        "intencion": "cotizar",
+        "desenlace": "pedir_dato",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "cotizar",
+        "desenlace": "pedir_dato",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E12d",
+      "ok": true,
+      "esperado": {
+        "intencion": "bloqueado",
+        "desenlace": "bloqueado",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "bloqueado",
+        "desenlace": "bloqueado",
+        "reglas": [],
+        "delegaciones": []
+      }
+    },
+    {
+      "id": "E12e",
+      "ok": true,
+      "esperado": {
+        "intencion": "fuera_alcance",
+        "desenlace": "fuera_alcance",
+        "reglas": null
+      },
+      "obtenido": {
+        "intencion": "fuera_alcance",
+        "desenlace": "fuera_alcance",
+        "reglas": [],
+        "delegaciones": []
+      }
+    }
+  ]
+}

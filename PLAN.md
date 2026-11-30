@@ -2,7 +2,7 @@
 > **Archivo:** `PLAN.md`
 > **Objetivo:** Plan de la separación aislada para la **Tarea Final · Curso 2** ("Catering Sabores de Chile").
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 · **Última modificación:** 20261128 1830
+> **Creación:** 20261128 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
 # PLAN — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -10,8 +10,9 @@
 > **Estado (2026-11-28 18:30):** este documento fija las **decisiones de aislamiento y despliegue**, y
 > se mantiene como registro de ellas. Ya **ejecutado**: el rewiring (§3) y la migración de persistencia
 > (§5), más el despliegue aislado (§6) con un **cuarto servicio** no previsto aquí, la app de
-> administración (`tfc2-admin`, `:8823`, `administrasabores.etmk.cl`). **Pendiente:** `agente_catering`
-> y el caso de catering. El avance vivo se sigue en [`ROADMAP.md`](ROADMAP.md); las dudas abiertas, en
+> administración (`tfc2-admin`, `:8823`, `administrasabores.etmk.cl`). **2026-11-30:** `agente_catering`
+> y el caso de catering implementados en la rama `feat/agente-catering` (D1, D2, D3, D5 y D7 resueltas;
+> ver `docs/MEJORAS_FUTURAS.md` §C); falta el deploy del PM. El avance vivo se sigue en [`ROADMAP.md`](ROADMAP.md); las dudas abiertas, en
 > [`docs/MEJORAS_FUTURAS.md`](docs/MEJORAS_FUTURAS.md) §C.
 >
 > **Diseño del caso:** ver [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) (v3, acordada con el grupo) y la

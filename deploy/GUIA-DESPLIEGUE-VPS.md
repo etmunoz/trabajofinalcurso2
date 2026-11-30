@@ -3,6 +3,7 @@
 > **Objetivo:** Guía paso a paso para CREAR y publicar el proyecto en la VPS (servicios, URLs, usuarios, redirecciones).
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
 # Guía de despliegue en la VPS — Trabajo Final Curso 2
@@ -146,6 +147,27 @@ systemctl status tfc2-langgraph tfc2-api tfc2-web tfc2-monitor tfc2-admin --no-p
 ```
 Luego, desde fuera: abrir `https://sabores.etmk.cl` (login) y `https://monitorsabores.etmk.cl` (monitor),
 enviar una cotización y verificar que el `id_ejecucion` aparece en la tabla `ejecuciones` del monitor.
+
+## 8b. Al desplegar `agente_catering` (PR `feat/agente-catering`, una sola vez)
+
+```bash
+cd ~/trabajofinalcurso2 && uv sync
+# 1) variables nuevas en /etc/tfc2.env (ver deploy/tfc2.env.example): MODELO_TIMEOUT, MAX_PASOS_REACT,
+#    DESCUENTO_MAX_VENDEDOR, MONTO_APROBACION, SUPERVISOR_USUARIO (sin comentarios al final de la línea).
+# 2) cargar el grafo (tabla propia grafo_aristas en la base tfc2) y el RAG (índice propio tfc2_catering_rag):
+set -a; . /etc/tfc2.env; set +a; uv run python -m tools.cargar_catering
+# 3) reiniciar: langgraph (prompt del especialista + campos nuevos de Open-Meteo), api (agente principal),
+#    web (rutas /api/ejecuciones y /api/cotizaciones) y monitor (aprobación):
+sudo systemctl restart tfc2-langgraph tfc2-api tfc2-web tfc2-monitor
+```
+
+4) Crear (o pasar a) rol **`supervisor`** un usuario en `https://administrasabores.etmk.cl` → Usuarios, y
+   ponerlo en `SUPERVISOR_USUARIO`. El usuario de prueba del docente queda como **vendedor**.
+5) QA en vivo desde cualquier máquina: `QA_USUARIO=<vendedor> QA_CLAVE=<clave> uv run python tools/qa_entrega.py`
+   (guarda `evidencias/entrega/qa_vivo_*.json`). Eval en vivo en la VPS:
+   `API_KEY=… uv run python -m tools.eval_catering --vivo http://127.0.0.1:8820 --usuario <vendedor>`.
+   Las tablas nuevas (`cotizaciones`, `ejecuciones`, `grafo_aristas`) y las del checkpointer se crean solas
+   (`CREATE TABLE IF NOT EXISTS`, solo en la base `tfc2`).
 
 ## 9. Egress (destinos HTTPS que el sistema debe alcanzar)
 

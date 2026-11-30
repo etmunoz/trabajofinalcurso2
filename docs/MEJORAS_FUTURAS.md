@@ -2,7 +2,7 @@
 > **Archivo:** `docs/MEJORAS_FUTURAS.md`  
 > **Objetivo:** Backlog de mejoras y decisiones pendientes (ampliaciones de la pauta + dudas abiertas)  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261118 1320 · **Última modificación:** 20261128 1830
+> **Creación:** 20261118 1320 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
 # Mejoras futuras (backlog)
@@ -31,46 +31,36 @@ Lo que queda de esta línea, menor:
 - **`src/agente_meteorologia/bd_clima.py`** sigue usando `logs/clima.sqlite` (caché de pronósticos).
   Declarado **fuera del alcance** de "sin SQLite" (no es dato de la app); confirmar o migrar.
 
-## B. Ampliaciones de la pauta (apuntan a 7,0 · PROPUESTA §7)
+## B. Ampliaciones de la pauta (PROPUESTA §7) · ◐ implementadas (2026-11-30), falta verlas en vivo
 
-> Van **después** de la base (Hitos 3–6). La regla de la pauta: un extra solo suma con la base completa.
+GraphRAG (`src/agente_catering/grafo.py`, tabla `grafo_aristas`), RAG documental (`data/catering/politicas/`
++ recetas, índice `tfc2_catering_rag`), MCP Mendoza (`clima.py`), memoria persistente (PostgresSaver) y
+control/eval (`aprobacion.py` + `evals/casos_catering.jsonl`, 26 casos) están **hechas y probadas offline**.
+Quedan como mejora:
 
-Objetivo: base 3,0 (nota 4,0) + **+3,0** en ampliaciones (con 0,5 de reserva).
-
-1. **GraphRAG (+1,0).** Grafo Receta–Cocina–Ingrediente–Alérgeno–Proveedor–Temporada–Calor; carga desde
-   el catálogo; herramienta `buscar_grafo`. Backend por decidir (ver duda D5). Evidencia: recorrido +
-   respuesta que lo cita.
-2. **RAG documental (+0,5).** Ya existen los 40 `.md` de recetas en `data/catering/recetas/`; **faltan**
-   `politica_clima.md` (umbrales C1–C8), condiciones del contrato y manipulación de alimentos. Sobre
-   [`src/rag/`](../src/rag/) con **índice propio `tfc2_catering_rag`** (ya es el default en
-   `src/rag/rag.py`). Evidencia: pregunta → fragmentos + fuente → respuesta citada.
-3. **MCP de clima mundial (+0,5).** Ruta Mendoza vía `meteo_mcp` / `src/integraciones/mcp_langchain.py`
-   (Meteosource, con respaldo keyless Open-Meteo). Evidencia: llamada `get_forecast` → efecto en la
-   cotización.
-4. **Memoria persistente (+0,5).** `PostgresSaver` con hilo `usuario:sesion`: cotización guardada →
-   reinicio del servicio → se modifica en el mismo hilo sin volver a pedir los datos (ADR-0001).
-5. **Control / evaluación (+0,5).** Aprobación humana con `interrupt()` (la decisión del supervisor
-   cambia el resultado) + casos versionados (`evals/casos_catering.jsonl` + pronósticos fijos) corridos
-   con pytest.
-6. **RESERVA: rendimiento/costo/observabilidad (+0,5).** Solo si alguna anterior falla (un extra fallido
-   no descuenta). P. ej. router por palabras clave + LLM solo si hay duda, medido en `ejecuciones`.
+- **Temporada** en el grafo (Ingrediente –DISPONIBLE_EN→ Temporada): no se modeló porque ningún flujo la usa.
+- **Bebestibles × 1,5 (C3)**: hoy es un aviso de texto; no ajusta cantidades en el costeo.
+- **RESERVA observabilidad (+0,5, 🚧)**: comparar router por palabras clave vs LLM con las mismas 26
+  entradas, midiendo `duracion_ms` y `modelo_usado` de `ejecuciones`.
+- **Parseo Meteosource**: el formato de `get_forecast` se lee de forma tolerante (`clima._recorrer_dias`);
+  si cambia, cae al respaldo Open-Meteo (verificar en vivo con la clave del MCP).
 
 ## C. Decisiones abiertas (PLAN §9 — D1–D8)
 
 - **D1 · ¿Dónde vive `agente_catering`?** ✅ **RESUELTA: capa FastAPI con `PostgresSaver`** (habilita
   ReAct durable + `interrupt` + memoria). Ver `reglas_desarrollo.md` §3.1 y ADR-0001.
-- **D2 · ¿Se retira el `coordinador` como entrada** y se reutiliza su `a2a.py`/`catalogo.py` dentro de
-  `agente_catering`? *Rec: sí; la entrada del gateway pasa a `agente_catering`.*
-- **D3 · ¿Se conserva `administrador`** o lo absorbe `agente_catering` (recepción = intención
-  `fuera_alcance`/ayuda)? *Rec: absorber (menos piezas), salvo que se prefiera aparte.*
+- **D2 · Entrada del gateway:** ✅ **RESUELTA (2026-11-30)**: `POST /consulta` invoca `agente_catering`, que
+  reutiliza `a2a.py`/`catalogo.py`/guardrails del coordinador.
+- **D3 · `administrador`:** ✅ **RESUELTA**: se conserva como especialista A2A (no se tocó); el agente
+  principal no lo necesita para la pauta.
 - **D4 · Store a PostgreSQL:** ✅ **RESUELTA y aplicada** (Hito 2): `src/memoria/bd.py`,
   `src/config/almacen.py` y `src/catalogo/bd_catalogo.py` con el patrón PostgreSQL+InMem.
-- **D5 · GraphRAG · ¿backend?** (a) networkx/Postgres (aislado, simple) **vs.** (b) el Neo4j que ya corre
-  en la VPS (otra dependencia compartida). *Rec: (a) por aislamiento.*
+- **D5 · GraphRAG:** ✅ **RESUELTA**: aristas en PostgreSQL+InMem (tabla propia `grafo_aristas`) y
+  recorrido en Python — aislado, sin Neo4j compartido y sin dependencia nueva (networkx no hacía falta).
 - **D6 · Nombres de aislamiento:** ✅ **RESUELTA: `tfc2-*`** (servicios, `/etc/tfc2.env`, rol/base PG
   `tfc2`, índice Redis `tfc2_catering_rag`), con los sitios bajo la marca `sabores`. Ya desplegado.
-- **D7 · Usuarios:** no se copió el store de usuarios (sin SQLite); las cuentas se **recrean** de
-  `WEB_USUARIOS`/`CLAVE_INICIAL`. ¿OK o migrar hashes a PostgreSQL?
+- **D7 · Usuarios:** ✅ **RESUELTA**: las cuentas viven en PostgreSQL (sembradas de `WEB_USUARIOS`). El rol
+  `supervisor` se asigna desde la app admin (o `usuarios.crear(..., rol="supervisor")`).
 - **D8 · `.env` LOCAL sigue siendo el de `tarea_2_curso_2`** ⚠️ **ABIERTA Y ACTIVA.** Tiene
   `A2A_BASE=:2025`, los **9** agentes (con los 5 podados) en `A2A_GRAFOS_LOCALES`, y
   `8796/8797/8798`. Es decir: **sobrescribe los defaults ya corregidos** y apunta el entorno local a

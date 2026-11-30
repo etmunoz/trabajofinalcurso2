@@ -2,7 +2,7 @@
 > **Archivo:** `README.md`  
 > **Objetivo:** Trabajo Final · Curso 2 ("Catering Sabores de Chile") — qué es, arquitectura, cómo correr local y probar  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261110 1514 · **Última modificación:** 20261128 1830
+> **Creación:** 20261110 1514 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
 # Trabajo Final · Curso 2 — "Catering Sabores de Chile"
@@ -11,23 +11,20 @@ Sistema **multiagente A2A** para **cotizar eventos de catering**. Deriva de `tar
 (conserva toda su arquitectura) y la reorienta al caso de catering. **Todo en español (Chile)**,
 horarios en `America/Santiago`.
 
-> ⚠️ **Estado del repositorio (importante).** Lo que este README marca como **PLANIFICADO** describe
-> el diseño, no lo construido. Hoy:
+> **Estado del repositorio (2026-11-30).**
 >
 > | Hito ([`ROADMAP.md`](ROADMAP.md)) | Estado |
 > |---|---|
-> | 0 · Separación aislada desde `tarea_2_curso_2` | ✅ hecho |
-> | 1 · Rewiring a los 4 agentes conservados + suite verde | ✅ hecho |
-> | 2 · Persistencia en **PostgreSQL + InMem, sin SQLite** (store, config, usuarios y **catálogo único** de 3 cocinas) + **app de administración** | ✅ hecho |
-> | 3 · Agente principal `agente_catering` (router + worker ReAct) | ⏳ por construir |
-> | 4 · Delegación A2A del clima + reglas C1–C8 | ⏳ por construir |
-> | 5 · Roles `vendedor`/`supervisor` (L7–L9) + resiliencia | ⏳ por construir |
-> | 6 · Registro `ejecuciones` (el despliegue aislado ya está operativo) | ⏳ parcial |
-> | 7 · Ampliaciones (GraphRAG, RAG documental, MCP, memoria, control/eval) | ⏳ por construir |
+> | 0–2 · Separación aislada, rewiring, persistencia PostgreSQL+InMem, app admin | ✅ hecho y desplegado |
+> | 3 · Agente principal `agente_catering` (router + worker ReAct, parada P1–P4) | ✅ hecho (rama `feat/agente-catering`) |
+> | 4 · Delegación A2A del clima + reglas C1–C8 | ✅ hecho |
+> | 5 · Roles `vendedor`/`supervisor` (L7–L9) + resiliencia (modelo de respaldo, réplica local, C7) | ✅ hecho |
+> | 6 · Registro `ejecuciones` + `id_ejecucion` en cada respuesta | ✅ hecho · ⏳ falta desplegarlo (lo hace el PM) |
+> | 7 · Ampliaciones: memoria, MCP, RAG, control/eval, GraphRAG | ✅ hecho · ⏳ falta verificarlo en vivo |
+> | 8 · Evidencias por criterio | ✅ locales ([`evidencias/entrega/`](evidencias/entrega/)) · ⏳ QA en vivo tras el deploy |
 >
-> En resumen: **la infraestructura y la persistencia están listas; el caso de catering en sí (el agente
-> principal y las reglas de clima) todavía no.**
->
+> Medido: `uv run pytest -q` → **239 passed, 10 skipped**; eval versionado offline → **26/26**.
+
 > 📐 **Diseño del caso:** [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) (v3, acordada con el grupo).  
 > 🗺️ **Plan de aislamiento y despliegue:** [`PLAN.md`](PLAN.md) · hoja de ruta: [`ROADMAP.md`](ROADMAP.md).  
 > 🏗️ **Arquitectura técnica (viva):** [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).  
@@ -67,7 +64,84 @@ en [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt).
 **Objetivo de nota:** base 3,0 (nota 4,0) + ampliaciones (GraphRAG, RAG documental, MCP, memoria
 persistente, control humano) para apuntar a **7,0**.
 
-## Integrantes y reparto (PLANIFICADO, PROPUESTA §9)
+## Ficha de entrega (pauta, "Ficha mínima para reproducirlo")
+
+### Alcance y flujos
+
+**Quién lo usa:** el equipo de ventas (rol `vendedor`) y supervisores (rol `supervisor`). **Qué resuelve:**
+cotiza eventos de 10 a 300 personas en la RM, Valparaíso, O'Higgins y Mendoza con platos de tres cocinas;
+ajusta menú y logística según el clima del día; responde consultas de menú, alérgenos y condiciones; y
+confirma pedidos con control de permisos. **Límites:** L1–L12 de [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt)
+§1.4 (sin pagos, sin otras cocinas, precios y clima solo desde herramientas).
+
+El **mismo agente** (`src/agente_catering/graph.py`) enruta y ejecuta:
+
+| Intención (router) | Trabajo que ejecuta | Ejemplo | Resultado esperado |
+|---|---|---|---|
+| `cotizar` | extrae datos → valida L1–L3 → **ciclo ReAct** (`costear_menu`, `consultar_clima_evento` **A2A**, `aplicar_reglas_clima`, `calcular_logistica`) → plantilla determinista | "Cotiza un matrimonio para 80 personas el sábado en Pirque, al aire libre, de día. Lomo saltado y arroz chaufa." | `COTIZACIÓN N°` con menú, logística, bloque de clima con su fuente y reglas (p. ej. carpa obligatoria C1), total |
+| `modificar` | parte del evento guardado en el hilo (memoria) y recotiza | "En la cotización 3 agrega 20 personas y actualiza el clima." | misma cotización, versión v2 |
+| `consultar` | **ciclo ReAct** de consulta (`verificar_restricciones`, `listar_platos`, `buscar_documentos` RAG, `buscar_grafo` GraphRAG) | "¿Qué platos chinos son sin gluten y sin maní?" | lista de platos / fragmento con su fuente / recorrido del grafo |
+| `confirmar` | `flujo_pedido`: control **L7/L8/L9 antes de escribir**; aprobación humana con `interrupt()` | "Confirma la cotización 3 con 15 % de descuento." | confirmado, **pendiente de aprobación** o **Acción bloqueada** |
+| `fuera_alcance` | respuesta de límite | "Cotiza sushi para 30 personas." | límite + alternativa del catálogo |
+
+**Condición de parada del ReAct (explícita):** P1 el modelo responde sin pedir herramientas · P2 tope de
+`MAX_PASOS_REACT` (6) decisiones · P3 una herramienta falla 2 veces · P4 una herramienta responde
+`FUERA_DE_LIMITE`. Queda visible en la ruta (`react:pasoN:parada_P1`) y en el registro.
+
+### Entorno
+
+Python 3.13 + `uv` (`uv sync`). Levantar local: ver [Instalar y levantar](#instalar-y-levantar-local).
+Pruebas sin red ni secretos: `uv run pytest -q`. Eval versionado: `uv run python -m tools.eval_catering`.
+
+### Acceso al servicio
+
+- **URL:** <https://sabores.etmk.cl> (chat + voz, login por sesión). Monitor (registro `ejecuciones` y
+  aprobación de pedidos): <https://monitorsabores.etmk.cl>.
+- **Autenticación:** login usuario/clave del sitio (el sitio agrega la `X-API-Key` del gateway del lado del
+  servidor; el gateway solo escucha en 127.0.0.1). Sin sesión, `POST /api/consulta` → **401**.
+- **Credenciales de prueba:** se entregan **por correo a los profesores**, nunca en el repositorio.
+- **Repetir con curl** (con la cookie de sesión):
+
+```bash
+curl -s -c c.txt -o /dev/null -d "usuario=<usuario>&clave=<clave>" https://sabores.etmk.cl/login
+curl -s -b c.txt -H "Content-Type: application/json" https://sabores.etmk.cl/api/consulta \
+     -d '{"pregunta":"¿Qué platos chinos son sin gluten y sin maní?"}'        # → id_ejecucion, ruta
+curl -s -b c.txt https://sabores.etmk.cl/api/ejecuciones/<id_ejecucion>         # → la fila del registro
+curl -s -o /dev/null -w "%{http_code}\n" -H "Content-Type: application/json" \
+     -d '{"pregunta":"hola"}' https://sabores.etmk.cl/api/consulta              # → 401 sin sesión
+```
+
+O todo de una vez: `QA_USUARIO=… QA_CLAVE=… uv run python tools/qa_entrega.py`.
+
+### Configuración (solo nombres; valores en `.env` / `/etc/tfc2.env`)
+
+`GOOGLE_API_KEY` (Gemini) · `MODELO` / `MODELO_RESPALDO` / `MODELO_TIMEOUT` (modelo principal, de
+respaldo y timeout) · `MAX_PASOS_REACT` (parada P2) · `DESCUENTO_MAX_VENDEDOR` / `MONTO_APROBACION` (L7/L8)
+· `SUPERVISOR_USUARIO` (propuesto en el monitor) · `API_KEY` (gateway) · `API_BASE` · `A2A_BASE` /
+`A2A_GRAFOS_LOCALES` / `A2A_TIMEOUT_CONN` / `A2A_TIMEOUT_READ` (delegación) · `MCP_SERVER_METEOSOURCE` /
+`MCP_BEARER_TOKEN_ENV_VAR` (MCP) · `PG_DSN` (PostgreSQL) · `RAG_BACKEND` / `REDIS_URL` / `REDIS_INDEX` /
+`RAG_DOCS` (RAG) · `WEB_USUARIOS` / `WEB_ADMIN` / `CLAVE_INICIAL` (login) · `MONITOR_*` / `ADMIN_*` ·
+`SMTP_*` (correo). Plantillas: [`.env.example`](.env.example), [`deploy/tfc2.env.example`](deploy/tfc2.env.example).
+
+### Datos de ejemplo
+
+Catálogo de 40 recetas y 70 ingredientes (`src/catalogo/datos.py`), documentos del RAG
+(`data/catering/recetas/` y `data/catering/politicas/`), casos del eval (`evals/casos_catering.jsonl`,
+26 casos) y pronósticos fijos (`evals/pronosticos/*.json`). Todos ficticios/autorizados.
+
+### Evidencias y ampliaciones declaradas
+
+Tabla por criterio de la pauta: [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md).
+
+| Ampliación declarada | Puntos | Cómo reproducir |
+|---|---|---|
+| GraphRAG | +1,0 | Pregunta: "Arma un menú con un plato de cada cocina, sin gluten ni maní, apto para un evento al aire libre a 33 °C, sin comprar en el almacén asiático." → `buscar_grafo` devuelve recorridos `Receta –CONTIENE→ Ingrediente –TIENE_ALERGENO→ Alérgeno` / `–LO_PROVEE→ Proveedor` / `–SENSIBLE_A→ calor`. Grafo: tabla `grafo_aristas` (`uv run python -m tools.cargar_catering`). |
+| RAG documental | +0,5 | "Si llueve y cancelo a 5 días, ¿me devuelven el anticipo?" → fragmentos de `condiciones_contrato.md` con su fuente. |
+| MCP | +0,5 | "Cóctel para 50 personas el <fecha ≤ 7 días> en Mendoza, Argentina, en un viñedo al aire libre." → registro `delegaciones: MCP: Meteosource vía MCP`. |
+| Memoria persistente | +0,5 | Cotizar → reiniciar `tfc2-api` → en la **misma sesión** "En la cotización N agrega 20 personas" (no vuelve a pedir fecha ni lugar; PostgresSaver). |
+| Evaluación / control | +0,5 | Aprobación humana: "Confirma la cotización N con 15 % de descuento" → pendiente → el supervisor aprueba/rechaza en el monitor y cambia el resultado. Casos versionados: `uv run python -m tools.eval_catering` (26/26). |
+
+## Integrantes y reparto (PROPUESTA §9)
 
 | Integrante | Responsabilidad propuesta |
 |---|---|
@@ -85,7 +159,7 @@ persistente, control humano) para apuntar a **7,0**.
 [web chat + voz]            login por sesión (cookie HttpOnly+SameSite=Lax+Secure, 8 h;
    | usuario/clave          clave inicial única + cambio obligatorio; anti-fuerza-bruta)
    v
- BFF (:8821) --X-API-Key + X-Usuario--> FastAPI (:8820) --> agente_catering (PLANIFICADO)
+ BFF (:8821) --X-API-Key + X-Usuario--> FastAPI (:8820) --> agente_catering
   (API_KEY server-side)                   (401 sin API_KEY)        | router + worker (ReAct)
                                 (solo 127.0.0.1) langgraph dev (:2027) --> especialistas A2A
 
@@ -96,25 +170,21 @@ persistente, control humano) para apuntar a **7,0**.
  Clima mundial    --> MCP Meteosource (meteo_mcp) con respaldo keyless Open-Meteo
 ```
 
-### Agente principal (PLANIFICADO)
+### Agente principal `agente_catering` (router + worker)
 
-- **`agente_catering` = router + worker (ReAct).** Es el "agente principal" que exige la pauta: el
-  **mismo** agente clasifica la intención **y** ejecuta el trabajo con sus herramientas. **Aún no
-  existe**; su diseño completo (flujo, estado, herramientas y condición de parada) está en
-  [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) §3.
-  - **5 intenciones** (router): `cotizar` · `modificar` · `consultar` · `confirmar` · `fuera_alcance`.
-  - **Herramientas** (worker): costeo de menú, verificación de restricciones/alérgenos, reglas de
-    clima, logística, y —como ampliaciones— GraphRAG y RAG documental.
-  - **Delegación A2A:** para el clima del día del evento llama al especialista `meteorologia` (clima
-    real de Chile) o al MCP (clima mundial, p. ej. Mendoza).
-  - **Control humano:** confirmar pedidos con descuento alto o monto alto pasa por `interrupt()` y
-    requiere aprobación de un supervisor desde el monitor.
-
-> **Dónde vivirá (decisión D1 del PLAN).** La pauta pide ReAct durable + `interrupt()`, lo que
-> **requiere checkpointer**; pero un grafo registrado en `langgraph.json` **no** puede compilar con
-> checkpointer propio (tumba a `langgraph-api`). Por eso `agente_catering` se construirá en la **capa
-> FastAPI** (como hoy el coordinador), con **PostgresSaver**. Los especialistas siguen como grafos A2A
-> **sin** checkpointer.
+- **El mismo agente clasifica la intención y ejecuta el trabajo** (`src/agente_catering/graph.py`). Router
+  con salida estructurada del LLM y **respaldo por palabras clave** si el LLM falla o no hay cuota.
+- **Herramientas** (`herramientas.py`): costeo, restricciones, clima (A2A/MCP), reglas C1–C8, logística,
+  RAG y GraphRAG. Las reglas y límites son **funciones puras** (`reglas.py`); los montos y el clima salen
+  solo de herramientas (L5/L6) y la cotización se arma con una **plantilla determinista**.
+- **Delegación A2A** (`clima.py`): encargo JSON a `agente_meteorologia`; si falla, **1 reintento** por la
+  réplica local; si también falla, regla C7 y mensaje claro. Mendoza → **MCP** Meteosource.
+- **Seguridad**: `confirmar_pedido`/`enviar_cotizacion` no están en el ReAct; `flujo_pedido` aplica
+  L7/L8/L9 **antes** de escribir. El rol se lee del store de usuarios (no lo decide el cliente).
+- **Resiliencia**: modelo principal → `MODELO_RESPALDO` → ruta determinista; sin bucles (P2/P3).
+- **Registro**: cada turno escribe una fila en `ejecuciones` y la respuesta lleva su `id_ejecucion`.
+- **Vive en la capa FastAPI (D1)** con PostgresSaver (`src/memoria/checkpointer.py`); los especialistas
+  siguen como grafos A2A sin checkpointer.
 
 ### Especialistas conservados (4 agentes A2A)
 
@@ -127,8 +197,7 @@ Grafos LangGraph servidos por `langgraph dev` (A2A nativo, `:2027`), heredados d
 - **`cocinachilena`** — recetas y costeo. **Delega** en el catálogo único (`src/catalogo/`), que ya
   tiene las tres cocinas como **datos** (campos `cocina`/`tipo`/`sensible_calor`), sin crear un
   agente por cocina.
-- **`administrador`** — recepción: orienta y responde preguntas meta. (Su continuidad está en revisión:
-  ver duda D3 del PLAN — podría absorberlo `agente_catering`.)
+- **`administrador`** — recepción: orienta y responde preguntas meta (se conserva como especialista; D3).
 
 > **Agentes podados** (estaban en `tarea_2_curso_2`, **retirados** de este proyecto):
 > `bioinformatica`, `machinelearning`, `mlbioinformatica`, `viajes` y `reiki`. Su módulo de RAG se
@@ -145,16 +214,16 @@ Grafos LangGraph servidos por `langgraph dev` (A2A nativo, `:2027`), heredados d
 - **Correo** (`src/canales/correo.py`) — despacho a destinatarios de una **allowlist** (nunca
   auto-envío), con la ruta de los agentes al pie.
 - **Monitor** (`src/canales/monitor.py`, `:8822`) — backoffice: accesos (200/401), despachos, allowlist,
-  eventos, cuota de Gemini y `/config`. Alojará la **aprobación humana** de pedidos y la tabla nueva
-  **`ejecuciones`** (PLANIFICADO).
+  eventos, cuota de Gemini y `/config`; además la **aprobación humana** de pedidos (Aprobar/Rechazar) y el
+  registro **`ejecuciones`** del agente principal.
 - **App de administración** (`src/canales/admin.py`, `:8823`) — backoffice **CRUD** de los datos
   configurables: usuarios del login, allowlist de correo, almacén de config, perfiles y el **catálogo**
   (recetas e ingredientes). Basic Auth (`ADMIN_USER`/`ADMIN_PASS`); enmascara los valores de secretos.
 - **Catálogo único** (`src/catalogo/`) — `datos.py` (semilla: 40 recetas —20 chilenas, 10 peruanas,
   10 chinas— y 70 ingredientes con costo, kcal y alérgenos) + `bd_catalogo.py` (PostgreSQL+InMem con
   CRUD). El agente `cocinachilena` **delega** aquí, así que lo que se edita en el admin se refleja en él.
-- **Coordinador** (`src/coordinador/`) — hoy el supervisor que rutea; se **reutilizará** su cliente A2A
-  (`a2a.py`) y su catálogo (`catalogo.py`) dentro de `agente_catering` (ver duda D2 del PLAN).
+- **Coordinador** (`src/coordinador/`) — el supervisor heredado ya **no** es la entrada del gateway (D2);
+  `agente_catering` reutiliza su cliente A2A (`a2a.py`), su catálogo (`catalogo.py`) y sus guardrails.
 - **Guardrails** — guardias de entrada/salida; la respuesta de un agente o herramienta es **dato**,
   nunca instrucción.
 
@@ -168,8 +237,8 @@ Grafos LangGraph servidos por `langgraph dev` (A2A nativo, `:2027`), heredados d
 > en disco**. El helper común es [`src/config/almacen.py`](src/config/almacen.py). El `sqlite3` que
 > queda en el código es el `:memory:` del fallback, que es parte del patrón.
 >
-> **Pendiente (PLANIFICADO):** hilos/contexto del agente principal (`PostgresSaver`) y la tabla
-> `ejecuciones`, que van con `agente_catering`. Ver
+> **Agente principal:** hilos con `PostgresSaver` y tablas `cotizaciones`, `ejecuciones` y
+> `grafo_aristas` (vía `almacen.conn`). Ver
 > [`docs/decisiones/ADR-0001`](docs/decisiones/ADR-0001-memoria-corto-plazo.md).
 
 - **PostgreSQL es una instancia COMPARTIDA con proyectos en producción** → se usa un **rol/base
@@ -224,12 +293,15 @@ curl -s http://127.0.0.1:8820/salud                                             
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8820/agentes           # 401 (sin API_KEY)
 curl -s -o /dev/null -w "%{http_code}\n" -H "X-API-Key: <API_KEY>" http://127.0.0.1:8820/agentes  # 200
 
-# una consulta integrada (requiere los agentes y GOOGLE_API_KEY)
-curl -s -X POST http://127.0.0.1:8820/consulta -H "X-API-Key: <API_KEY>" \
-     -H "Content-Type: application/json" -d "{\"pregunta\": \"clima hoy en Valdivia\"}"
+# una cotización (requiere los agentes y GOOGLE_API_KEY) → id_ejecucion → registro
+curl -s -X POST http://127.0.0.1:8820/consulta -H "X-API-Key: <API_KEY>" -H "X-Usuario: <usuario>" \
+     -H "Content-Type: application/json" \
+     -d '{"pregunta": "Cotiza un cumpleaños de 40 personas el <dd/mm/aaaa> en Colina, en el jardín, de día"}'
+curl -s -H "X-API-Key: <API_KEY>" http://127.0.0.1:8820/ejecuciones/<id_ejecucion>
 
-# pruebas automáticas sin secretos ni red
-uv run --with pytest pytest -q
+# pruebas automáticas sin secretos ni red + eval versionado
+uv run pytest -q
+uv run python -m tools.eval_catering
 ```
 
 El chat está en `http://127.0.0.1:8821/` y la voz en `http://127.0.0.1:8821/voz` (Chrome/Edge, con
@@ -253,13 +325,14 @@ Corta cada proceso (Ctrl-C) o, con systemd:
 ## Bitácora
 
 Cada cambio deja traza: el prompt en `prompts_ejecutados/`, la salida en `respuestas/` y la evidencia
-en `evidencias/`. Hoy esas carpetas están **vacías** (el proyecto recién parte); se irán llenando a
-medida que se construya el caso.
+en `evidencias/` (registros `NNNN-tema`). Las evidencias **por criterio de la pauta** están en
+[`evidencias/entrega/`](evidencias/entrega/).
 
 ## Límites
 
 - Requiere internet para Gemini, Open-Meteo y (si se usa) Redis.
 - El dictado por voz (STT) funciona principalmente en **Chrome/Edge**; hay fallback a teclado.
-- El **flujo de cotización** (agente principal, reglas de clima C1–C8, aprobación humana, GraphRAG)
-  está **PLANIFICADO**: hoy corre la arquitectura heredada con los 4 especialistas, no la cotización.
-  El **catálogo de las 3 cocinas sí existe** y es consultable/editable (`src/catalogo/`, app admin).
+- El pronóstico cubre 7 días (más allá: C7, recotizar). Los precios son referenciales (costo de insumos
+  del catálogo + logística).
+- El clima real no siempre gatilla la regla que se quiere mostrar: las reglas se prueban también con
+  pronósticos fijos (`evals/pronosticos/`).

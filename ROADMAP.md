@@ -2,7 +2,7 @@
 > **Archivo:** `ROADMAP.md`
 > **Objetivo:** Ruta de ejecución PROPUESTA (razonable, ordenada por dependencias) para el Trabajo Final.
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 1541 · **Última modificación:** 20261128 1830
+> **Creación:** 20261128 1541 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
 # ROADMAP — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -15,11 +15,12 @@ la **pauta** ([`docs/Pauta_tarea_final_Curso_2.pdf`](docs/Pauta_tarea_final_Curs
 Regla de la pauta que guía el orden: **primero toda la base (3,0 → nota 4,0); recién con la base
 completa suman las ampliaciones (hasta +3,0 → 7,0).** Un extra fallido no descuenta la base.
 
-## Estado actual — Hitos 0, 1 y 2 ✅ (base de infraestructura lista)
+## Estado actual — Hitos 0–7 ✅ en código (2026-11-30) · falta deploy + QA en vivo
 
-> Medido el 2026-11-28: `pytest -q` → **191 passed, 10 skipped**; `langgraph.json` y `src/fichas.py`
-> con los **4** agentes conservados; sin ningún `*.sqlite` en disco para store/config/usuarios/catálogo.
-> **Lo que puntúa en la pauta (los 3,0 de base) empieza en el Hito 3: aún no hay nada de eso.**
+> Medido el 2026-11-30 en la rama `feat/agente-catering`: `uv run pytest -q` → **241 passed, 10 skipped**;
+> eval versionado offline `uv run python -m tools.eval_catering` → **26/26**. La base (Hitos 3–6) y las
+> ampliaciones (Hito 7) están implementadas y probadas **offline** (modelo simulado, A2A simulado). Falta:
+> merge + deploy del PM (guía §8b) y la QA en vivo (`tools/qa_entrega.py`) que cierra el Hito 8.
 
 ### Hito 0 ✅
 
@@ -58,9 +59,9 @@ dedicados `tfc2`) con **InMem** de fallback (tolerancia total).
 `src/config/almacen.py`; `bd_recetas.py` **delega** en el catálogo único; app admin (`:8823`) edita
 el catálogo y lo ve el agente. Sin `*.sqlite` en disco (fuera de alcance declarado: `bd_clima.py`).
 
-## Hito 3 ⏳ · Agente principal `agente_catering` (router + worker ReAct)  *(pauta: 1,0)*
+## Hito 3 ✅ · Agente principal `agente_catering` (router + worker ReAct)  *(pauta: 1,0)*
 
-> **Siguiente paso.** Es el primer hito que suma puntaje.
+> ✅ `src/agente_catering/graph.py`: router (LLM estructurado + respaldo por palabras clave) y ReAct con parada P1–P4.
 **Objetivo:** el mismo agente clasifica la intención **y** ejecuta el trabajo (lo que exige la pauta).
 - Router de 5 intenciones (cotizar/modificar/consultar/confirmar/fuera_alcance) con salida estructurada
   + respaldo por palabras clave (PROPUESTA §3).
@@ -70,13 +71,13 @@ el catálogo y lo ve el agente. Sin `*.sqlite` en disco (fuera de alcance declar
   **D2/D3** (reutilizar `coordinador/a2a.py`+`catalogo.py`; ¿`administrador` lo absorbe el principal?).
 **Entregable:** dos solicitudes activan flujos distintos (cotizar vs consultar) con un ciclo ReAct visible.
 
-## Hito 4 · Delegación A2A al clima + reglas climáticas  *(pauta: 0,5)*
+## Hito 4 ✅ · Delegación A2A al clima + reglas climáticas  *(pauta: 0,5)*
 **Objetivo:** en un flujo, el principal **encarga a `meteorologia` por A2A** y usa el resultado.
 - `consultar_clima_evento(comuna, fecha)` → mapa comuna→ciudad de referencia → A2A a `meteorologia`.
 - Reglas deterministas C1–C8 (`aplicar_reglas_clima`) y su efecto en menú/logística (PROPUESTA §4).
 **Entregable:** evidencia encargo → respuesta del especialista → regla aplicada (p. ej. carpa obligatoria).
 
-## Hito 5 · Seguridad, control y resiliencia  *(pauta: 0,5 + 0,5)*
+## Hito 5 ✅ · Seguridad, control y resiliencia  *(pauta: 0,5 + 0,5)*
 **Objetivo:** proteger el servicio y manejar fallos sin inventar.
 - **Seguridad:** gateway `API_KEY` (existe) + roles (`vendedor`/`supervisor`) + bloqueos L7–L9;
   `confirmar_pedido`/`enviar_cotizacion` validan permisos **fuera** del ciclo ReAct.
@@ -85,12 +86,12 @@ el catálogo y lo ve el agente. Sin `*.sqlite` en disco (fuera de alcance declar
 **Entregable:** 401 sin clave; acción no autorizada bloqueada sin ejecutarse; un fallo provocado degrada
 con mensaje claro.
 
-## Hito 6 ⏳ (parcial) · Despliegue aislado + registro  *(pauta: 0,5 → cierra la base = 4,0)*
+## Hito 6 ◐ · Despliegue aislado + registro  *(pauta: 0,5 → cierra la base = 4,0)*
 
 > **Ya hecho:** el despliegue aislado está operativo en la VPS con los tres sitios publicados
 > (`sabores` → `:8821`, `monitorsabores` → `:8822`, `administrasabores` → `:8823`), servicios `tfc2-*`,
-> `/etc/tfc2.env` y rol/base `tfc2`. **Falta** la tabla `ejecuciones` + `id_ejecucion` en la respuesta,
-> que depende del Hito 3.
+> `/etc/tfc2.env` y rol/base `tfc2`. ✅ Tabla `ejecuciones` + `id_ejecucion` en cada respuesta, visibles en
+> el monitor y en `/api/ejecuciones/<id>`. ⏳ Falta desplegar la rama (PM).
 **Objetivo:** servicio desplegado que el docente pueda probar, con registro de ejecuciones.
 - Tabla `ejecuciones` (en PostgreSQL) + `id_ejecucion` en cada respuesta, visible en el monitor.
 - Despliegue en la VPS con `deploy/GUIA-DESPLIEGUE-VPS.md` (rol/base `tfc2`, `/etc/tfc2.env`, servicios
@@ -99,7 +100,7 @@ con mensaje claro.
 
 ---
 
-## Hito 7 · Ampliaciones (con la base completa; hasta +3,0 → 7,0)
+## Hito 7 ◐ · Ampliaciones (con la base completa; hasta +3,0 → 7,0) — implementadas, falta verlas en vivo
 Orden sugerido por reutilización (cada una con **prueba reproducible**; PROPUESTA §7):
 1. **Memoria persistente (+0,5):** hilos en PostgreSQL (checkpointer); retomar una cotización tras reinicio.
 2. **MCP (+0,5):** clima de Mendoza vía `meteo_mcp` (Meteosource; respaldo keyless Open-Meteo).
@@ -111,7 +112,7 @@ Orden sugerido por reutilización (cada una con **prueba reproducible**; PROPUES
 6. *(Reserva +0,5)* rendimiento/observabilidad: comparación antes/después del router.
 **Meta:** base 3,0 + GraphRAG 1,0 + RAG 0,5 + MCP 0,5 + memoria 0,5 + control 0,5 = **7,0** (con 0,5 de reserva).
 
-## Hito 8 · Evidencias y entrega
+## Hito 8 ◐ · Evidencias y entrega — locales en `evidencias/entrega/`; ⏳ QA en vivo tras el deploy
 - Capturar evidencias por criterio en `evidencias/` (dos recorridos, ReAct, A2A, seguridad, fallo,
   desplegado, y cada ampliación declarada) — ver PROPUESTA §11.
 - Ficha mínima para reproducir (README/entrega) y **credenciales de prueba al docente por correo**
