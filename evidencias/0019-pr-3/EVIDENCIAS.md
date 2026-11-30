@@ -111,7 +111,7 @@ Detalle literal en [`03-ampliaciones-en-vivo.txt`](03-ampliaciones-en-vivo.txt).
 | **GraphRAG** | ✅ **funciona** | Con la pregunta de la PROPUESTA §7.1 usó `buscar_grafo` y **citó el recorrido** (`chilena ←ES_DE– Ajiaco`), no solo el resultado. |
 | **Control / aprobación humana** | ✅ **ciclo completo** | vendedor pide 15 % → `interrupt:aprobacion_humana` → "pendiente (L7)" · el vendedor intenta aprobar → **403** · supervisor aprueba → `confirmado`, `aprobado_por: ezequiel`. La decisión humana cambia el resultado. |
 | **MCP** (clima mundial) | ❌ **cae al respaldo** | La **API key de Meteosource está rechazada** (*"does not know this API key"*). La integración y el servidor responden: es la clave. Renovarla. |
-| **Memoria persistente** | ⏳ pendiente | Requiere el ciclo cotizar → reiniciar → modificar en el mismo hilo. |
+| **Memoria persistente** | ✅ **demostrada** | Cotización N° 4 (150 pers.) → **reinicio de los servicios** → "agrega 20 personas" en el mismo hilo → **N° 4 v2 con 170**, conservando fecha y comuna sin volver a preguntarlas. Checkpointer verificado como `PostgresSaver` antes de la prueba. |
 
 ### Seguridad, contra el sistema corriendo
 

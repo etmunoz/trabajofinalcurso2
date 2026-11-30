@@ -134,3 +134,32 @@ TRAS EL SEGUNDO REINICIO DEL PM (tfc2-api, tfc2-langgraph) · 2026-11-30
   No es un bloqueo —el agente pide el dato en vez de inventarlo, que es el comportamiento
   correcto según L-datos— pero en una demo con el docente es una fricción evitable: lo natural
   es escribir "el 12 de diciembre". Candidato a mejora en extraccion.py.
+
+
+--- Memoria persistente (E8) · ✅ DEMOSTRADA EN VIVO ---
+  Precondición verificada antes de la prueba (para no dar por hecho el checkpointer):
+    crear_checkpointer() -> "postgres" -> PostgresSaver
+    base tfc2 contiene checkpoints, checkpoint_blobs, checkpoint_writes, checkpoint_migrations
+    (además de cotizaciones, ejecuciones y grafo_aristas)
+
+  Paso 1 (ANTES del reinicio), hilo "e8-memoria":
+    "Cotiza un matrimonio para 150 personas el 2026-12-19 en Casablanca, al aire libre, de día,
+     menú chileno."
+    -> COTIZACIÓN N° 4 (v1) · borrador · 150 personas
+    -> en PostgreSQL: 18 checkpoints con thread_id 'ezequiel:e8-memoria'
+
+  Paso 2: el PM reinició tfc2-api y tfc2-langgraph.
+
+  Paso 3 (DESPUÉS del reinicio), MISMO hilo, SIN repetir los datos:
+    "Agrega 20 personas a esa cotización y actualiza el clima."
+    id: 20261130-185105-c625b306158e
+    ruta: router:modificar -> extraer_datos -> validar_limites:ok -> react(4 pasos) -> ...
+    -> COTIZACIÓN N° 4 (v2) · 2026-12-19 · Casablanca · 170 personas
+
+  Lo que demuestra:
+    - clasificó como "modificar", no como cotización nueva;
+    - conservó fecha y comuna A TRAVÉS del reinicio, sin volver a preguntarlas;
+    - aplicó 150 + 20 = 170 y recalculó menú y logística;
+    - es la misma cotización (N° 4), versionada a v2.
+  => El estado del hilo sobrevivió al reinicio del servicio. Eso es exactamente lo que la
+     PROPUESTA §7.4 pide para la ampliación de memoria persistente.
