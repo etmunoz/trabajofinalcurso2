@@ -18,7 +18,8 @@ cuerpo mencione los centinelas como texto.
 
 Uso:
     python tools/aplicar_encabezados.py           # aplica/actualiza
-    python tools/aplicar_encabezados.py --check    # sale !=0 si falta en algún archivo
+    python tools/aplicar_encabezados.py --check            # sale !=0 si falta un campo en algún archivo
+    python tools/aplicar_encabezados.py --check --staged   # solo lo que se va a commitear (pre-commit)
 """
 from __future__ import annotations
 
@@ -40,6 +41,30 @@ HASH_FILES = {".gitignore", ".env.example", ".dockerignore"}
 EXCLUIR_EXT = {".json", ".lock", ".bru", ".woff2", ".png", ".jpg", ".svg", ".ipynb"}
 EXCLUIR_NOMBRE = {"uv.lock", ".python-version"}
 EXCLUIR_DIR = {".git", ".venv", "__pycache__", ".langgraph_api", ".ipynb_checkpoints", ".pytest_cache"}
+
+# Alcance del encabezado (reglas §4.1): lo que NO lo lleva, y por qué.
+CAMPOS = ("Archivo:", "Objetivo:", "Proyecto:", "Grupo del curso:", "Creación:", "Última modificación:")
+EXENTOS_PREFIJO = (
+    "data/catering/recetas/",   # corpus del RAG, se regenera de src/catalogo/datos.py
+    "docs/referencias/",        # lo genera scripts/referencias_cruzadas.py
+)
+EXENTOS_EXACTOS = {
+    "CLAUDE.md",                # puntero de una línea a AGENTS.md
+    "docs/PROPUESTA.txt",       # origen externo: diseño acordado con el grupo
+    "CREDENCIALES.txt",         # gitignored, nunca se versiona
+    "referencias_cruzadas.toml",  # configuración generada por el plugin de ingeniería
+    ".github/pull_request_template.md",  # su contenido es el cuerpo del PR: encabezado en comentario HTML
+}
+
+
+def exento(rel: str) -> bool:
+    """Objetivo: decir si un archivo queda fuera del encabezado por el alcance de reglas §4.1.
+    Entradas: rel (str) ruta relativa a la raíz, en formato posix.
+    Salida: bool — True si NO debe llevar encabezado."""
+    if rel in EXENTOS_EXACTOS or rel.startswith(EXENTOS_PREFIJO):
+        return True
+    # Salidas crudas de comando guardadas como evidencia: son transcripciones, no archivos escritos.
+    return rel.startswith("evidencias/") and rel.endswith(".txt")
 
 # Centinelas. En almohadilla (.py, etc.) el encabezado es texto visible.
 _TAG = "--8<-- encabezado-grupo"
@@ -226,7 +251,11 @@ def procesar(path: Path, check: bool) -> bool:
     shebang = bom + shebang
 
     if check:
-        return _tiene_encabezado(cuerpo, markup)
+        if not _tiene_encabezado(cuerpo, markup):
+            return False
+        # No basta el bloque: tienen que estar los 6 campos (reglas §4.1).
+        cabecera = "".join(cuerpo.splitlines(keepends=True)[:14])
+        return all(c in cabecera for c in CAMPOS)
 
     creacion = _creacion_previa(texto) or _git_creacion(rel) or AHORA
     # Quitar cualquier encabezado previo al inicio (esquema viejo: HTML o hash).
@@ -291,23 +320,53 @@ def iter_archivos():
             yield path
 
 
+def _staged() -> list[Path]:
+    """Objetivo: archivos agregados o modificados en el índice, que son los que se van a commitear.
+    Entradas: ninguna. Salida: list[Path] — rutas absolutas existentes y no excluidas."""
+    salida = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=AM"],
+                            capture_output=True, text=True, cwd=RAIZ).stdout.split("\n")
+    out = []
+    for rel in (r.strip() for r in salida if r.strip()):
+        path = RAIZ / rel
+        if not path.is_file() or any(d in path.parts for d in EXCLUIR_DIR):
+            continue
+        if path.name in EXCLUIR_NOMBRE or path.suffix.lower() in EXCLUIR_EXT:
+            continue
+        if path.suffix.lower() not in (HASH_EXT | MARKUP_EXT) and path.name not in HASH_FILES:
+            continue
+        out.append(path)
+    return out
+
+
 def main() -> int:
     """Objetivo: aplicar/actualizar (o verificar con --check) el encabezado en todo el repo.
     Entradas: argv (--check opcional). Salida: int — código de salida (0 ok)."""
-    check = "--check" in sys.argv[1:]
+    argv = sys.argv[1:]
+    check = "--check" in argv
+    solo_staged = "--staged" in argv
+    if solo_staged and not check:
+        print("--staged solo tiene sentido con --check")
+        return 2
+    objetivo = _staged() if solo_staged else list(iter_archivos())
     faltan, n = [], 0
-    for path in iter_archivos():
+    for path in objetivo:
+        rel = path.relative_to(RAIZ).as_posix()
+        if exento(rel):
+            continue
         ok = procesar(path, check)
         n += 1
         if check and not ok:
-            faltan.append(path.relative_to(RAIZ).as_posix())
-    faltan += _notebooks(check)
+            faltan.append(rel)
+    if not solo_staged:
+        faltan += _notebooks(check)
 
     if check:
         if faltan:
-            print("Sin encabezado:", *faltan, sep="\n  ")
+            print("Encabezado ausente o incompleto (reglas §4.1 pide 6 campos):", *faltan, sep="\n  ")
+            print("\n  Arréglalo con:  uv run python tools/aplicar_encabezados.py")
             return 1
-        print(f"OK · {n} archivos con encabezado.")
+        print(f"OK · {n} archivos con los 6 campos del encabezado"
+              f"{' (solo lo staged)' if solo_staged else ''}.")
         return 0
     print(f"Encabezado aplicado/actualizado en {n} archivos (+ notebooks). Modificación: {AHORA}")
     return 0
