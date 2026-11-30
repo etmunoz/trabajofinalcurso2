@@ -122,6 +122,7 @@ def _construir(rel: str, objetivo: str, creacion: str, markup: bool) -> str:
             INI_MK,
             f"> **Archivo:** `{rel}`  ",
             f"> **Objetivo:** {objetivo}  ",
+            f"> **Proyecto:** {PROYECTO}  ",
             f"> **Grupo del curso:** {GRUPO}  ",
             f"> **Creación:** {creacion} · **Última modificación:** {AHORA}",
             FIN_MK,
