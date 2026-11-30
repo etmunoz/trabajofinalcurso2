@@ -1,0 +1,68 @@
+$ verificación en vivo de las AMPLIACIONES · 2026-11-30 · VPS web6
+
+--- MCP (clima mundial, Mendoza) · NO EVIDENCIABLE HOY ---
+  entrada: "Cóctel para 50 personas el domingo en Mendoza, Argentina, en un viñedo al aire libre."
+  id: 20261130-182615-7937a1e4d859
+  ruta: router:cotizar -> verificar_restricciones -> costear_menu -> consultar_clima_evento -> ...
+  resultado: "Condición climática (fuente: respaldo Open-Meteo (MCP no disponible))"
+
+  Causa, probada directamente contra la integración:
+    src.agente_catering.clima._mcp_mendoza(...)
+    -> traza: "search_places -> Error executing tool search_places: Meteosource does not know
+               this API key (mistyped or revoked). Check the key; get one at meteosource.com"
+
+  Descartado que fuera del lado nuestro:
+    MCP_SERVER_METEOSOURCE, URL_METEO_MCP y MCP_BEARER_TOKEN_ENV_VAR -> definidos
+    https://mcp.meteosource.com/mcp -> 200
+    grafo meteo_mcp en :2027 -> 200
+  => La integración funciona; la CLAVE está rechazada. Hasta renovarla, la ampliación MCP no
+     tiene evidencia propia. Lo que sí queda demostrado es la DEGRADACIÓN: cae a Open-Meteo y
+     la cotización sale igual, sin inventar el clima.
+
+--- RAG documental · CORREGIDO (pendiente de reinicio) ---
+  Síntoma: "La herramienta de búsqueda de documentos no está disponible... error técnico".
+  El agente NO inventó la política: dijo que no podía consultarla. Correcto.
+
+  Causa raíz:
+    rag.buscar(...) -> RedisSearchError: unknown command 'FT.INFO'
+    /etc/tfc2.env traía REDIS_URL=redis://localhost:6379 -> el Redis LOCAL del servidor,
+    que es 7.0.15 standalone SIN módulos: no tiene RediSearch.
+
+  El Redis del proyecto (el del .env del PM, Redis Cloud) SÍ tiene RediSearch:
+    FT._LIST antes -> ['t2c2_duran_reyes_munoz_reiki', 'tfc1_duran_reyes_munoz_bodega_politicas']
+    (dos índices de OTROS proyectos: instancia compartida, máximo cuidado)
+
+  Arreglo aplicado (autorizado por el PM):
+    - La URL se copió al ALMACÉN DE CONFIG, que rag.py consulta ANTES que el entorno, así que
+      gana sobre el /etc/tfc2.env sin necesidad de sudo. Viajó por stdin del ssh: no se imprimió,
+      no quedó en el historial ni pasó por el chat.
+    - Control previo a indexar: se verificó que REDIS_INDEX resolvía a 'tfc2_catering_rag' y que
+      ese nombre NO coincidía con ninguno de los dos índices ajenos. (cargar() hace
+      dropindex(delete_documents=True) sobre el índice configurado.)
+    - rag.cargar() -> 57 fragmentos indexados (44 documentos de data/catering/).
+    - FT._LIST después -> los dos ajenos SIGUEN ahí + 'tfc2_catering_rag'.
+    - Búsqueda directa: "devolución del anticipo si se cancela por lluvia"
+        -> condiciones_contrato.md · "## Cancelación por lluvia ..."
+        -> condiciones_contrato.md · "## Anticipo ... anticipo del 30 % ..."
+      Recupera el documento correcto.
+
+  PENDIENTE: los servicios resuelven REDIS_URL al importar el módulo, así que siguen con el
+  localhost en memoria. Requiere  sudo systemctl restart tfc2-api tfc2-langgraph  (es del PM).
+  Verificado que todavía falla en vivo tras el cambio, lo que confirma que el reinicio es
+  necesario y no se está dando por hecho.
+
+--- GraphRAG · SIN EVIDENCIA PROPIA TODAVÍA ---
+  entrada: "¿Qué platos chinos son sin gluten y sin maní?"
+  id: 20261130-182743-4dca59ba7c0a
+  ruta: router:consultar -> herramienta:verificar_restricciones -> parada_P1
+  La respuesta es correcta, pero la resolvió el CATÁLOGO, no `buscar_grafo`. Hace falta una
+  pregunta que obligue al recorrido del grafo (p. ej. la de la PROPUESTA §7.1, que conecta
+  receta-ingrediente-alérgeno-proveedor) para que esta ampliación tenga evidencia.
+
+--- Nota: sospecha de alérgenos DESCARTADA ---
+  La respuesta listaba como "sin gluten" dos platos chinos con soya, lo que parecía contradecir
+  la regla R4 de la PROPUESTA ("un plato chino NO es sin gluten salvo que use tamari").
+  Comprobado contra src/catalogo/datos.py:
+    Chapsui de verduras       -> usa TAMARI (salsa de soya sin gluten)  -> correcto
+    Pollo con verduras al wok -> usa BROTES de soya, no salsa           -> correcto
+  No hay error: el agente respondió bien y los alérgenos están bien derivados.

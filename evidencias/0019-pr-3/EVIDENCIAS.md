@@ -97,3 +97,33 @@ producción, con el modelo y el clima **reales**, no simulados.
    IP con `--resolve` responde **401**. La lección sigue vigente y queda confirmada.
 2. `curl -I` (HEAD) al BFF devuelve **501**: `http.server` no implementa `do_HEAD`. Es cosmético
    (GET responde bien), pero conviene saberlo antes de monitorizar con HEAD.
+
+
+---
+
+## Ampliaciones verificadas en vivo (añadido tras el reinicio)
+
+Detalle literal en [`03-ampliaciones-en-vivo.txt`](03-ampliaciones-en-vivo.txt).
+
+| Ampliación | Estado en vivo | Qué falta |
+|---|---|---|
+| **MCP** (clima mundial) | ❌ cae al respaldo Open-Meteo | La **API key de Meteosource está rechazada** (*"does not know this API key"*). La integración y el servidor responden: es la clave. Renovarla. |
+| **RAG documental** | ⏳ corregido, pendiente de reinicio | `/etc/tfc2.env` apuntaba al Redis **local** del servidor (7.0.15 sin RediSearch). Se apuntó al Redis del proyecto y se indexó (**57 fragmentos**); falta `systemctl restart tfc2-api tfc2-langgraph`. |
+| **GraphRAG** | ⏳ sin evidencia propia | La consulta de alérgenos la resolvió el catálogo, no `buscar_grafo`. Falta una pregunta que obligue el recorrido del grafo (PROPUESTA §7.1). |
+| **Memoria persistente** | ⏳ pendiente | Requiere el ciclo cotizar → reiniciar → modificar en el mismo hilo. |
+| **Control / eval** | ✅ eval 26/26 offline · ⏳ aprobación en vivo | Falta el ciclo `interrupt()` end-to-end: vendedor pide 15 % → pendiente → supervisor aprueba. |
+
+### Dos cosas que importan del cómo
+
+**Sobre el Redis compartido.** Antes de indexar se comprobó que `REDIS_INDEX` resolvía a
+`tfc2_catering_rag` y que ese nombre **no** coincidía con los dos índices de otros proyectos que
+viven en esa instancia (`t2c2_…_reiki`, `tfc1_…_bodega_politicas`). Importa porque `cargar()` hace
+`dropindex(delete_documents=True)` sobre el índice configurado. Después de indexar se verificó que
+**los dos ajenos siguen ahí**. La URL se copió por `stdin` del ssh al almacén de config: no se
+imprimió, no quedó en el historial ni pasó por el chat.
+
+**Una sospecha que resultó infundada.** La respuesta de alérgenos listaba dos platos chinos con
+soya como "sin gluten", lo que parecía contradecir la regla R4 de la PROPUESTA. Se comprobó contra
+`src/catalogo/datos.py`: el `Chapsui` usa **tamari** y el `Pollo al wok` lleva **brotes** de soya,
+no salsa. Los dos son correctamente sin gluten; el agente respondió bien. Queda anotado porque
+descartar una sospecha también es resultado.
