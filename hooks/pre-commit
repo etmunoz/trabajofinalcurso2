@@ -39,4 +39,13 @@ if [ -n "$hit" ]; then
   exit 1
 fi
 
+# Encabezado §4.1: los 6 campos en lo que se va a commitear. El alcance (qué queda exento y
+# por qué) está declarado en las reglas §4.1 y vive en el propio script.
+if command -v uv >/dev/null 2>&1; then
+  if ! uv run --quiet python tools/aplicar_encabezados.py --check --staged; then
+    echo "✋ pre-commit: encabezado §4.1 ausente o incompleto (ver arriba)."
+    exit 1
+  fi
+fi
+
 exit 0

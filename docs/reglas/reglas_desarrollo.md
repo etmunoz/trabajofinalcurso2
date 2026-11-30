@@ -1,6 +1,7 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/reglas/reglas_desarrollo.md`  
 > **Objetivo:** Fuente única de verdad del contexto, arquitectura y estándares del repositorio  
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
 > **Creación:** 20261128 1726 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
@@ -137,8 +138,36 @@ convención del grupo del curso, ya usada en todo el repo).** Todo archivo de c�
 # Última modificación: AAAAMMDD
 # --8<-- fin-encabezado-grupo
 ```
-🚧 **Pendiente**: aún **no hay mecanismo** que selle/verifique la fecha (hoy es manual). Riesgo conocido
-del manual central (fechas que mienten). A instalar en una higiene posterior.
+**Alcance — qué lo lleva y qué no.** La regla era ambigua fuera de los `.py` y por eso no se podía
+verificar. Queda así:
+
+| Lleva los 6 campos | No lo lleva, y por qué |
+|---|---|
+| Todo lo que **escribe el grupo**: `.py`, `.sh`, `.ps1`, `.toml`, y los `.md`/`.txt` de documentación, manuales y **bitácora** (`prompts_ejecutados/`, `respuestas/`, `EVIDENCIAS.md`) | **Formatos sin comentarios**: `.json`, `.jsonl`, `uv.lock`, `.python-version`, binarios (PDF, PNG) |
+| | **Salidas crudas de comando** guardadas como evidencia (`evidencias/**/*.txt` que no sean `EVIDENCIAS.md`): son transcripciones de lo que imprimió una herramienta; anteponerles un encabezado las falsearía como archivo escrito |
+| | **Contenido generado**: `data/catering/recetas/*.md` (corpus del RAG, se regenera de `src/catalogo/datos.py`) y `docs/referencias/*` (los genera `scripts/referencias_cruzadas.py`) |
+| | **Origen externo que se conserva tal cual**: `docs/PROPUESTA.txt` (diseño acordado con el grupo) y la pauta del curso |
+| | **Punteros de una línea**: `CLAUDE.md` |
+| | **Lo que se inyecta en otra superficie**: `.github/pull_request_template.md` lo lleva como **comentario HTML invisible**, porque su contenido pasa a ser el cuerpo de cada PR |
+| | Lo **gitignored** (`.env`, `CREDENCIALES.txt`): nunca se versiona |
+
+**Mecanismo** (antes era manual, de ahí que se colara):
+
+```bash
+uv run python tools/aplicar_encabezados.py --check            # todo el repo, valida los 6 campos
+uv run python tools/aplicar_encabezados.py --check --staged   # solo lo que vas a commitear
+```
+
+El `pre-commit` corre la variante `--staged` y frena el commit si a un archivo nuevo o modificado le
+falta un campo. 🚧 **Sigue pendiente**: nada *sella* la fecha de `Última modificación` (se escribe a
+mano, y puede mentir). Riesgo conocido del manual central.
+
+**Deuda declarada:** el barrido completo (`--check` sin `--staged`) reporta hoy **69 archivos**
+—bitácora de los registros 0001–0016, y documentos de `docs/` y `deploy/` escritos antes de que el
+encabezado tuviera 6 campos—. **No se reescriben en masa a propósito**: tocar la bitácora de trabajo ya
+cerrado le pondría una fecha de modificación que no ocurrió, y el valor de esos registros es ser fieles
+a cuando se escribieron. Se corrigen **cuando se vuelva a tocar cada archivo**, que es lo que el
+`pre-commit` garantiza de aquí en adelante.
 
 ### 4.2. Documentación en el código
 Toda función no trivial lleva docstring con **Objetivo / Entrada / Salida** y qué errores lanza. No se
@@ -213,14 +242,16 @@ se decide, y recién entonces se mergea y despliega.** Cada PR que se mergea dej
   revisión es **más estricta** y no se mergea con dudas.
 
 **Paso 2 — ¿Rompe algo? (verificar, no suponer).**
-- El **CI** (`.github/workflows/ci.yml`) ya corrió en el PR: `pruebas` (suite) y `secretos` deben estar en
+- El **CI** (`.github/workflows/ci.yml`) ya corrió en el PR: «Pruebas (offline)» y «Escaneo de secretos» deben estar en
   **✅**. Es requisito, pero **no reemplaza** mirar el diff. **Nota:** GitHub cobra la *branch protection*
   en repos privados, así que el ✅/❌ es **informativo** (no bloquea el botón de merge); hacerlo cumplir es
   responsabilidad del PM al mergear (por eso es el único que mergea).
 - Ante la duda, traer la rama y correr la suite **offline**: `git fetch` + checkout de la rama del PR +
   `uv run pytest -q` → **verde**, y sigue corriendo **sin red ni Postgres**.
 - Pasar el **DoD** (§13) punto por punto: sin secretos, sin SQLite, aislamiento respetado, todo en
-  **español**, `.env.example`/`tfc2.env.example` al día, documentación afectada actualizada.
+  **español**, `.env.example`/`tfc2.env.example` al día, documentación afectada actualizada. Quien abre
+  el PR ya lo tuvo delante: [`.github/pull_request_template.md`](../../.github/pull_request_template.md)
+  lo trae como checkboxes. Que lo haya marcado **no** reemplaza verificarlo.
 
 **Paso 3 — Cómo abordarlo (clasificar y actuar).**
 - **Verde** (cumple DoD + CI/suite verde + no rompe + sin dudas en zona sensible): **mergear a `main`** y
@@ -337,6 +368,7 @@ Aquí **no se repiten**.
 - [ ] Docstrings Objetivo/Entrada/Salida en toda función no trivial (§4.2)
 - [ ] Rutas/constantes nuevas desde el entorno o el almacén de config, nunca literales dispersos (§5)
 - [ ] Variables de entorno nuevas en `.env.example` **y** `deploy/tfc2.env.example`, mismo commit (§5)
+- [ ] Dependencias nuevas en `pyproject.toml` **y** `requirements.txt`, sin divergir (§2.1)
 - [ ] Tests agregados/actualizados y **`uv run pytest -q` en verde** (§6)
 - [ ] La suite sigue corriendo **sin red ni Postgres** (§6)
 - [ ] Sin secretos ni datos reales en el repo; sin datos sensibles en logs (§5, §9)

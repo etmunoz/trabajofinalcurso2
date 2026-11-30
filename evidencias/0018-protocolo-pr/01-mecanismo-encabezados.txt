@@ -1,0 +1,48 @@
+$ prueba del mecanismo de encabezados (pre-commit, reglas §4.1)
+  Las pruebas 1-2 usan un archivo temporal; NO se corre el aplicador sobre todo el repo
+  (hacerlo reescribiría la bitácora histórica, que es justo lo que se decidió no tocar).
+
+--- 1. un .py SIN encabezado en el índice: debe FALLAR ---
+Encabezado ausente o incompleto (reglas §4.1 pide 6 campos):
+  src/_prueba.py
+
+  Arréglalo con:  uv run python tools/aplicar_encabezados.py
+    código de salida: 1
+
+--- 2. ida y vuelta: el aplicador escribe y el --check lo acepta (markup y almohadilla) ---
+    docs/_prueba.md      escrito → --check: PASA
+        <!--encabezado-grupo-->
+        > **Archivo:** `docs/_prueba.md`  
+        > **Objetivo:** Prueba  
+        > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
+        > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
+        > **Creación:** 20261130 1800 · **Última modificación:** 20261130 1800
+        <!--/encabezado-grupo-->
+
+    src/_prueba.py       escrito → --check: PASA
+        # --8<-- encabezado-grupo
+        # Archivo: src/_prueba.py
+        # Objetivo: _prueba.py del proyecto.
+        # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+        # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+        # Creación: 20261130 1800
+        # Última modificación: 20261130 1800
+
+--- 3. exenciones declaradas en §4.1: no se reportan ---
+    ✓ ninguna exención aparece en el reporte
+
+--- 4. sintaxis del hook ---
+    bash -n hooks/pre-commit  ->  OK
+
+--- 5. deuda histórica declarada, por carpeta ---
+      16 respuestas/
+      16 prompts_ejecutados/
+      16 evidencias/
+      11 docs/
+       6 (raíz)
+       3 deploy/
+       1 hooks/
+    TOTAL: 69
+
+--- 6. suite ---
+    191 passed, 10 skipped in 5.58s
