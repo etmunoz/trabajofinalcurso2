@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 1933
-# Última modificación: 20261128
+# Última modificación: 20261130
 # --8<-- fin-encabezado-grupo
 
 """Coordinador · un SUPERVISOR que enruta la pregunta al agente remoto que corresponde.
@@ -33,7 +33,6 @@ from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
@@ -297,30 +296,11 @@ def _rama(estado: Estado) -> str:
 
 
 def _checkpointer():
-    """Objetivo: elegir el checkpointer del coordinador (memoria de corto plazo del hilo).
-    Con `PG_DSN` definido y Postgres alcanzable usa **PostgresSaver** — memoria DURABLE real que
-    sobrevive reinicios del gateway (a diferencia de `InMemorySaver`). Si `PG_DSN` no está o Postgres
-    no responde, cae a `InMemorySaver` (comportamiento previo) para NO tumbar el gateway. El
-    'agente_previo' sigue además en el store SQLite como respaldo determinista del seguimiento.
+    """Objetivo: checkpointer del coordinador (delegado en `src/memoria/checkpointer.py`).
     Salida: (checkpointer, etiqueta)."""
-    dsn = os.environ.get("PG_DSN", "").strip()
-    if not dsn:
-        return InMemorySaver(), "memoria"
-    try:
-        from psycopg_pool import ConnectionPool  # noqa: PLC0415
-        from langgraph.checkpoint.postgres import PostgresSaver  # noqa: PLC0415
+    from src.memoria.checkpointer import crear_checkpointer  # noqa: PLC0415
 
-        # timeout=5: si el PG_DSN quedara mal, el fallback a InMemorySaver ocurre rápido y el
-        # arranque del gateway no se cuelga esperando conexiones (por defecto serían ~30s).
-        pool = ConnectionPool(conninfo=dsn, max_size=10, open=True, timeout=5,
-                              kwargs={"autocommit": True, "prepare_threshold": 0})
-        cp = PostgresSaver(pool)
-        cp.setup()  # crea/migra las tablas del checkpointer (idempotente)
-        return cp, "postgres"
-    except Exception as e:  # noqa: BLE001 - si Postgres no está, el gateway sigue con memoria volátil
-        print(f"[coordinador] PG_DSN presente pero PostgresSaver no disponible "
-              f"({type(e).__name__}): uso InMemorySaver.")
-        return InMemorySaver(), "memoria"
+    return crear_checkpointer("coordinador")
 
 
 def _construir_grafo():

@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1534
-# Última modificación: 20261128
+# Última modificación: 20261130
 # --8<-- fin-encabezado-grupo
 
 """Cliente de Open-Meteo con la biblioteca estándar (sin dependencias ni API key).
@@ -80,7 +80,8 @@ def pronostico(lat: float, lon: float, dias: int = 7) -> dict:
     """Objetivo: clima actual + pronóstico diario para (lat, lon). Salida: {actual, dias:[...]}"""
     d = _get(FORECAST_URL, {
         "latitude": lat, "longitude": lon, "timezone": TZ, "forecast_days": dias,
-        "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code",
+        "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,"
+                 "precipitation_probability_max,wind_speed_10m_max",  # +2 campos: reglas C1/C2/C6
         "current_weather": "true",
     })
     diario = d.get("daily", {})
@@ -90,6 +91,8 @@ def pronostico(lat: float, lon: float, dias: int = 7) -> dict:
         dias_list.append({
             "fecha": f, "dia": dia_semana(f), "min_c": diario["temperature_2m_min"][i], "max_c": diario["temperature_2m_max"][i],
             "precip_mm": diario["precipitation_sum"][i], "codigo": cod, "condicion": condicion(cod),
+            "prob_lluvia": (diario.get("precipitation_probability_max") or [None] * (i + 1))[i],
+            "viento_kmh": (diario.get("wind_speed_10m_max") or [None] * (i + 1))[i],
         })
     cw = d.get("current_weather", {})
     return {
