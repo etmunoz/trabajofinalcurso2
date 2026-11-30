@@ -1,10 +1,10 @@
 # --8<-- encabezado-grupo
 # Archivo: src/canales/grafo_imagen.py
-# Objetivo: Diagrama del grafo del coordinador (Mermaid) y su PNG para embeber en el correo.
+# Objetivo: Diagrama del grafo del agente principal (agente_catering) (Mermaid) y su PNG para embeber en el correo.
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1552
-# Última modificación: 20261128
+# Última modificación: 20261130
 # --8<-- fin-encabezado-grupo
 
 """Diagrama del flujo del coordinador para el pie del correo.
@@ -18,22 +18,31 @@ from __future__ import annotations
 import os
 
 _RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CACHE = os.environ.get("GRAFO_PNG", os.path.join(_RAIZ, "logs", "grafo_coordinador.png"))
+CACHE = os.environ.get("GRAFO_PNG", os.path.join(_RAIZ, "logs", "grafo_catering.png"))
 
-# Flujo real del supervisor (src/coordinador/graph.py): guardia_entrada -> enrutar -> consultar|sin_agente -> guardia_salida
+# Flujo real del agente principal (src/agente_catering/graph.py): router + worker ReAct.
 MERMAID = """graph TD
   START([inicio]) --> GE[guardia_entrada]
-  GE -->|ok| EN[enrutar]
-  GE -->|bloqueado| GS[guardia_salida]
-  EN -->|consultar| CO[consultar]
-  EN -->|sin_agente| SA[sin_agente]
-  CO --> GS
-  SA --> GS
-  GS --> FIN([fin])"""
+  GE -->|bloqueado| RE[registrar_ejecucion]
+  GE -->|ok| CL{clasificar: router}
+  CL -->|fuera_alcance| RL[respuesta_limite]
+  CL -->|confirmar| FP[flujo_pedido: permisos L7-L9 / interrupt]
+  CL -->|consultar| RM[react_modelo]
+  CL -->|cotizar / modificar| EX[extraer_datos] --> VL[validar_limites]
+  VL -->|no cumple / falta dato| RE
+  VL -->|ok| RM
+  RM -->|tool_calls| HE[herramientas: costeo, clima A2A/MCP, reglas, logistica, RAG, GraphRAG]
+  HE -->|sigue| RM
+  RM -->|parada P1/P2| AR[armar_cotizacion / responder_consulta]
+  HE -->|parada P3/P4| AR
+  RL --> RE
+  FP --> RE
+  AR --> RE
+  RE --> GS[guardia_salida] --> FIN([fin])"""
 
 
 def mermaid_coordinador() -> str:
-    """Objetivo: el diagrama Mermaid del coordinador (texto)."""
+    """Objetivo: el diagrama Mermaid del agente principal (texto)."""
     return MERMAID
 
 

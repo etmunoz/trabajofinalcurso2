@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1552
-# Última modificación: 20261128
+# Última modificación: 20261130
 # --8<-- fin-encabezado-grupo
 
 """Frontend web como BFF (Backend for Frontend), con la biblioteca estándar.
@@ -22,6 +22,7 @@ import hmac
 import html
 import json
 import os
+import re
 import secrets
 import sys as _sys
 import time
@@ -189,7 +190,7 @@ function meta(n){n=(n||"").toLowerCase();
  if(n.includes("meteor")||n.includes("clima")||n.includes("meteo"))return{e:"⛅",c:"#22d3ee"};
  if(n.includes("admin"))return{e:"🧭",c:"#a78bfa"};
  return{e:"🍽️",c:"#9aa3b6"};}
-const PASOS={"guardia_entrada":{i:"🛡️",t:"Guardia de entrada",c:"#fbbf24"},"guardia_entrada:bloqueado":{i:"🛑",t:"Bloqueado (guardrail)",c:"#f87171"},"supervisor":{i:"🧭",t:"Supervisor (decide)",c:"#7c5cff"},"agente_local":{i:"🏠",t:"Agente local",c:"#34d399"},"agente_remoto":{i:"🌐",t:"Agente remoto",c:"#22d3ee"},"fallback_local":{i:"🏠",t:"Réplica local",c:"#fb923c"},"agente_no_disponible":{i:"⚠️",t:"Agente no disponible",c:"#fb923c"},"no_autorizado":{i:"🔒",t:"No autorizado",c:"#f87171"},"sin_agente":{i:"🤷",t:"Sin agente",c:"#9aa3b6"},"guardia_salida":{i:"🛡️",t:"Guardia de salida",c:"#fbbf24"}};
+const PASOS={"guardia_entrada":{i:"🛡️",t:"Guardia de entrada",c:"#fbbf24"},"guardia_entrada:bloqueado":{i:"🛑",t:"Bloqueado (guardrail)",c:"#f87171"},"supervisor":{i:"🧭",t:"Supervisor (decide)",c:"#7c5cff"},"agente_local":{i:"🏠",t:"Agente local",c:"#34d399"},"agente_remoto":{i:"🌐",t:"Agente remoto",c:"#22d3ee"},"fallback_local":{i:"🏠",t:"Réplica local",c:"#fb923c"},"agente_no_disponible":{i:"⚠️",t:"Agente no disponible",c:"#fb923c"},"no_autorizado":{i:"🔒",t:"No autorizado",c:"#f87171"},"sin_agente":{i:"🤷",t:"Sin agente",c:"#9aa3b6"},"guardia_salida":{i:"🛡️",t:"Guardia de salida",c:"#fbbf24"},"router":{i:"🧭",t:"Router (intención)",c:"#7c5cff"},"extraer_datos":{i:"📝",t:"Extraer datos del evento",c:"#22d3ee"},"validar_limites":{i:"📏",t:"Validar límites L1–L3",c:"#22d3ee"},"pedir_dato":{i:"❓",t:"Pedir dato faltante",c:"#9aa3b6"},"react":{i:"🔁",t:"ReAct: el modelo decide",c:"#7c5cff"},"herramienta":{i:"🛠️",t:"Herramienta",c:"#34d399"},"parada_P3":{i:"⛔",t:"Parada P3 (falla repetida)",c:"#fb923c"},"parada_P4":{i:"⛔",t:"Parada P4 (fuera de límite)",c:"#fb923c"},"completado":{i:"🧩",t:"Completado por ruta determinista",c:"#fb923c"},"armar_cotizacion":{i:"🧾",t:"Armar cotización",c:"#34d399"},"responder_consulta":{i:"💬",t:"Responder consulta",c:"#34d399"},"respuesta_limite":{i:"🚫",t:"Fuera de alcance",c:"#f87171"},"flujo_pedido":{i:"📦",t:"Flujo de pedido",c:"#22d3ee"},"control_permisos":{i:"🔒",t:"Control de permisos L7/L8",c:"#f87171"},"interrupt":{i:"✋",t:"Aprobación humana (interrupt)",c:"#fbbf24"},"confirmar_pedido":{i:"✅",t:"Confirmar pedido",c:"#34d399"},"enviar_cotizacion":{i:"✉️",t:"Enviar cotización",c:"#22d3ee"},"registrar_ejecucion":{i:"🗂️",t:"Registrar ejecución",c:"#9aa3b6"}};
 function _mdEsc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function _mdInline(t){t=_mdEsc(t);t=t.replace(/`([^`]+)`/g,"<code>$1</code>");t=t.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");t=t.replace(/__([^_]+)__/g,"<strong>$1</strong>");t=t.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,"$1<em>$2</em>");return t;}
 function mdToHtml(src){const lines=(src||"").split(/\r?\n/);let out="",para=[],i=0;function flush(){if(para.length){out+="<p>"+para.map(_mdInline).join("<br>")+"</p>";para=[];}}while(i<lines.length){const ln=lines[i];const mh=ln.match(/^\s*(#{1,4})\s+(.*)$/);const mu=ln.match(/^\s*[\*\-•]\s+(.*)$/);const mo=ln.match(/^\s*\d+[\.\)]\s+(.*)$/);if(mh){flush();const lv=Math.min(mh[1].length+2,6);out+="<h"+lv+">"+_mdInline(mh[2])+"</h"+lv+">";i++;continue;}if(mu||mo){flush();const ol=!!mo;const items=[];while(i<lines.length){const u=lines[i].match(/^\s*[\*\-•]\s+(.*)$/);const o=lines[i].match(/^\s*\d+[\.\)]\s+(.*)$/);if(ol&&o){items.push(o[1]);i++;}else if(!ol&&u){items.push(u[1]);i++;}else break;}out+="<"+(ol?"ol":"ul")+">"+items.map(x=>"<li>"+_mdInline(x)+"</li>").join("")+"</"+(ol?"ol":"ul")+">";continue;}if(ln.trim()===""){flush();i++;continue;}para.push(ln);i++;}flush();return out;}
@@ -205,12 +206,12 @@ function burbuja(cls,texto,nombre,d){
  m.appendChild(av);m.appendChild(bub);chat.appendChild(m);chat.scrollTop=chat.scrollHeight;return bub;}
 function typing(){const e=chat.querySelector(".empty");if(e)e.remove();const m=document.createElement("div");m.className="msg bot";m.id="typing";m.innerHTML="<div class=\"av\">🧭</div><div class=\"bub\"><div class=\"typing\"><span></span><span></span><span></span></div></div>";chat.appendChild(m);chat.scrollTop=chat.scrollHeight;}
 function pintarRuteo(d){ruteo.innerHTML="";const mt=meta(d.elegido);
- const dec=document.createElement("div");dec.className="decide";const el=d.elegido&&d.elegido!=="ninguno"?d.elegido:"ninguno (sin agente)";
- dec.innerHTML="<div class=\"lbl\">Agente elegido por el supervisor</div><div class=\"agente\"><span class=\"av\" style=\"background:linear-gradient(135deg,"+mt.c+",rgba(255,255,255,.08))\">"+mt.e+"</span>"+el+"</div>"+(d.motivo?"<div class=\"motivo\">«"+d.motivo+"»</div>":"");
+ const dec=document.createElement("div");dec.className="decide";const el=d.intencion?("agente_catering → "+d.intencion):(d.elegido&&d.elegido!=="ninguno"?d.elegido:"ninguno (sin agente)");
+ dec.innerHTML="<div class=\"lbl\">Intención elegida por el router</div><div class=\"agente\"><span class=\"av\" style=\"background:linear-gradient(135deg,"+mt.c+",rgba(255,255,255,.08))\">"+mt.e+"</span>"+el+"</div>"+(d.motivo?"<div class=\"motivo\">«"+d.motivo+"»</div>":"");
  ruteo.appendChild(dec);
- if(d.origen){const det=document.createElement("div");det.style.cssText="padding:10px 12px;border:1px solid var(--panel-brd);border-radius:12px;background:var(--soft);font-size:12px";det.innerHTML="<div style=\"text-transform:uppercase;letter-spacing:.04em;opacity:.55;font-size:11px;margin-bottom:6px\">Antecedentes</div><div style=\"display:flex;justify-content:space-between\"><span style=\"opacity:.6\">Origen</span><code>"+d.origen+"</code></div>";ruteo.appendChild(det);}
+ if(d.origen){const det=document.createElement("div");det.style.cssText="padding:10px 12px;border:1px solid var(--panel-brd);border-radius:12px;background:var(--soft);font-size:12px";det.innerHTML="<div style=\"text-transform:uppercase;letter-spacing:.04em;opacity:.55;font-size:11px;margin-bottom:6px\">Antecedentes</div><div style=\"display:flex;justify-content:space-between\"><span style=\"opacity:.6\">Origen</span><code>"+d.origen+"</code></div>"+(d.id_ejecucion?"<div style=\"display:flex;justify-content:space-between\"><span style=\"opacity:.6\">id de ejecución</span><code>"+d.id_ejecucion+"</code></div>":"")+(d.modelo_usado?"<div style=\"display:flex;justify-content:space-between\"><span style=\"opacity:.6\">Modelo</span><code>"+d.modelo_usado+"</code></div>":"")+(d.rol?"<div style=\"display:flex;justify-content:space-between\"><span style=\"opacity:.6\">Rol</span><code>"+d.rol+"</code></div>":"");ruteo.appendChild(det);}
  const steps=document.createElement("div");steps.className="steps";
- (d.ruta||[]).forEach((p,idx)=>{const info=PASOS[p]||{i:"•",t:p,c:"#9aa3b6"};const s=document.createElement("div");s.className="step";s.style.animationDelay=(idx*0.08)+"s";s.innerHTML="<span class=\"ic\" style=\"background:"+info.c+"22;border:1px solid "+info.c+"55\">"+info.i+"</span><div><div class=\"nm\">"+info.t+"</div><div class=\"tag\"><code>"+p+"</code></div></div>";steps.appendChild(s);if(idx<d.ruta.length-1){const l=document.createElement("div");l.className="line";steps.appendChild(l);}});
+ (d.ruta||[]).forEach((p,idx)=>{const info=PASOS[p]||PASOS[p.split(":")[0]]||{i:"•",t:p,c:"#9aa3b6"};const s=document.createElement("div");s.className="step";s.style.animationDelay=(idx*0.08)+"s";s.innerHTML="<span class=\"ic\" style=\"background:"+info.c+"22;border:1px solid "+info.c+"55\">"+info.i+"</span><div><div class=\"nm\">"+info.t+"</div><div class=\"tag\"><code>"+p+"</code></div></div>";steps.appendChild(s);if(idx<d.ruta.length-1){const l=document.createElement("div");l.className="line";steps.appendChild(l);}});
  ruteo.appendChild(steps);}
 async function cargarChips(){try{const r=await fetch("api/agentes");if(!r.ok)return;const j=await r.json();const ags=j.agentes||[];document.getElementById("chips").innerHTML=ags.map(a=>{const mt=meta(a.nombre);return "<div class=\"chip\"><span class=\"dot\"></span>"+mt.e+" "+a.nombre+"</div>";}).join("");}catch(e){}}
 document.getElementById("form").addEventListener("submit",async(e)=>{e.preventDefault();const inp=document.getElementById("inp"),btn=document.getElementById("btn");const texto=inp.value.trim();if(!texto)return;inp.value="";btn.disabled=true;burbuja("me",texto);historial.push({rol:"me",texto});typing();
@@ -490,6 +491,9 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/mi-correo": "/mi-correo"}
         if ruta in mapa:
             return self._html(*_proxy("GET", mapa[ruta], usuario=usuario), ctype="application/json")
+        # Registro de la pauta visible desde el sitio (P3): /api/ejecuciones/<id> y /api/cotizaciones/<n>
+        if m := re.fullmatch(r"/api/(ejecuciones/[0-9a-f-]{10,40}|cotizaciones/\d{1,9})", ruta):
+            return self._html(*_proxy("GET", "/" + m.group(1), usuario=usuario), ctype="application/json")
         return self._json(404, {"error": "no encontrado"})
 
     def do_POST(self):  # noqa: N802
