@@ -162,9 +162,9 @@ El `pre-commit` corre la variante `--staged` y frena el commit si a un archivo n
 falta un campo. 🚧 **Sigue pendiente**: nada *sella* la fecha de `Última modificación` (se escribe a
 mano, y puede mentir). Riesgo conocido del manual central.
 
-**Deuda declarada:** el barrido completo (`--check` sin `--staged`) reporta hoy **69 archivos**
-—bitácora de los registros 0001–0016, y documentos de `docs/` y `deploy/` escritos antes de que el
-encabezado tuviera 6 campos—. **No se reescriben en masa a propósito**: tocar la bitácora de trabajo ya
+**Deuda declarada:** el barrido completo reporta **73 archivos** (medido el 2026-11-30, después del PR #3). La cifra se mueve con cada registro nuevo de bitácora; para recontarla:
+`uv run python tools/aplicar_encabezados.py --check`. Son la bitácora de los registros ya cerrados y los documentos de `docs/` y `deploy/` escritos antes de
+que el encabezado tuviera 6 campos. **No se reescriben en masa a propósito**: tocar la bitácora de trabajo ya
 cerrado le pondría una fecha de modificación que no ocurrió, y el valor de esos registros es ser fieles
 a cuando se escribieron. Se corrigen **cuando se vuelva a tocar cada archivo**, que es lo que el
 `pre-commit` garantiza de aquí en adelante.
