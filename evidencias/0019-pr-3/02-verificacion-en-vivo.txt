@@ -1,0 +1,80 @@
+$ verificación en vivo tras el reinicio · 2026-11-30 · https://sabores.etmk.cl (VPS web6)
+
+--- 1. servicios tras el reinicio del PM ---
+  tfc2-langgraph   active   Mon 2026-11-30 21:15:14 UTC
+  tfc2-fichas      active   Mon 2026-11-30 21:15:22 UTC
+  tfc2-api         active   Mon 2026-11-30 21:15:14 UTC
+  tfc2-web         active   Mon 2026-11-30 21:15:14 UTC
+  tfc2-monitor     active   Mon 2026-11-30 21:15:14 UTC
+  tfc2-admin       active   Mon 2026-11-30 21:15:14 UTC
+  puertos LISTEN: 127.0.0.1: 2027, 8820, 8821, 8822, 8823
+
+--- 2. criterio 4a · acceso al gateway ---
+  POST /consulta sin clave        -> 401
+  POST /consulta con clave mala   -> 401
+  GET  /salud                     -> 200
+  GET  /agentes con clave         -> 200  (agente_cocinachilena, agente_meteorologia,
+                                           agente_administrador, meteo_mcp)
+
+--- 3. criterios 1, 2, 3 · cotización end-to-end REAL (modelo y clima en vivo) ---
+  entrada: "Cotiza un matrimonio para 80 personas el sábado en Pirque, al aire libre, de día.
+            Entrada empanadas de pino, fondo lomo saltado, acompañamiento arroz chaufa."
+
+  id_ejecucion: 20261130-181624-ab23a42004b5
+  ruta: guardia_entrada -> router:cotizar -> extraer_datos -> validar_limites:ok
+        -> react:paso1 -> herramienta:costear_menu
+        -> react:paso2 -> herramienta:consultar_clima_evento
+        -> react:paso3 -> herramienta:aplicar_reglas_clima
+        -> react:paso4 -> herramienta:calcular_logistica
+        -> react:paso5:parada_P1 -> armar_cotizacion
+
+  COTIZACIÓN N° 1 (v1) · borrador
+  Evento: 2026-12-05 · Pirque · 80 personas · al aire libre · de día
+  Menú:  Empanadas de pino (chilena) $72.133 · Arroz chaufa (china) $72.600
+         · Lomo saltado (peruana) $154.500
+         Subtotales: chilena $72.133 · china $72.600 · peruana $154.500
+  Logística: garzones x6 $270.000 · vajilla x80 $120.000 · traslado $60.000
+             · carpa x80 $480.000 (OPCIONAL, no suma), C2
+  Condición climática (fuente: agente meteorologia vía A2A):
+             Llovizna débil, 16.7-27.4 °C, lluvia 0.9 mm (55 %)  -> [C2]
+
+  Los tres criterios quedan demostrados en una sola corrida: enrutamiento (router:cotizar),
+  ReAct con parada explícita (5 pasos -> parada_P1) y delegación A2A con efecto real en el
+  resultado (el 55 % de lluvia disparó C2 y metió la carpa como línea opcional).
+
+--- 4. criterio 6 · la misma fila en el registro ---
+  GET /ejecuciones/20261130-181624-ab23a42004b5
+    id           : 20261130-181624-ab23a42004b5
+    usuario      : ezequiel          rol: supervisor
+    intencion    : cotizar
+    herramientas : costear_menu, consultar_clima_evento, aplicar_reglas_clima, calcular_logistica
+    delegaciones : A2A: agente meteorologia vía A2A
+    reglas_clima : C2
+    desenlace    : ok (P1)           duracion_ms: 8401
+  y el mismo id aparece en el monitor (:8822/ejecuciones).
+
+--- 5. criterio 4d · roles y anti-IDOR, contra el sistema corriendo ---
+  POST /aprobar con gustavo (user -> vendedor)          -> 403
+  POST /aprobar sin X-Usuario (anónimo)                 -> 403
+  GET  /ejecuciones/<id de ezequiel> pedida por gustavo -> 404  (no 403: no filtra existencia)
+
+  Mapeo de roles (src/config/usuarios.py::rol_de): 'admin'/'supervisor' -> supervisor;
+  cualquier otro o desconocido -> vendedor (mínimo privilegio). Sembrados: ezequiel=admin
+  (-> supervisor); cristobal, fabio, gustavo, jose = user (-> vendedor).
+
+--- 6. publicación: los tres sitios ---
+  https://sabores.etmk.cl            -> 302  (redirige al login)
+  https://monitorsabores.etmk.cl     -> 401  (Basic Auth)
+  https://administrasabores.etmk.cl  -> 401  (Basic Auth)
+  HTTP -> HTTPS: 301 en los tres.
+  Cabeceras en sabores: HSTS max-age=31536000; includeSubDomains · X-Frame-Options: DENY
+                        · X-Content-Type-Options: nosniff · Referrer-Policy: same-origin
+                        · Server: tfc2 (no revela BaseHTTP/Python)
+  Certificado propio y correcto por SNI en los tres subdominios.
+
+--- 7. dos cosas a anotar (ninguna bloquea) ---
+  a) administrasabores dio 000 desde el Mac: NO es del servidor, es el resolver del Mac
+     (getaddrinfo falla aunque dig responda). Es el gotcha de APRENDIZAJES §4. Con
+     --resolve ...:443:69.197.134.192 responde 401. Queda confirmado que la lección vigente.
+  b) `curl -I` (HEAD) al BFF devuelve 501: http.server no implementa do_HEAD. Cosmético
+     (GET responde bien), pero conviene saberlo antes de monitorizar con HEAD.

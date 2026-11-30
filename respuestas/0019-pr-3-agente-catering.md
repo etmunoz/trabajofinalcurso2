@@ -40,22 +40,33 @@ y se verificó con `grep` que **no subía** ningún `.env`, `CREDENCIALES.txt`, 
 En la VPS: `uv sync` y una prueba de humo con el entorno real de `/etc/tfc2.env` — los seis módulos
 nuevos (incluido `src.api.app`) importan sin error.
 
-## ⏳ Lo que falta, y quién lo hace
+## Reinicio y verificación en vivo
 
-**El reinicio de los servicios es del PM** (`web6` no tiene sudo). A diferencia del PR #2, este trae
-**cambios de runtime**: sin reinicio, el código nuevo está en disco pero no en servicio.
+El PM reinició los seis servicios (2026-11-30 21:15 UTC) y se tomó la verificación contra el
+sistema corriendo, con el **modelo y el clima reales**:
 
-```bash
-sudo systemctl restart tfc2-langgraph tfc2-fichas tfc2-api tfc2-web tfc2-monitor tfc2-admin
-```
+- **Seguridad:** `/consulta` sin clave y con clave mala → **401**. `/aprobar` con un vendedor y
+  con anónimo → **403**. Ejecución ajena → **404** (no 403, para no filtrar existencia).
+- **Una sola cotización demuestra tres criterios**: enrutamiento (`router:cotizar`), ReAct con
+  parada explícita (5 pasos → `parada_P1`) y delegación A2A **con efecto real** — el especialista
+  devolvió llovizna 0.9 mm al 55 %, eso disparó la regla **C2** y metió la carpa como línea
+  opcional en la cotización.
+- **Registro:** `GET /ejecuciones/<id>` devuelve la fila con intención, herramientas,
+  delegaciones, reglas aplicadas, desenlace `ok (P1)` y duración; el mismo id se ve en el monitor.
+- **Publicación:** los tres sitios responden, HTTP→HTTPS 301, HSTS y cabeceras de seguridad
+  puestas, certificado propio por SNI en cada subdominio.
 
-Con los servicios arriba queda por tomar la verificación en vivo, que cierra tanto este registro como
-las columnas «En vivo» de `evidencias/entrega/EVIDENCIAS.md`: `curl` 401/200 al gateway, una cotización
-end-to-end con su `id_ejecucion` visible en el monitor, y `tools/qa_entrega.py` con `QA_USUARIO`/
-`QA_CLAVE` (las tiene el PM; no pasan por el chat).
+Detalle literal en [`evidencias/0019-pr-3/02-verificacion-en-vivo.txt`](../evidencias/0019-pr-3/02-verificacion-en-vivo.txt).
 
 ## Nivel de estado (reglas §7)
 
-**3/3** para lo verificado antes del merge y para la llegada del código a la VPS (hay cifra y comando
-en la evidencia). **0/3 para «funciona en vivo»**: no se ha observado el sistema nuevo corriendo,
-porque falta el reinicio. No se declara lo contrario.
+**3/3 — funciona.** Se observó el sistema nuevo corriendo en producción. Antes del reinicio este
+registro declaraba 0/3 en vivo; ahora hay cifra, comando y salida.
+
+## Lo que queda anotado
+
+- `administrasabores.etmk.cl` dio `000` desde el Mac: es el **resolver del Mac**, no el servidor
+  (APRENDIZAJES §4). Con `--resolve` responde 401.
+- `curl -I` (HEAD) al BFF devuelve **501**: `http.server` no implementa `do_HEAD`. Cosmético.
+- Falta cerrar las columnas «En vivo» de `evidencias/entrega/EVIDENCIAS.md` para los criterios 5
+  (fallo provocado) y las ampliaciones, y correr `tools/qa_entrega.py` con `QA_USUARIO`/`QA_CLAVE`.

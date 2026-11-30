@@ -71,16 +71,29 @@ imports con el entorno real de /etc/tfc2.env:
 Estado de los servicios **antes** del reinicio (código viejo aún en memoria):
 `gateway /salud 200 · /agentes 401 · web 302 · monitor 401 · admin 401`.
 
-## ⏳ Pendiente: reinicio y verificación en vivo
+## ✅ Reinicio y verificación en vivo (completado)
 
-El reinicio **lo hace el PM** (`web6` no tiene sudo; reglas y APRENDIZAJES §0.4). Este PR **sí** trae
-cambios de runtime, así que el reinicio es necesario para que el código nuevo entre en servicio:
+El PM reinició los seis servicios el 2026-11-30 21:15 UTC. La verificación completa, con sus
+salidas literales, está en [`02-verificacion-en-vivo.txt`](02-verificacion-en-vivo.txt). Resumen:
 
-```bash
-sudo systemctl restart tfc2-langgraph tfc2-fichas tfc2-api tfc2-web tfc2-monitor tfc2-admin
-```
+| Criterio de la pauta | Resultado en vivo |
+|---|---|
+| 4a · acceso | `/consulta` sin clave **401**, con clave mala **401**, `/salud` **200**, `/agentes` con clave **200** |
+| 1 · dos recorridos | `router:cotizar` con su ruta completa (la consulta sin clima está en el eval offline) |
+| 2 · ReAct con parada | 5 pasos → **`parada_P1`**, con las 4 herramientas encadenadas |
+| 3 · delegación A2A | encargo a `agente_meteorologia`, respuesta real (llovizna 0.9 mm, 55 %) y **efecto**: regla **C2** → carpa como línea opcional |
+| 4d · roles | `/aprobar` con vendedor **403**, anónimo **403** |
+| 4d · anti-IDOR | ejecución ajena **404** (no 403: no filtra existencia) |
+| 6 · registro | `GET /ejecuciones/<id>` devuelve intención, ruta, herramientas, delegaciones, reglas, desenlace `ok (P1)` y 8401 ms; el mismo id aparece en el monitor |
+| publicación | los tres sitios responden (302 / 401 / 401), HTTP→HTTPS 301, HSTS y cabeceras puestas, certificado propio por SNI |
 
-Después se completa aquí: estado de los 5 servicios, `curl` 401/200 al gateway, una cotización
-end-to-end con su `id_ejecucion` visible en el monitor, y el QA en vivo con
-`QA_USUARIO=… QA_CLAVE=… uv run python tools/qa_entrega.py` (las credenciales las tiene el PM; no
-pasan por aquí). Eso cierra también las columnas «En vivo» de `evidencias/entrega/EVIDENCIAS.md`.
+**Nivel de estado (reglas §7): 3/3 — funciona.** Se observó el sistema nuevo corriendo en
+producción, con el modelo y el clima **reales**, no simulados.
+
+## Dos cosas anotadas, ninguna bloquea
+
+1. `administrasabores.etmk.cl` dio `000` desde el Mac. **No es del servidor**: es el resolver del
+   Mac fallando (`getaddrinfo`) aunque `dig` responda — el gotcha de APRENDIZAJES §4. Forzando la
+   IP con `--resolve` responde **401**. La lección sigue vigente y queda confirmada.
+2. `curl -I` (HEAD) al BFF devuelve **501**: `http.server` no implementa `do_HEAD`. Es cosmético
+   (GET responde bien), pero conviene saberlo antes de monitorizar con HEAD.
