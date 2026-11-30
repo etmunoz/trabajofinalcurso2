@@ -1,15 +1,16 @@
 # --8<-- encabezado-grupo
 # Archivo: src/canales/monitor.py
-# Objetivo: Monitor/backoffice: accesos, despachos, destinatarios, historial, estado Gemini y config web de secretos.
+# Objetivo: Monitor/backoffice: ejecuciones del agente principal, aprobación humana de pedidos, accesos, despachos, destinatarios, historial, estado Gemini y config web de secretos.
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1629
-# Última modificación: 20261128
+# Última modificación: 20261130
 # --8<-- fin-encabezado-grupo
 
 """Monitor/backoffice de operación (stdlib http.server, login Basic Auth).
 
-Vistas: `/` (panel: estado de la clave Gemini, accesos 200/401, despachos, allowlist, historial) y
+Vistas: `/` (panel: pedidos pendientes con Aprobar/Rechazar → gateway `POST /aprobar`, cotizaciones, registro
+`ejecuciones` del agente principal, estado de la clave Gemini, accesos 200/401, despachos, allowlist, historial) y
 `/config` (ingreso ALTERNATIVO de secretos por web: GOOGLE_API_KEY, API_KEY, SMTP_PASS; el .env tiene
 prioridad). Cambiar la GOOGLE_API_KEY requiere reiniciar tfc2-langgraph y tfc2-api para aplicar.
 """
@@ -31,6 +32,8 @@ HOST = os.environ.get("MONITOR_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MONITOR_PORT", "8822"))
 USER = os.environ.get("MONITOR_USER", "")
 PASS = os.environ.get("MONITOR_PASS", "")
+API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8820").rstrip("/")
+SUPERVISOR_USUARIO = os.environ.get("SUPERVISOR_USUARIO", "")
 
 _ESTILO = """<style>
  body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:960px;margin:0 auto;padding:16px;color:#222;background:#fafafa}
@@ -69,7 +72,60 @@ def _tabla(cols, filas, claves) -> str:
     return f"<table><tr>{th}</tr>{trs}</table>"
 
 
-def _pagina_panel() -> bytes:
+def _seccion_catering(aviso: str = "") -> str:
+    """Objetivo: bloques del agente principal: pedidos pendientes (con aprobar/rechazar), cotizaciones y el
+    registro `ejecuciones` (qué flujo corrió y cómo terminó). Salida: HTML."""
+    from src.agente_catering import registro  # noqa: PLC0415
+
+    try:
+        pend = registro.cotizaciones("pendiente_aprobacion")
+        cots = registro.cotizaciones(n=20)
+        ejec = registro.ejecuciones(40)
+    except Exception as e:  # noqa: BLE001
+        return f"<div class=aviso>Registro del catering no disponible ({_html.escape(type(e).__name__)}).</div>"
+    filas = ""
+    for c in pend:
+        filas += (f"<tr><td>{c['id']}</td><td>{_html.escape(str(c['usuario']))}</td><td>{c['total']}</td>"
+                  f"<td>{c['descuento']}</td><td>{_html.escape(str(c['motivo'] or ''))}</td><td>"
+                  f"<form method=post action=aprobar style='display:flex;gap:6px'>"
+                  f"<input type=hidden name=id value={c['id']}>"
+                  f"<input name=supervisor value='{_html.escape(SUPERVISOR_USUARIO)}' placeholder='usuario supervisor' required>"
+                  f"<button name=aprobado value=1>Aprobar</button><button name=aprobado value=0>Rechazar</button>"
+                  f"</form></td></tr>")
+    tabla_pend = (f"<table><tr><th>N°</th><th>Vendedor</th><th>Total</th><th>Desc. %</th><th>Motivo</th><th>Decisión</th></tr>"
+                  f"{filas or '<tr><td colspan=6 class=vacio>&mdash; sin pedidos pendientes &mdash;</td></tr>'}</table>")
+    return f"""{aviso}
+<h2>Pedidos pendientes de aprobación (control humano)</h2>
+{tabla_pend}
+<h2>Cotizaciones y pedidos</h2>
+{_tabla(['N°','Usuario','Total','Desc. %','Estado','Motivo','Aprobado por','Versión','Fecha'], cots, ['id','usuario','total','descuento','estado','motivo','aprobado_por','version','ts'])}
+<h2>Ejecuciones del agente principal (registro)</h2>
+{_tabla(['id_ejecucion','Fecha','Usuario','Rol','Intención','Desenlace','Herramientas','Delegaciones','Reglas clima','Modelo','ms','Ruta'], ejec, ['id','ts','usuario','rol','intencion','desenlace','herramientas','delegaciones','reglas_clima','modelo_usado','duracion_ms','ruta'])}"""
+
+
+def _aprobar_via_gateway(idc: str, aprobado: bool, supervisor: str) -> str:
+    """Objetivo: enviar la decisión humana al gateway (`POST /aprobar`, X-API-Key + X-Usuario supervisor).
+    Salida: aviso HTML con el resultado."""
+    import json  # noqa: PLC0415
+    import urllib.error  # noqa: PLC0415
+    import urllib.request  # noqa: PLC0415
+
+    req = urllib.request.Request(f"{API_BASE}/aprobar", method="POST",
+                                 data=json.dumps({"id_cotizacion": int(idc), "aprobado": aprobado}).encode(),
+                                 headers={"Content-Type": "application/json", "X-API-Key": os.environ.get("API_KEY", ""),
+                                          "X-Usuario": supervisor})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            d = json.loads(r.read().decode() or "{}")
+        txt = f"Pedido {idc}: {d.get('estado') or d.get('error')}"
+    except urllib.error.HTTPError as e:
+        txt = f"Pedido {idc}: rechazado por el gateway ({e.code}: {e.read().decode()[:120]})"
+    except Exception as e:  # noqa: BLE001
+        txt = f"Pedido {idc}: gateway no disponible ({type(e).__name__})"
+    return f"<div class=aviso>{_html.escape(txt)}</div>"
+
+
+def _pagina_panel(aviso: str = "") -> bytes:
     r = memoria.resumen_accesos()
     dest = memoria.listar_destinatarios(solo_activos=False)
     html = f"""<!doctype html><html lang=es><head><meta charset=utf-8>
@@ -83,6 +139,7 @@ def _pagina_panel() -> bytes:
   <div class=card>Rechazados (401)<b class=no>{r['rechazado']}</b></div>
   <div class=card>Destinatarios<b>{len(dest)}</b></div>
 </div>
+{_seccion_catering(aviso)}
 <h2>Accesos al gateway (recientes)</h2>
 {_tabla(['Fecha','Metodo','Ruta','Status','API_KEY'], memoria.accesos(40), ['ts','metodo','ruta','status','con_api_key'])}
 <h2>Despachos de correo</h2>
@@ -165,6 +222,12 @@ class Handler(BaseHTTPRequestHandler):
                 if val:
                     ajustes.set(clave, val)
             return self._html(200, _pagina_config(guardado=True))
+        if self.path in ("/aprobar", "/aprobar/"):
+            n = int(self.headers.get("Content-Length", "0"))
+            datos = urllib.parse.parse_qs(self.rfile.read(n).decode()) if n else {}
+            aviso = _aprobar_via_gateway(datos.get("id", ["0"])[0], datos.get("aprobado", ["0"])[0] == "1",
+                                         (datos.get("supervisor", [""])[0] or "").strip())
+            return self._html(200, _pagina_panel(aviso))
         return self._html(404, b"<p>no encontrado</p>")
 
     def log_message(self, *a):

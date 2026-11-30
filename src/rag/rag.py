@@ -4,7 +4,7 @@
 # Proyecto: Recetario para Servicios de Catering
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261127
-# Última modificación: 20261128
+# Última modificación: 20261130
 # --8<-- fin-encabezado-grupo
 
 """RAG reutilizable (vector store + búsqueda semántica). **Capacidad de infraestructura**: no está
@@ -26,7 +26,7 @@ Variables de entorno:
   REDIS_URL           conexión a Redis (def. redis://localhost:6379)  [solo backend redis]
   REDIS_INDEX         nombre del índice vectorial (def. tfc2_catering_rag) [solo backend redis]
   MODELO_EMBEDDINGS   modelo de embeddings de Gemini (def. models/gemini-embedding-001)
-  RAG_DOCS            carpeta de documentos a indexar (def. data/rag)
+  RAG_DOCS            carpeta de documentos a indexar (def. data/catering: recetas/ y politicas/)
 """
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ BACKEND = (
 )
 LOCAL_FILE = Path(os.environ.get("RAG_LOCAL_FILE", RAIZ / "logs" / "rag.json"))
 REDIS_INDEX = _config_store("REDIS_INDEX") or os.environ.get("REDIS_INDEX") or "tfc2_catering_rag"
-CARPETA_DOCS = Path(os.environ.get("RAG_DOCS", RAIZ / "data" / "rag"))
+CARPETA_DOCS = Path(os.environ.get("RAG_DOCS", RAIZ / "data" / "catering"))  # recetas/ + politicas/
 
 
 def _embeddings():

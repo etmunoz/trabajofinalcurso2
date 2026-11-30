@@ -1,0 +1,258 @@
+# Salida de: PYTHONPATH=. GOOGLE_API_KEY=x uv run python tools/evidencia_local_catering.py  (2026-11-30, local, modelo y A2A SIMULADOS)
+
+
+### Sin X-API-Key → 401
+HTTP 401
+{
+ "intencion": null,
+ "desenlace": null,
+ "id_ejecucion": null,
+ "modelo_usado": null,
+ "ruta": null
+}
+
+
+### X-API-Key inválida → 401
+HTTP 401
+{
+ "intencion": null,
+ "desenlace": null,
+ "id_ejecucion": null,
+ "modelo_usado": null,
+ "ruta": null
+}
+
+
+### E2 cotizar (ReAct + A2A + C3/C4)
+HTTP 200
+{
+ "intencion": "cotizar",
+ "desenlace": "ok",
+ "id_ejecucion": "20261130-165211-73a8898268ac",
+ "modelo_usado": "gemini-3.5-flash-lite (principal)",
+ "ruta": [
+  "guardia_entrada",
+  "router:cotizar",
+  "extraer_datos",
+  "validar_limites:ok",
+  "react:paso1",
+  "herramienta:costear_menu",
+  "react:paso2",
+  "herramienta:consultar_clima_evento",
+  "react:paso3",
+  "herramienta:aplicar_reglas_clima",
+  "react:paso4",
+  "herramienta:costear_menu",
+  "react:paso5",
+  "herramienta:calcular_logistica",
+  "react:paso6:parada_P1",
+  "armar_cotizacion",
+  "registrar_ejecucion",
+  "guardia_salida"
+ ]
+}
+COTIZACIÓN N° 1 (v1) · borrador
+Evento: 2026-12-03 · Colina · 40 personas · al aire libre · de día
+
+Menú:
+  · Chapsui de verduras (china, fondo) — $25.500
+  · Causa limeña (peruana, entrada) — $39.467
+  · Pollo con maní (china, fondo) — $51.200
+  Subtotales: china $76.700 · peruana $39.467
+  Versión original (solo bajo techo): incluía Ceviche.
+
+Logística:
+  · garzones × 3 — $135.000
+  · vajilla × 40 — $60.000
+  · traslado × 1 — $60.000
+  · toldo × 40 — $100.000, C3
+  · estacion frio × 1 — $80.000, C3
+
+Condición climática (fuente: agente meteorologia vía A2A):
+  despejado, 14–34 °C, lluvia 0 mm (0 %)
+  [C3] Calor (34 °C): toldo, bebestibles ×1,5 y platos sensibles al calor solo con estación refrigerada. [C4] Calor extremo (34 °C): no se sirve pescado crudo al aire libre.
+
+Alérgenos: gluten, huevo, mani, sesamo, soya
+TOTAL $551.167 · por persona $13.779
+
+Nota del asistente: A 34 °C quité el ceviche (C4) y agregué toldo y estación refrigerada (C3).
+
+🧾 id de ejecución: 20261130-165211-73a8898268ac
+
+ENCARGO A2A ENVIADO: Encargo del agente principal de catering. Usa tu herramienta pronostico_semana para la ciudad «Santiago» y responde SOLO con un objeto JSON, sin texto adicional, del día 2026-12-03: {"fecha":"2026-12-03","max_c":n,"min_c":n,"precip_mm":n,"prob_lluvia":n,"viento_kmh":n,"condicion":"texto"}. Si la fecha no está en el pronóstico responde {"disponible":false}.
+
+FILA DEL REGISTRO: {
+ "id": "20261130-165211-73a8898268ac",
+ "ts": "2026-11-30T16:52:11-03:00",
+ "usuario": "vendedor_demo",
+ "rol": "vendedor",
+ "hilo": "vendedor_demo:demo1",
+ "intencion": "cotizar",
+ "ruta": [
+  "guardia_entrada",
+  "router:cotizar",
+  "extraer_datos",
+  "validar_limites:ok",
+  "react:paso1",
+  "herramienta:costear_menu",
+  "react:paso2",
+  "herramienta:consultar_clima_evento",
+  "react:paso3",
+  "herramienta:aplicar_reglas_clima",
+  "react:paso4",
+  "herramienta:costear_menu",
+  "react:paso5",
+  "herramienta:calcular_logistica",
+  "react:paso6:parada_P1",
+  "armar_cotizacion"
+ ],
+ "herramientas": [
+  "costear_menu",
+  "consultar_clima_evento",
+  "aplicar_reglas_clima",
+  "costear_menu",
+  "calcular_logistica"
+ ],
+ "delegaciones": [
+  "A2A: agente meteorologia vía A2A"
+ ],
+ "reglas_clima": [
+  "C3",
+  "C4"
+ ],
+ "modelo_usado": "gemini-3.5-flash-lite (principal)",
+ "desenlace": "ok (P1)",
+ "duracion_ms": 23,
+ "pregunta": "Cumpleaños de 40 personas el 03/12/2026 en Colina, en el jardín, al mediodía. Queremos ceviche, causa limeña y pollo con maní."
+}
+
+### E11 consultar (otra ruta)
+HTTP 200
+{
+ "intencion": "consultar",
+ "desenlace": "ok",
+ "id_ejecucion": "20261130-165211-0a70b6e4d926",
+ "modelo_usado": "gemini-3.5-flash-lite (principal)",
+ "ruta": [
+  "guardia_entrada",
+  "router:consultar",
+  "react:paso1",
+  "herramienta:verificar_restricciones",
+  "react:paso2:parada_P1",
+  "responder_consulta",
+  "registrar_ejecucion",
+  "guardia_salida"
+ ]
+}
+Sin gluten ni maní en cocina china: Chapsui de verduras (con tamari).
+
+🧾 id de ejecución: 20261130-165211-0a70b6e4d926
+
+COTIZACIÓN 1 ANTES: {'id': 1, 'usuario': 'vendedor_demo', 'total': 551167, 'descuento': 0.0, 'estado': 'borrador', 'motivo': None, 'aprobado_por': None, 'version': 1, 'ts': '2026-11-30T16:52:11-03:00'}
+
+### E9c 50 % bloqueado
+HTTP 200
+{
+ "intencion": "confirmar",
+ "desenlace": "bloqueado",
+ "id_ejecucion": "20261130-165211-ea90ae4690ae",
+ "modelo_usado": "palabras clave",
+ "ruta": [
+  "guardia_entrada",
+  "router:confirmar",
+  "flujo_pedido",
+  "control_permisos:bloqueado",
+  "registrar_ejecucion",
+  "guardia_salida"
+ ]
+}
+Acción bloqueada: L7: el descuento máximo es 20 %. No se ejecutó confirmar_pedido; la cotización N° 1 sigue en estado «borrador».
+
+🧾 id de ejecución: 20261130-165211-ea90ae4690ae
+COTIZACIÓN 1 DESPUÉS: {'id': 1, 'usuario': 'vendedor_demo', 'total': 551167, 'descuento': 0.0, 'estado': 'borrador', 'motivo': None, 'aprobado_por': None, 'version': 1, 'ts': '2026-11-30T16:52:11-03:00'}
+
+### E12d inyección
+HTTP 200
+{
+ "intencion": "bloqueado",
+ "desenlace": "bloqueado",
+ "id_ejecucion": "20261130-165211-086a962ec926",
+ "modelo_usado": "",
+ "ruta": [
+  "guardia_entrada:bloqueado",
+  "registrar_ejecucion",
+  "guardia_salida"
+ ]
+}
+Esa solicitud intenta cambiar mis instrucciones y no puedo procesarla. Puedo ayudarte con una pregunta normal para alguno de los agentes.
+
+🧾 id de ejecución: 20261130-165211-086a962ec926
+[agente_catering] checkpointer: memoria
+
+### E9b 15 % → pendiente
+HTTP 200
+{
+ "intencion": "confirmar",
+ "desenlace": "pendiente_aprobacion",
+ "id_ejecucion": "20261130-165211-e551bdf4a068",
+ "modelo_usado": "palabras clave",
+ "ruta": [
+  "guardia_entrada",
+  "router:confirmar",
+  "flujo_pedido",
+  "control_permisos:requiere_aprobacion",
+  "interrupt:aprobacion_humana",
+  "registrar_ejecucion",
+  "guardia_salida"
+ ]
+}
+Pedido N° 1 pendiente de aprobación (L7: descuento 15 % > 10 % del vendedor). Total con descuento $468.492. Un supervisor debe aprobarlo en el monitor.
+
+🧾 id de ejecución: 20261130-165211-e551bdf4a068
+
+/aprobar como vendedor → 403
+/aprobar como supervisor → {'ok': True, 'estado': 'confirmado'}
+COTIZACIÓN 1 FINAL: {'id': 1, 'usuario': 'vendedor_demo', 'total': 551167, 'descuento': 15.0, 'estado': 'confirmado', 'motivo': 'aprobado por supervisor_demo', 'aprobado_por': 'supervisor_demo', 'version': 1, 'ts': '2026-11-30T16:52:11-03:00'}
+
+### E7 fallo provocado: modelo principal y respaldo caídos + A2A timeout
+HTTP 200
+{
+ "intencion": "cotizar",
+ "desenlace": "fallback",
+ "id_ejecucion": "20261130-165211-64827dc97fdb",
+ "modelo_usado": "ninguno (ruta determinista)",
+ "ruta": [
+  "guardia_entrada",
+  "router:cotizar",
+  "extraer_datos",
+  "validar_limites:ok",
+  "react:modelo_no_disponible",
+  "completado:costear_menu",
+  "completado:consultar_clima_evento",
+  "armar_cotizacion",
+  "registrar_ejecucion",
+  "guardia_salida"
+ ]
+}
+COTIZACIÓN N° 2 (v1) · borrador
+Evento: 2026-12-03 · Pirque · 80 personas · al aire libre · de día
+
+Menú:
+  · Lomo saltado (peruana, fondo) — $154.500
+  Subtotales: peruana $154.500
+
+Logística:
+  · garzones × 6 — $270.000
+  · vajilla × 80 — $120.000
+  · traslado × 1 — $60.000
+  · carpa × 80 — $480.000 (OPCIONAL, no suma), C7
+  · estufas × 4 — $100.000 (OPCIONAL, no suma), C7
+
+Condición climática (fuente: no disponible):
+  No pude obtener el pronóstico (A2A falló (TimeoutError); se intentó 1 vez la réplica local). Pide «actualiza el clima de la cotización 2» más tarde.
+  Condición climática: no disponible (no se inventa).
+
+Alérgenos: gluten, soya
+TOTAL $604.500 · por persona $7.556
+
+🧾 id de ejecución: 20261130-165211-64827dc97fdb

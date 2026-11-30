@@ -2,7 +2,7 @@
 > **Archivo:** `CONVENCIONES.md`  
 > **Objetivo:** Convenciones de desarrollo del Trabajo Final (encabezado de archivos + registro de prompts + commits)  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261117 1430 · **Última modificación:** 20261128 1600
+> **Creación:** 20261117 1430 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
 # Convenciones de desarrollo — Trabajo Final · Curso 2 ("Catering Sabores de Chile")
@@ -17,6 +17,7 @@ Todo archivo que generemos y que admita comentarios (`.py`, `.md`, `.html`, `.sh
 
 - **Archivo:** ruta del archivo en el repo.
 - **Objetivo:** para qué sirve el archivo (una línea).
+- **Proyecto:** `Trabajo Final Curso 2 — "Catering Sabores de Chile".` (en código; ver reglas §4.1).
 - **Grupo del curso:** `Fabio Durán - Gustavo Reyes - Ezequiel Muñoz`.
 - **Creación:** fecha de creación en formato `yyyymmdd HHMM` (hora de Santiago).
 - **Última modificación:** fecha de última modificación en formato `yyyymmdd HHMM` (hora de Santiago).
@@ -30,6 +31,7 @@ En archivos con comentarios de almohadilla (`.py`, `.toml`, `.txt`, `.sh`, `.ps1
 # --8<-- encabezado-grupo
 # Archivo: <ruta>
 # Objetivo: <una línea>
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: <yyyymmdd HHMM>
 # Última modificación: <yyyymmdd HHMM>
@@ -68,27 +70,25 @@ uv run python tools/aplicar_encabezados.py --check    # falla si algún archivo 
 
 ## 2. Registro de prompts y salidas (obligatorio)
 
-Cada prompt que ejecutamos se archiva, junto con su salida completa, con **numeración correlativa**:
+Fuente de verdad: [`docs/reglas/reglas_desarrollo.md`](docs/reglas/reglas_desarrollo.md) §10 y §8.1. Cada
+cambio que lo amerite deja, con **numeración correlativa de 4 dígitos** y un tema:
 
-- Prompt → `prompts_ejecutados/prompt_NNN.md`
-- Salida → `respuestas/salida_NNN.md`
+- Prompt → `prompts_ejecutados/NNNN-tema.md`
+- Resultado → `respuestas/NNNN-tema.md`
+- Evidencia → `evidencias/NNNN-tema/EVIDENCIAS.md` (salidas de comandos, cifras)
 
-Reglas:
-
-- **Mismo número** `NNN` para el prompt y su salida. La numeración **empieza en `000`** en este repo;
-  `000` corresponde al **prompt inicial de arranque** (`prompt_000.md`) y su salida (`salida_000.md`).
-- Ambos llevan el **encabezado de grupo** (bloque `<!--encabezado-grupo-->`).
-- La **salida** guarda: enlace al prompt, **archivos tocados**, salida/resultado real, **estado** y
-  **pendientes**. Debe ser **completa y fiel** (lo probado, lo pendiente y lo simulado, por separado).
-- Si un prompt genera un PDF para compartir, se guarda junto al `.md` como `prompt_NNN.pdf`.
+La **respuesta** guarda: enlace al prompt, **archivos tocados**, resultado real, **estado** y
+**pendientes**, separando lo probado, lo pendiente y lo simulado. (El esquema `prompt_NNN`/`salida_NNN`
+del Taller 1 ya no se usa.)
 
 ## 3. Commits y ramas
 
-- **Commits en español**, mensaje claro (qué y por qué), terminando con la línea:
-  `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
-- **Push tras cada paso.** Rama principal: `main`.
+- Ver reglas §8: **Conventional Commits en español** (`tipo(alcance): descripción`), un propósito por
+  commit, con la línea de coautoría que corresponda a la herramienta usada.
+- **Trunk-based con PR:** se trabaja en una rama y se abre un PR a `main`; **solo el PM (Ezequiel) mergea
+  y despliega**. Nadie commitea ni pushea a `main` sin pedido explícito del PM.
 - No se commitean secretos ni datos: `.env`, `.venv`, `logs/`, `*.sqlite`, `node_modules`, cachés y
-  `.DS_Store` van en `.gitignore`.
+  `.DS_Store` van en `.gitignore` (y los bloquea `hooks/pre-commit`).
 
 ## 4. Idioma, zona horaria y formato
 

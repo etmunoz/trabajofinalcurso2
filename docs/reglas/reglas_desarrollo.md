@@ -2,7 +2,7 @@
 > **Archivo:** `docs/reglas/reglas_desarrollo.md`  
 > **Objetivo:** Fuente única de verdad del contexto, arquitectura y estándares del repositorio  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261128 1726 · **Última modificación:** 20261128 1830
+> **Creación:** 20261128 1726 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
 # 📐 Reglas de Desarrollo — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -175,7 +175,7 @@ Una responsabilidad por archivo; evaluar partición cerca de **500 líneas**, de
   se **skippea**.
 - **DoD de cobertura**: cada bug deja un **test de regresión**; cada capacidad pública, al menos un test
   de éxito (y de error si aplica). Un refactor "sin cambio" se confirma corriendo la **suite completa**.
-- **Estado actual**: `env -u PG_DSN uv run pytest -q` → **191 passed, 10 skipped** (2026-11-28).
+- **Estado actual**: `env -u PG_DSN uv run pytest -q` → **241 passed, 10 skipped** (2026-11-30; antes 191/10 el 2026-11-28). Incluye el eval versionado `evals/casos_catering.jsonl` (26/26).
 - **Verde es afirmación sobre lo que el chequeo mira, no sobre el sistema.**
 
 ---
@@ -262,10 +262,11 @@ bitácora **no está terminado**.
   secretos en `/etc/tfc2.env` (640 root:client1), nunca en el repo.
 
 > **Aplica (múltiples usuarios/roles):** login por sesión (PBKDF2+salt, clave inicial única + cambio
-> obligatorio, cookie HttpOnly+SameSite+Secure, anti-fuerza-bruta). **🚧 Planificado**: roles
-> `vendedor`/`supervisor` y bloqueos L7–L9 (descuentos, confirmación), y la **aprobación humana**
-> (`interrupt`) — hoy NO existen; van con `agente_catering`. El gate de autorización se verificará
-> **contra el sistema corriendo**, no leyendo el código.
+> obligatorio, cookie HttpOnly+SameSite+Secure, anti-fuerza-bruta). **Implementado (2026-11-30, rama
+> `feat/agente-catering`)**: roles `vendedor`/`supervisor` (leídos del store, `usuarios.rol_de`), bloqueos
+> L7–L9 en `flujo_pedido` antes de escribir, **aprobación humana** (`interrupt`, `POST /aprobar` solo
+> supervisor) y control de pertenencia anti-IDOR. El gate de autorización se verifica **contra el sistema
+> corriendo** (`tools/qa_entrega.py`), no solo leyendo el código.
 
 > **Aplica (datos personales):** se guardan correos de la allowlist y usuarios de login. Bajas de
 > destinatarios son **lógicas** (`activo=0`), auditables. No se exponen valores de secretos en el admin

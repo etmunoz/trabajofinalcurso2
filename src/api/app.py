@@ -4,15 +4,16 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1544
-# Última modificación: 20261128
+# Última modificación: 20261130
 # --8<-- fin-encabezado-grupo
 
 """Gateway FastAPI (requisito duro §2): todo pasa por aquí; los agentes nunca se llaman directo.
 
-Endpoints: GET /salud, GET /estado (clave Gemini), GET /agentes (protegido), POST /consulta
-(ruteo+respuesta; protegido; devuelve SOLO la ruta del turno actual), GET /destinatarios y GET /correo
-(allowlist/estado; protegidos), POST /enviar (despacho de correo; protegido). Import DIFERIDO del
-coordinador (requiere GOOGLE_API_KEY).
+Endpoints: GET /salud, GET /estado (clave Gemini), GET /agentes (protegido), POST /consulta (agente
+principal `agente_catering`: router + worker; devuelve la ruta del turno y el `id_ejecucion`),
+POST /aprobar (supervisor: decisión humana), GET /ejecuciones[/{id}] y GET /cotizaciones/{id}
+(registro), GET /destinatarios y GET /correo (allowlist/estado), POST /enviar (correo). Todos los
+protegidos exigen X-API-Key. Imports DIFERIDOS (el grafo requiere GOOGLE_API_KEY recién al invocar).
 """
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ from src.api.seguridad import verificar_api_key
 from src.config import estado
 from src.fichas import FICHAS
 
-app = FastAPI(title="Gateway · Catering Sabores de Chile", version="0.2.0")
+app = FastAPI(title="Gateway · Catering Sabores de Chile", version="0.3.0")
 
 
 @app.middleware("http")
@@ -44,18 +45,6 @@ async def _log_acceso(request, call_next):
     except Exception:  # noqa: BLE001
         pass
     return resp
-
-
-_graph = None
-
-
-def _coordinador():
-    """Grafo del coordinador (import diferido; requiere GOOGLE_API_KEY)."""
-    global _graph  # noqa: PLW0603
-    if _graph is None:
-        from src.coordinador.graph import graph  # noqa: PLC0415
-        _graph = graph
-    return _graph
 
 
 class Consulta(BaseModel):
@@ -129,48 +118,110 @@ def registrar_correo(c: RegistroCorreo, x_usuario: str | None = Header(default=N
 
 @app.post("/consulta", dependencies=[Depends(verificar_api_key)])
 def consulta(c: Consulta, x_usuario: str | None = Header(default=None, alias="X-Usuario")) -> dict:
+    """Objetivo: atender una solicitud con el agente principal `agente_catering` (router + worker).
+    Entrada: {pregunta, sesion?} + X-Usuario (lo pone el BFF; el rol se lee del store, no del cliente).
+    Salida: {sesion, respuesta, id_ejecucion, intencion, desenlace, ruta, elegido, motivo, origen}."""
     from langchain_core.messages import HumanMessage  # noqa: PLC0415
 
+    from src.agente_catering.graph import obtener_grafo  # noqa: PLC0415
+    from src.config import usuarios  # noqa: PLC0415
     from src.memoria import bd as memoria  # noqa: PLC0415
 
     sesion = c.sesion or uuid.uuid4().hex
-    hilo = f"{(x_usuario or 'anon')}:{sesion}"
-    cfg = {"configurable": {"thread_id": hilo}}
+    usuario = x_usuario or "anon"
+    hilo = f"{usuario}:{sesion}"
+    try:
+        rol = usuarios.rol_de(x_usuario or "")
+    except Exception:  # noqa: BLE001 - sin store de usuarios: mínimo privilegio
+        rol = "vendedor"
     try:
         memoria.guardar_mensaje(hilo, "usuario", c.pregunta)
     except Exception:  # noqa: BLE001
         pass
-    # ruta acumulada previa: para devolver SOLO los pasos de este turno
     try:
-        st = _coordinador().get_state(cfg)
-        prev = len((getattr(st, "values", {}) or {}).get("ruta", []))
-    except Exception:  # noqa: BLE001
-        prev = 0
-    # Memoria de corto plazo DURABLE: el agente del turno anterior se lee del store persistente
-    # (sobrevive reinicios, a diferencia del checkpointer en memoria) para que el seguimiento no se corte.
-    try:
-        agente_previo = memoria.ultimo_agente(hilo) or ""
-    except Exception:  # noqa: BLE001
-        agente_previo = ""
-    try:
-        res = _coordinador().invoke(
-            {"messages": [HumanMessage(content=c.pregunta)], "agente_previo": agente_previo,
-             "usuario": (x_usuario or "")}, cfg)
-    except Exception as e:  # noqa: BLE001
-        if estado.es_cuota(str(e)):
-            estado.set_gemini(False, "cuota/tokens agotados")
-            return {"sesion": sesion, "error": "gemini_cuota", "elegido": None, "motivo": None,
-                    "origen": "error", "ruta": [],
-                    "respuesta": "⚠️ La clave de Gemini se quedó sin tokens o cuota. El administrador debe "
-                                 "renovarla o cambiarla en la configuración del monitor (/config)."}
+        res = obtener_grafo().invoke(
+            {"messages": [HumanMessage(content=c.pregunta)], "usuario": usuario, "rol": rol, "hilo": hilo},
+            {"configurable": {"thread_id": hilo}, "recursion_limit": 40})
+    except Exception as e:  # noqa: BLE001 - el grafo ya degrada internamente; esto es el último muro
+        print(f"[gateway] error en agente_catering: {type(e).__name__}: {e}")
         return {"sesion": sesion, "error": "interno", "elegido": None, "motivo": None, "origen": "error",
-                "ruta": [], "respuesta": "Ocurrió un error procesando la consulta. Intenta nuevamente."}
-    estado.set_gemini(True, "ok")
+                "ruta": [], "id_ejecucion": None, "intencion": None, "desenlace": "error",
+                "respuesta": "Ocurrió un error procesando la consulta. Intenta nuevamente."}
+    if "respaldo" not in (res.get("modelo_usado") or "") and "ninguno" not in (res.get("modelo_usado") or ""):
+        estado.set_gemini(True, "ok")
     respuesta = res.get("respuesta") or ""
-    ruta = (res.get("ruta") or [])[prev:]
     try:
-        memoria.guardar_mensaje(hilo, "asistente", respuesta, agente=res.get("elegido"))
+        memoria.guardar_mensaje(hilo, "asistente", respuesta, agente="agente_catering")
     except Exception:  # noqa: BLE001
         pass
-    return {"sesion": sesion, "respuesta": respuesta, "elegido": res.get("elegido"),
-            "motivo": res.get("motivo"), "origen": res.get("origen"), "ruta": ruta}
+    return {"sesion": sesion, "respuesta": respuesta, "id_ejecucion": res.get("id_ejecucion"),
+            "intencion": res.get("intencion"), "desenlace": res.get("desenlace"), "rol": rol,
+            "modelo_usado": res.get("modelo_usado"), "elegido": "agente_catering", "motivo": res.get("motivo"),
+            "origen": res.get("desenlace"), "ruta": res.get("ruta") or []}
+
+
+class Aprobacion(BaseModel):
+    id_cotizacion: int
+    aprobado: bool
+
+
+@app.post("/aprobar", dependencies=[Depends(verificar_api_key)])
+def aprobar(a: Aprobacion, x_usuario: str | None = Header(default=None, alias="X-Usuario")) -> dict:
+    """Objetivo: decisión humana sobre un pedido pendiente (reanuda el `interrupt()`). Exige API_KEY **y**
+    que X-Usuario tenga rol supervisor; un vendedor recibe 403 y el pedido no cambia.
+    Salida: {ok, estado} o HTTP 403."""
+    from fastapi import HTTPException  # noqa: PLC0415
+
+    from src.agente_catering import aprobacion  # noqa: PLC0415
+    from src.config import usuarios  # noqa: PLC0415
+
+    if usuarios.rol_de(x_usuario or "") != "supervisor":
+        raise HTTPException(status_code=403, detail="solo un supervisor puede aprobar o rechazar pedidos")
+    return aprobacion.resolver(a.id_cotizacion, a.aprobado, x_usuario or "")
+
+
+def _rol(x_usuario: str | None) -> str:
+    from src.config import usuarios  # noqa: PLC0415
+
+    try:
+        return usuarios.rol_de(x_usuario or "")
+    except Exception:  # noqa: BLE001
+        return "vendedor"
+
+
+@app.get("/ejecuciones", dependencies=[Depends(verificar_api_key)])
+def listar_ejecuciones(n: int = 20, x_usuario: str | None = Header(default=None, alias="X-Usuario")) -> dict:
+    """Objetivo: últimas ejecuciones del agente principal (registro de la pauta); un vendedor ve solo las
+    suyas. Salida: {ejecuciones}."""
+    from src.agente_catering import registro  # noqa: PLC0415
+
+    rol, filas = _rol(x_usuario), registro.ejecuciones(max(1, min(n, 200)))
+    return {"ejecuciones": [f for f in filas if registro.puede_ver(f, x_usuario or "anon", rol)]}
+
+
+@app.get("/ejecuciones/{id_ejecucion}", dependencies=[Depends(verificar_api_key)])
+def ver_ejecucion(id_ejecucion: str, x_usuario: str | None = Header(default=None, alias="X-Usuario")) -> dict:
+    """Objetivo: una ejecución por id (vincula la respuesta con el flujo que corrió). Solo el dueño o un
+    supervisor (anti-IDOR). Salida: dict o 404."""
+    from fastapi import HTTPException  # noqa: PLC0415
+
+    from src.agente_catering import registro  # noqa: PLC0415
+
+    e = registro.ejecucion(id_ejecucion)
+    if not registro.puede_ver(e, x_usuario or "anon", _rol(x_usuario)):
+        raise HTTPException(status_code=404, detail="ejecución no encontrada")
+    return e
+
+
+@app.get("/cotizaciones/{id_cotizacion}", dependencies=[Depends(verificar_api_key)])
+def ver_cotizacion(id_cotizacion: int, x_usuario: str | None = Header(default=None, alias="X-Usuario")) -> dict:
+    """Objetivo: estado de una cotización/pedido (evidencia "la tabla no cambió"). Solo el dueño o un
+    supervisor (anti-IDOR). Salida: dict o 404."""
+    from fastapi import HTTPException  # noqa: PLC0415
+
+    from src.agente_catering import registro  # noqa: PLC0415
+
+    c = registro.cotizacion(id_cotizacion)
+    if not registro.puede_ver(c, x_usuario or "anon", _rol(x_usuario)):
+        raise HTTPException(status_code=404, detail="cotización no encontrada")
+    return {k: c[k] for k in ("id", "usuario", "total", "descuento", "estado", "motivo", "aprobado_por", "version", "ts")}

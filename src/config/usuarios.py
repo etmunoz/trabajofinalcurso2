@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 2055
-# Última modificación: 20261128
+# Última modificación: 20261130
 # --8<-- fin-encabezado-grupo
 
 """Almacén de usuarios del frontend web (login con sesión).
@@ -82,6 +82,17 @@ def es_admin(usuario: str) -> bool:
     with almacen.conn(DDL, "usuarios") as db:
         r = db.execute("SELECT rol FROM usuarios WHERE usuario=%s", (usuario,)).fetchone()
     return bool(r and r["rol"] == "admin")
+
+
+def rol_de(usuario: str) -> str:
+    """Objetivo: rol de negocio del catering para un login (PROPUESTA §1.1). 'supervisor' (o 'admin') →
+    'supervisor'; cualquier otro rol o usuario desconocido → 'vendedor' (mínimo privilegio).
+    Entrada: usuario (str). Salida: 'supervisor' | 'vendedor'."""
+    if not usuario:
+        return "vendedor"
+    with almacen.conn(DDL, "usuarios") as db:
+        r = db.execute("SELECT rol FROM usuarios WHERE usuario=%s", (usuario,)).fetchone()
+    return "supervisor" if r and r["rol"] in ("supervisor", "admin") else "vendedor"
 
 
 def cambiar_clave(usuario: str, nueva: str) -> bool:
