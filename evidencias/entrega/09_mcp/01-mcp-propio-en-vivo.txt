@@ -1,0 +1,40 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/entrega/09_mcp/01-mcp-propio-en-vivo.txt
+Objetivo: Evidencia propia del camino MCP en producción: el servidor propio entrega el clima de Mendoza.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261201
+Última modificación: 20261201
+--8<-- fin-encabezado-grupo
+
+EL CAMINO MCP, EN PRODUCCIÓN — 2026-12-01
+=========================================
+Capturado ejecutando el código, con el ENTORNO DEL PROPIO SERVICIO (las variables se leen
+de /proc/<pid de tfc2-langgraph>/environ, no de un .env de prueba). Esto cierra lo que el
+índice declaraba como "sin evidencia propia" cuando la clave de Meteosource se rechazó.
+
+1 · LA CADENA DE DEGRADACIÓN CONFIGURADA  (ADR-0002)
+    MCP_SERVER_METEOSOURCE = https://mcp.meteosource.com/mcp   (proveedor externo, 1º)
+    MCP_SERVER_METEO       = http://127.0.0.1:8824/mcp         (servidor PROPIO, 2º)
+    MCP_TIMEOUT_READ       = 45
+
+2 · CONSULTA REAL DE CLIMA PARA MENDOZA  (comuna internacional -> camino MCP)
+   fecha pedida : 2026-12-03
+   disponible   : True
+   delegacion   : MCP
+   fuente       : Open-Meteo vía MCP propio (respaldo del MCP externo)
+   encargo      : pronostico_diario (MCP propio)
+   datos        : {'max_c': 20.7, 'min_c': 12.0, 'precip_mm': 0.0, 'prob_lluvia': 0, 'viento_kmh': 8.5, 'condicion': 'Nublado'}
+   traza        : search_places → Error executing tool search_places: Meteosource does not know this API key (mistyped or revoked). Check the key; get one at https://www.meteosource.com. | pronostico_diario(Mendoza) → {   "lugar": {     "nombre": "Mendoza",     "pais": "Argenti
+
+3 · QUÉ DEMUESTRA, Y QUÉ NO
+   SÍ · El camino MCP está OPERATIVO: delegacion = MCP, disponible = True, con datos reales.
+   SÍ · La degradación del ADR-0002 funciona y queda VISIBLE en la traza: el MCP externo
+        responde "Meteosource does not know this API key (mistyped or revoked)" y el servidor
+        propio toma el relevo sin que el agente cambie de protocolo.
+   NO · No demuestra a Meteosource funcionando. Su clave sigue rechazada (el token configurado
+        es el texto de ejemplo "pega-tu-api-key-de-meteosource"). Eso NO es un fallo del
+        proyecto: es exactamente el escenario que motivó el ADR-0002 — un MCP propio sin
+        credencial de terceros, para que la ampliación no dependa de la clave de nadie.
+   NO · El servidor propio NO emula el esquema de Meteosource (decisión del ADR-0002):
+        devuelve la forma nativa del proyecto, que es la que clima.py necesita.

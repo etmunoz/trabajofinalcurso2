@@ -4,16 +4,18 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128 1509
-# Última modificación: 20261128
+# Última modificación: 20261201
 # --8<-- fin-encabezado-grupo
 
             SISTEMA MULTIAGENTE A2A — "Catering Sabores de Chile"
                    (Trabajo Final · Curso 2 · deriva de tarea_2)
   ====================================================================
-    (*) agente_catering está PLANIFICADO (aún no existe): el "agente
-        principal" router+worker que exige la pauta (ROADMAP Hito 3).
-        Los 4 especialistas y los servicios transversales funcionan, y
-        la persistencia YA está en PostgreSQL+InMem (Hito 2, sin SQLite).
+    ESTADO AL 2026-12-01: todo lo dibujado aquí está DESPLEGADO Y
+    OPERATIVO en https://sabores.etmk.cl, comprobado llamando al sistema
+    (evidencias/entrega/estado_operativo_20261201.txt). Incluye el agente
+    principal, las 5 ampliaciones, el registro de ejecuciones y el correo.
+    LA UNICA EXCEPCION: el canal de VOZ está desplegado y servido, pero
+    SIN evidencia grabada (ver docs/EVIDENCIA-DE-VOZ.md).
 
                          +------------------------+
                          |        USUARIOS        |
@@ -48,19 +50,35 @@
     |   Meteorologia    | |     Meteo MCP     | |  Cocina chilena   |
     | clima REAL Chile  | | clima mundial MCP | | costeo 3 cocinas  |
     | (destino de A2A)  | | (p.ej. Mendoza)   | | delega al catalogo|
-    +-------------------+ +---------+---------+ +-------------------+
+    +---------+---------+ +---------+---------+ +-------------------+
     |   Administrador   |           |
-    | recepcion/orienta |           v
-    +-------------------+ +-------------------+
-                          |   Servidor MCP    |
-                          |    Meteosource    |
-                          +---------+---------+
-                                    |
-                                    v
-                          +-------------------+
-                          |     Open-Meteo    |
-                          | respaldo keyless  |
-                          +-------------------+
+    | recepcion/orienta |           |  cadena MCP (ADR-0002),
+    +-------------------+           |  de mas a menos capaz:
+              |                     v
+              |           +-------------------+
+              |           | 1) Servidor MCP   |  CAIDO: su clave esta
+              |           |    Meteosource    |  rechazada (2026-12-01)
+              |           +---------+---------+
+              |                     |
+              |                     v
+              |           +-------------------+
+              |           | 2) Servidor MCP   |  <== EL QUE RESPONDE HOY
+              |           |    PROPIO (:8824) |  sin clave de terceros
+              |           +---------+---------+  (tfc2-mcp)
+              |                     |
+              |                     v
+              |           +-------------------+
+              |           | 3) Open-Meteo     |  ultimo recurso: HTTP
+              |           |    HTTP directo   |  crudo, ya sin MCP
+              |           +-------------------+
+              |
+              v  fuentes.pronostico(): PUNTO UNICO del clima (ADR-0003)
+    +---------------------------------------------------------------+
+    |  1) Open-Meteo  (da prob_lluvia)                              |
+    |  2) MET NORWAY  (respaldo sin clave; prob_lluvia en null)     |
+    |  En servicio desde el 2026-12-01: los dos caminos se vieron   |
+    |  en produccion el dia que Open-Meteo devolvio 503.            |
+    +---------------------------------------------------------------+
 
   ====================================================================
                        SERVICIOS TRANSVERSALES
@@ -92,8 +110,11 @@
                             disponible (tolerancia total). Motor del
                             fallback: sqlite ":memory:" (parte del
                             patron, no persistencia en disco).
-        - PLANIFICADO ..... hilos del agente principal (PostgresSaver)
-                            y la tabla "ejecuciones" (Hitos 3 y 6).
+        - HECHO (Hitos 3 y 6, operativo y verificado en vivo):
+                            hilos del agente principal (PostgresSaver) y
+                            la tabla "ejecuciones". Se comprobo con un
+                            reinicio real de servicios: la cotizacion N 4
+                            sobrevivio y acepto una modificacion (v2).
 
     +-------------------+ +-------------------+ +-------------------+
     |     Seguridad     | |   Configuracion   | |  RAG documental   |
@@ -111,4 +132,6 @@
     |   Proxy HTTPS | systemd (tfc2-*) | locales | 127.0.0.1        |
     |   sabores.etmk.cl (:8821) · monitorsabores.etmk.cl (:8822)    |
     |   administrasabores.etmk.cl (:8823)                           |
+    |   A2A/langgraph (:2027) · gateway (:8820)                     |
+    |   servidor MCP propio (:8824, solo 127.0.0.1, tfc2-mcp)       |
     +---------------------------------------------------------------+

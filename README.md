@@ -12,19 +12,31 @@ Sistema **multiagente A2A** para **cotizar eventos de catering**. Deriva de `tar
 (conserva toda su arquitectura) y la reorienta al caso de catering. **Todo en español (Chile)**,
 horarios en `America/Santiago`.
 
-> **Estado del repositorio (2026-11-30).**
+> **Estado del repositorio (2026-12-01).** «Operativo» acá significa **comprobado llamando al
+> sistema en producción**, no leyendo el código:
+> [`evidencias/entrega/estado_operativo_20261201.txt`](evidencias/entrega/estado_operativo_20261201.txt).
 >
 > | Hito ([`ROADMAP.md`](ROADMAP.md)) | Estado |
 > |---|---|
-> | 0–2 · Separación aislada, rewiring, persistencia PostgreSQL+InMem, app admin | ✅ hecho y desplegado |
-> | 3 · Agente principal `agente_catering` (router + worker ReAct, parada P1–P4) | ✅ hecho (rama `feat/agente-catering`) |
-> | 4 · Delegación A2A del clima + reglas C1–C8 | ✅ hecho |
-> | 5 · Roles `vendedor`/`supervisor` (L7–L9) + resiliencia (modelo de respaldo, réplica local, C7) | ✅ hecho |
-> | 6 · Registro `ejecuciones` + `id_ejecucion` en cada respuesta | ✅ hecho · ⏳ falta desplegarlo (lo hace el PM) |
-> | 7 · Ampliaciones: memoria, MCP, RAG, control/eval, GraphRAG | ✅ hecho · ⏳ falta verificarlo en vivo |
-> | 8 · Evidencias por criterio | ✅ locales ([`evidencias/entrega/`](evidencias/entrega/)) · ⏳ QA en vivo tras el deploy |
+> | 0–2 · Separación aislada, rewiring, persistencia PostgreSQL+InMem, app admin | ✅ **operativo** |
+> | 3 · Agente principal `agente_catering` (router + worker ReAct, parada P1–P4) | ✅ **operativo** |
+> | 4 · Delegación A2A del clima + reglas C1–C8 | ✅ **operativo** |
+> | 5 · Roles `vendedor`/`supervisor` (L7–L9) + resiliencia (modelo de respaldo, réplica local, C7) | ✅ **operativo** |
+> | 6 · Registro `ejecuciones` + `id_ejecucion` en cada respuesta | ✅ **operativo** (desplegado) |
+> | 7 · Ampliaciones: memoria, MCP, RAG, control/eval, GraphRAG | ✅ **las cinco operativas y verificadas en vivo** |
+> | 8 · Evidencias por criterio | ✅ [`evidencias/entrega/`](evidencias/entrega/), con QA en vivo — **salvo la voz** |
+> | — · Correo a la allowlist (E10) | ✅ **operativo**: enviado **y recibido** en la bandeja |
+> | — · Dos fuentes de pronóstico (ADR-0003) | ✅ **en servicio** desde el 2026-12-01 15:02 UTC |
+> | — · **Canal de voz** | ⚠️ **desplegado y servido, SIN evidencia grabada** → [`docs/EVIDENCIA-DE-VOZ.md`](docs/EVIDENCIA-DE-VOZ.md) |
 >
-> Medido: `uv run pytest -q` → **239 passed, 10 skipped**; eval versionado offline → **26/26**.
+> **Lo único sin demostrar es la voz**, y no se puede demostrar por software: necesita a una
+> persona hablándole al micrófono. Todo lo demás está verificado en vivo. El detalle capacidad
+> por capacidad está en [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md)
+> §Estado operativo.
+>
+> Medido hoy en `main`: `env -u PG_DSN uv run pytest -q` → **310 passed, 10 skipped**; eval
+> versionado offline → **26/26**. La suite corre en **GitHub Actions** en cada PR y en un hook
+> `pre-push`.
 
 > 📐 **Diseño del caso:** [`docs/PROPUESTA.txt`](docs/PROPUESTA.txt) (v3, acordada con el grupo).  
 > 🗺️ **Plan de aislamiento y despliegue:** [`PLAN.md`](PLAN.md) · hoja de ruta: [`ROADMAP.md`](ROADMAP.md).  
@@ -138,7 +150,7 @@ Tabla por criterio de la pauta: [`evidencias/entrega/EVIDENCIAS.md`](evidencias/
 |---|---|---|
 | GraphRAG | +1,0 | Pregunta: "Arma un menú con un plato de cada cocina, sin gluten ni maní, apto para un evento al aire libre a 33 °C, sin comprar en el almacén asiático." → `buscar_grafo` devuelve recorridos `Receta –CONTIENE→ Ingrediente –TIENE_ALERGENO→ Alérgeno` / `–LO_PROVEE→ Proveedor` / `–SENSIBLE_A→ calor`. Grafo: tabla `grafo_aristas` (`uv run python -m tools.cargar_catering`). |
 | RAG documental | +0,5 | "Si llueve y cancelo a 5 días, ¿me devuelven el anticipo?" → fragmentos de `condiciones_contrato.md` con su fuente. |
-| MCP | +0,5 | "Cóctel para 50 personas el <fecha ≤ 7 días> en Mendoza, Argentina, en un viñedo al aire libre." → registro `delegaciones: MCP: Meteosource vía MCP`. |
+| MCP | +0,5 | "Cóctel para 50 personas el <fecha ≤ 7 días> en Mendoza, Argentina, en un viñedo al aire libre." → registro `delegaciones: MCP`. **Hoy lo entrega el servidor MCP propio** (ADR-0002): la clave de Meteosource está rechazada y la traza muestra la degradación ocurriendo. |
 | Memoria persistente | +0,5 | Cotizar → reiniciar `tfc2-api` → en la **misma sesión** "En la cotización N agrega 20 personas" (no vuelve a pedir fecha ni lugar; PostgresSaver). |
 | Evaluación / control | +0,5 | Aprobación humana: "Confirma la cotización N con 15 % de descuento" → pendiente → el supervisor aprueba/rechaza en el monitor y cambia el resultado. Casos versionados: `uv run python -m tools.eval_catering` (26/26). |
 
@@ -168,7 +180,7 @@ Tabla por criterio de la pauta: [`evidencias/entrega/EVIDENCIAS.md`](evidencias/
  Admin   (:8823)  --> CRUD de usuarios, allowlist, config, perfiles y catálogo
  Catálogo único   --> src/catalogo/ (40 recetas de 3 cocinas, 70 ingredientes) en PostgreSQL+InMem
  RAG documental   --> Redis (índice propio tfc2_catering_rag)
- Clima mundial    --> MCP Meteosource (meteo_mcp) con respaldo keyless Open-Meteo
+ Clima mundial    --> MCP: Meteosource (meteo_mcp) -> MCP PROPIO :8824 -> Open-Meteo directo
 ```
 
 ### Agente principal `agente_catering` (router + worker)
@@ -179,7 +191,8 @@ Tabla por criterio de la pauta: [`evidencias/entrega/EVIDENCIAS.md`](evidencias/
   RAG y GraphRAG. Las reglas y límites son **funciones puras** (`reglas.py`); los montos y el clima salen
   solo de herramientas (L5/L6) y la cotización se arma con una **plantilla determinista**.
 - **Delegación A2A** (`clima.py`): encargo JSON a `agente_meteorologia`; si falla, **1 reintento** por la
-  réplica local; si también falla, regla C7 y mensaje claro. Mendoza → **MCP** Meteosource.
+  réplica local; si también falla, regla C7 y mensaje claro. Mendoza → **MCP**, con la cadena del
+  ADR-0002: Meteosource → **servidor MCP propio** → Open-Meteo directo. Hoy responde el propio.
 - **Seguridad**: `confirmar_pedido`/`enviar_cotizacion` no están en el ReAct; `flujo_pedido` aplica
   L7/L8/L9 **antes** de escribir. El rol se lee del store de usuarios (no lo decide el cliente).
 - **Resiliencia**: modelo principal → `MODELO_RESPALDO` → ruta determinista; sin bucles (P2/P3).
@@ -191,10 +204,13 @@ Tabla por criterio de la pauta: [`evidencias/entrega/EVIDENCIAS.md`](evidencias/
 
 Grafos LangGraph servidos por `langgraph dev` (A2A nativo, `:2027`), heredados de `tarea_2_curso_2`:
 
-- **`meteorologia`** — clima **REAL** de Chile (Open-Meteo). Es el especialista al que `agente_catering`
-  delega por A2A para el clima del día del evento.
-- **`meteo_mcp`** — clima **mundial** vía un **MCP** de Meteosource (p. ej. Mendoza, Argentina), con
-  **respaldo keyless Open-Meteo** si el MCP no está. Adaptador en `src/integraciones/mcp_langchain.py`.
+- **`meteorologia`** — clima **REAL** de Chile. Es el especialista al que `agente_catering` delega por
+  A2A para el clima del día del evento. Pide el pronóstico por `fuentes.pronostico()`, el **punto
+  único** con **dos fuentes**: Open-Meteo y, si se cae, **MET Norway** (ADR-0003).
+- **`meteo_mcp`** — clima **mundial** por **MCP** (p. ej. Mendoza, Argentina). Cadena del ADR-0002:
+  Meteosource → **servidor MCP propio** (`src/integraciones/mcp_servidor_meteo.py`, `:8824`, sin clave
+  de terceros) → Open-Meteo directo. **Hoy responde el servidor propio**, porque la clave de
+  Meteosource está rechazada. Adaptador en `src/integraciones/mcp_langchain.py`.
 - **`cocinachilena`** — recetas y costeo. **Delega** en el catálogo único (`src/catalogo/`), que ya
   tiene las tres cocinas como **datos** (campos `cocina`/`tipo`/`sensible_calor`), sin crear un
   agente por cocina.
@@ -255,8 +271,9 @@ Grafos LangGraph servidos por `langgraph dev` (A2A nativo, `:2027`), heredados d
   `WEB_USUARIOS`/`WEB_ADMIN`/`CLAVE_INICIAL` (login multiusuario), `A2A_BASE=http://127.0.0.1:2027`,
   `A2A_GRAFOS_LOCALES` (los grafos conservados), `MONITOR_*`, y opcional `SMTP_*`,
   `RAG_BACKEND`/`REDIS_URL`/`REDIS_INDEX` (RAG documental, índice `tfc2_catering_rag`), el token del
-  MCP de clima (`MCP_SERVER_METEOSOURCE`/`URL_METEO_MCP`/`MCP_BEARER_TOKEN_ENV_VAR`; si falta,
-  `meteo_mcp` usa el respaldo Open-Meteo) y `PG_DSN` (persistencia PostgreSQL; si falta, memoria
+  MCP de clima (`MCP_SERVER_METEOSOURCE`/`URL_METEO_MCP`/`MCP_BEARER_TOKEN_ENV_VAR` para el externo,
+  `MCP_SERVER_METEO` para el **servidor propio**; si faltan los dos, `meteo_mcp` usa Open-Meteo
+  directo), `METNO_USER_AGENT` (el respaldo MET Norway **exige** un User-Agent con contacto) y `PG_DSN` (persistencia PostgreSQL; si falta, memoria
   volátil InMem).
 
 ## Instalar y levantar (LOCAL)
@@ -331,7 +348,7 @@ en `evidencias/` (registros `NNNN-tema`). Las evidencias **por criterio de la pa
 
 ## Límites
 
-- Requiere internet para Gemini, Open-Meteo y (si se usa) Redis.
+- Requiere internet para Gemini, Open-Meteo (o MET Norway, su respaldo) y (si se usa) Redis.
 - El dictado por voz (STT) funciona principalmente en **Chrome/Edge**; hay fallback a teclado.
 - El pronóstico cubre 7 días (más allá: C7, recotizar). Los precios son referenciales (costo de insumos
   del catálogo + logística).

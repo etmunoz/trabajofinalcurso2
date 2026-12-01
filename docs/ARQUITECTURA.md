@@ -10,11 +10,21 @@
 
 Documento **vivo**: refleja la complejidad actual del sistema y se actualiza con cada evolución.
 
-> **Estado (2026-11-30).** Hechos los Hitos 0–7: aislamiento, persistencia PostgreSQL+InMem, y el caso de
-> catering — agente principal `agente_catering` (router + worker ReAct), delegación A2A del clima con
-> reglas C1–C8, roles `vendedor`/`supervisor` con L7–L9, resiliencia, registro `ejecuciones`, memoria
-> persistente, MCP, RAG documental, GraphRAG y aprobación humana. Lo nuevo está en la rama
-> `feat/agente-catering` (PR a `main`); su despliegue en la VPS lo hace el PM (reglas §8).
+> **Estado (2026-12-01): todo lo de este diagrama está DESPLEGADO Y OPERATIVO.** No hay nada
+> aspiracional acá. Hitos 0–8: aislamiento, persistencia PostgreSQL+InMem y el caso de catering
+> completo — agente principal `agente_catering` (router + worker ReAct), delegación A2A del clima
+> con reglas C1–C8, roles `vendedor`/`supervisor` con L7–L9, resiliencia, registro `ejecuciones`,
+> memoria persistente, MCP (por el **servidor propio**), RAG documental, GraphRAG, aprobación
+> humana, correo a la allowlist y **dos fuentes de pronóstico**. Todo en `main` y en la VPS.
+>
+> Comprobado **llamando al sistema**, no leyendo el código:
+> [`evidencias/entrega/estado_operativo_20261201.txt`](../evidencias/entrega/estado_operativo_20261201.txt).
+>
+> **Las dos excepciones, explícitas:**
+> - **Canal de voz** (`:8821/voz`): servido y funcionando, **sin evidencia grabada** →
+>   [`EVIDENCIA-DE-VOZ.md`](EVIDENCIA-DE-VOZ.md).
+> - **MCP de Meteosource**: **no entrega datos**, su clave está rechazada. El camino MCP funciona
+>   por el servidor propio, y la degradación se ve en la traza (ADR-0002).
 
 ## Prompt de mantención (para Claude)
 
@@ -63,7 +73,7 @@ flowchart TB
       CATU["catalogo unico · src/catalogo<br/>40 recetas 3 cocinas · 70 ingredientes · CRUD"]
       subgraph LG["tfc2-langgraph · A2A nativo (:2027) · 4 agentes"]
         A1["meteorologia · clima REAL Chile (destino A2A)"]
-        A2["meteo_mcp · clima mundial Meteosource MCP"]
+        A2["meteo_mcp · clima mundial por MCP<br/>Meteosource (caido) -> MCP propio -> Open-Meteo"]
         A6["cocinachilena · costeo; delega en el catalogo unico"]
         A8["administrador · recepcion"]
       end
@@ -161,9 +171,9 @@ tools meteorológicas.
 
 | Agente | Fuente | Tipo |
 |---|---|---|
-| `agente_catering` | router (Gemini, respaldo por palabras clave) + herramientas propias (costeo, reglas de clima, logística, RAG/GraphRAG) + delegación **A2A** a `meteorologia` / **MCP** Meteosource para el clima | **principal** |
-| meteorologia | Open-Meteo + SQLite | **real** |
-| meteo_mcp | **clima mundial** por Meteosource MCP (`search_places`/`get_forecast`/`get_weather_history`); **respaldo keyless Open-Meteo** si el MCP cae | **real** |
+| `agente_catering` | router (Gemini, respaldo por palabras clave) + herramientas propias (costeo, reglas de clima, logística, RAG/GraphRAG) + delegación **A2A** a `meteorologia` (Chile) o **MCP** (Mendoza, cadena del ADR-0002) | **principal** |
+| meteorologia | Pronóstico por `fuentes.py` (**Open-Meteo → MET Norway**, ADR-0003) + bitácora local de verificación en `logs/clima.sqlite` | **real** |
+| meteo_mcp | **clima mundial** por MCP (`search_places`/`get_forecast`/`get_weather_history`); si el MCP externo cae, **servidor MCP propio** y luego Open-Meteo directo | **real** |
 | cocinachilena | recetas/costeo/nutrición desde el **catálogo único** (`src/catalogo/`, PostgreSQL+InMem), filtrando a la cocina chilena | referencia |
 | administrador | fichas del resto de agentes (recepción/orienta) | interno |
 

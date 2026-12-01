@@ -36,8 +36,8 @@ consulta al PM**.
 
 - **Nombre**: Trabajo Final Curso 2 — "Catering Sabores de Chile" (repo `etmunoz/trabajofinalcurso2`).
 - **Propósito**: sistema multiagente A2A que **cotiza eventos de catering** (menús de 3 cocinas: chilena,
-  peruana, china), con costeo, alérgenos, nutrición y (planificado) ajustes por clima; por chat, voz y
-  correo. **Deriva de `tarea_2_curso_2`.**
+  peruana, china), con costeo, alérgenos, nutrición y **ajustes por clima** (reglas C1–C8, operativas);
+  por chat, voz y correo. **Deriva de `tarea_2_curso_2`.**
 - **Operación**: servidor propio (VPS, ISPConfig), servicios `systemd`; multiusuario.
 - **Idioma del código**: **español** (variables, comentarios, docstrings). Nombres de infraestructura
   (puertos, servicios, env) en minúscula/convención técnica.
@@ -89,10 +89,10 @@ otra persona clona, sigue el README y levanta el sistema sin acceso a la máquin
 |---|---|
 | `src/coordinador/` | Supervisor `StateGraph` + cliente A2A (`a2a.py`) + catálogo de agentes (`catalogo.py`). |
 | `src/agente_meteorologia/` | Clima real (Open-Meteo) + verificación del pronóstico; geocodificador mundial. `fuentes.py` es el **punto único** del pronóstico y `metno.py` el respaldo sin clave (ADR-0003). |
-| `src/agente_meteo_mcp/` | Clima mundial vía MCP (Meteosource) + respaldo keyless Open-Meteo. |
+| `src/agente_meteo_mcp/` | Clima mundial por MCP. Cadena del ADR-0002: Meteosource → **servidor propio** (`integraciones/mcp_servidor_meteo.py`, `:8824`) → Open-Meteo directo. Hoy responde el propio. |
 | `src/agente_cocinachilena/` | Agente de cocina chilena; `bd_recetas.py` **delega** en el catálogo único. |
 | `src/agente_administrador/` | Recepción/orientación (lee las fichas). |
-| `src/agente_catering/` | **🚧 PLANIFICADO** — agente principal router+worker (ReAct) de la pauta. |
+| `src/agente_catering/` | **Agente principal** router+worker (ReAct) de la pauta: **operativo y desplegado**. |
 | `src/catalogo/` | `datos.py` (semilla del catálogo 3 cocinas) + `bd_catalogo.py` (catálogo en PostgreSQL+InMem, CRUD). |
 | `src/memoria/` | `bd.py` — store de la app (conversaciones, allowlist, despachos, accesos, eventos, perfiles) en PostgreSQL+InMem. |
 | `src/config/` | `almacen.py` (helper PostgreSQL+InMem), `ajustes.py`, `estado.py`, `usuarios.py`, `bootstrap.py`. |
@@ -204,7 +204,7 @@ Una responsabilidad por archivo; evaluar partición cerca de **500 líneas**, de
   se **skippea**.
 - **DoD de cobertura**: cada bug deja un **test de regresión**; cada capacidad pública, al menos un test
   de éxito (y de error si aplica). Un refactor "sin cambio" se confirma corriendo la **suite completa**.
-- **Estado actual**: `env -u PG_DSN uv run pytest -q` → **241 passed, 10 skipped** (2026-11-30; antes 191/10 el 2026-11-28). Incluye el eval versionado `evals/casos_catering.jsonl` (26/26).
+- **Estado actual**: `env -u PG_DSN uv run pytest -q` → **310 passed, 10 skipped** (2026-12-01; antes 285 el 2026-11-30 y 191 el 2026-11-28). Incluye el eval versionado `evals/casos_catering.jsonl` (26/26). La suite corre también en **GitHub Actions** en cada PR y en el hook `pre-push`.
 - **Verde es afirmación sobre lo que el chequeo mira, no sobre el sistema.**
 
 ---
@@ -418,8 +418,10 @@ Aquí **no se repiten**.
 
 ## E. Componentes con LLM (Gemini)
 - **Ningún componente crítico depende solo del modelo**: hay **respaldo determinista real** — A2A caído →
-  **réplica local** del grafo; MCP de clima caído → **Open-Meteo keyless**; (planificado) `with_fallbacks`
-  a `MODELO_RESPALDO`; router con respaldo por palabras clave.
+  **réplica local** del grafo; MCP externo caído → **servidor MCP propio** y, si tampoco, Open-Meteo
+  directo (ADR-0002); **Open-Meteo caído → MET Norway** (ADR-0003); `MODELO_RESPALDO` con
+  `with_fallbacks`; router con respaldo por palabras clave. **Todos verificados con el fallo real,
+  no simulado**, salvo donde se diga lo contrario.
 - **No confiar en el formato del modelo**: la salida se normaliza/valida (p. ej. el supervisor normaliza
   el nombre elegido; los montos salen **solo** de herramientas, nunca los escribe el LLM).
 - **Testear por contrato, no por contenido** (la suite no afirma una respuesta concreta del modelo).
@@ -431,7 +433,12 @@ Aquí **no se repiten**.
 ## F. Fuentes de datos externas
 - Los componentes que hablan con terceros viven **aislados** (`agente_meteorologia`, `agente_meteo_mcp`,
   `integraciones/`), para que su inestabilidad no contamine el dominio.
-- **Degradación por fuente**: clima Chile Open-Meteo; clima mundial MCP Meteosource → **respaldo
-  Open-Meteo keyless**. Cada agente captura sus excepciones y responde controlado (no inventa datos).
+- **Degradación por fuente**, en dos ejes distintos que conviene no confundir:
+  - **Por protocolo** (clima mundial, ADR-0002): MCP Meteosource → **servidor MCP propio** →
+    Open-Meteo HTTP directo.
+  - **Por fuente de datos** (todo el clima, ADR-0003): `fuentes.pronostico()` es el **punto único**
+    — Open-Meteo → **MET Norway**. Devuelve la clave `fuente`, para que la degradación quede escrita.
+  Cada agente captura sus excepciones y responde controlado (**no inventa datos**: eso es L6).
 - **Egress necesario** (documentado en `deploy/GUIA-DESPLIEGUE-VPS.md`): `generativelanguage.googleapis.com`,
-  `*.open-meteo.com`, `mcp.meteosource.com`.
+  `*.open-meteo.com`, **`api.met.no`** (respaldo del pronóstico, ADR-0003), `mcp.meteosource.com`.
+  El **servidor MCP propio** no agrega egress: es local (`127.0.0.1:8824`) y sale por Open-Meteo.

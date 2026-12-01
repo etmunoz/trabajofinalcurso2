@@ -174,9 +174,22 @@ sudo systemctl restart tfc2-langgraph tfc2-api tfc2-web tfc2-monitor
 
 ## 9. Egress (destinos HTTPS que el sistema debe alcanzar)
 
-Si hay firewall de egress por defecto-deny, hay que permitir: `generativelanguage.googleapis.com`
-(Gemini + embeddings), `*.open-meteo.com` (clima, respaldo keyless), `mcp.meteosource.com` (MCP de clima,
-requiere token). PostgreSQL, Redis y SMTP son **locales** (127.0.0.1). DNS saliente habilitado.
+Si hay firewall de egress por defecto-deny, hay que permitir:
+
+| Destino | Para qué | Sin esto |
+|---|---|---|
+| `generativelanguage.googleapis.com` | Gemini (LLM + embeddings del RAG) | el agente no razona ni el RAG indexa |
+| `*.open-meteo.com` | clima: **primera** fuente y geocodificación | se cae a MET Norway |
+| **`api.met.no`** | clima: **respaldo** del pronóstico (ADR-0003) | con Open-Meteo caído, **ninguna** regla climática se activa (todo C7) |
+| `mcp.meteosource.com` | MCP de clima externo (requiere token) | el camino MCP sigue, por el servidor propio |
+
+PostgreSQL, Redis y SMTP son **locales** (127.0.0.1). El **servidor MCP propio** (`tfc2-mcp`, `:8824`)
+también es local y **no agrega egress**: sale por Open-Meteo. DNS saliente habilitado.
+
+> **`api.met.no` importa más de lo que parece.** Sin ese destino el respaldo no sirve, y el día que
+> Open-Meteo se sobrecargue —pasó el 2026-12-01, un 503 de horas— el sistema vuelve a quedarse sin
+> ninguna regla climática. Además met.no **exige** un `METNO_USER_AGENT` identificatorio con forma
+> de contacto: bloquea los genéricos. Está en `tfc2.env.example`; fijalo con el contacto del grupo.
 
 ## 10. Actualizar / detener
 

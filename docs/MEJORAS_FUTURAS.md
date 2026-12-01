@@ -1,8 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/MEJORAS_FUTURAS.md`  
 > **Objetivo:** Backlog de mejoras y decisiones pendientes (ampliaciones de la pauta + dudas abiertas)  
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261118 1320 · **Última modificación:** 20261130
+> **Creación:** 20261118 1320 · **Última modificación:** 20261201
 <!--/encabezado-grupo-->
 
 # Mejoras futuras (backlog)
@@ -19,7 +20,7 @@ en `prompts_ejecutados/` + `respuestas/` + `evidencias/` y actualizar
 
 El aislamiento respecto de `tarea_2_curso_2` está completo: `langgraph.json` y `src/fichas.py` con los
 **4** agentes conservados, el default de `A2A_GRAFOS_LOCALES` en `src/coordinador/catalogo.py` corregido,
-y la suite en verde (`pytest -q` → **191 passed, 10 skipped**).
+y la suite en verde (`pytest -q` → **191 passed, 10 skipped** el 2026-11-28; hoy va en **310**).
 
 Lo que queda de esta línea, menor:
 
@@ -31,19 +32,27 @@ Lo que queda de esta línea, menor:
 - **`src/agente_meteorologia/bd_clima.py`** sigue usando `logs/clima.sqlite` (caché de pronósticos).
   Declarado **fuera del alcance** de "sin SQLite" (no es dato de la app); confirmar o migrar.
 
-## B. Ampliaciones de la pauta (PROPUESTA §7) · ◐ implementadas (2026-11-30), falta verlas en vivo
+## B. Ampliaciones de la pauta (PROPUESTA §7) · ✅ **las cinco operativas y verificadas en vivo** (2026-12-01)
 
 GraphRAG (`src/agente_catering/grafo.py`, tabla `grafo_aristas`), RAG documental (`data/catering/politicas/`
 + recetas, índice `tfc2_catering_rag`), MCP Mendoza (`clima.py`), memoria persistente (PostgresSaver) y
-control/eval (`aprobacion.py` + `evals/casos_catering.jsonl`, 26 casos) están **hechas y probadas offline**.
-Quedan como mejora:
+control/eval (`aprobacion.py` + `evals/casos_catering.jsonl`, 26 casos) están **desplegadas y
+comprobadas llamando al sistema**
+([`evidencias/entrega/estado_operativo_20261201.txt`](../evidencias/entrega/estado_operativo_20261201.txt)).
+Lo que queda acá es **mejora, no deuda de la entrega**:
 
 - **Temporada** en el grafo (Ingrediente –DISPONIBLE_EN→ Temporada): no se modeló porque ningún flujo la usa.
 - **Bebestibles × 1,5 (C3)**: hoy es un aviso de texto; no ajusta cantidades en el costeo.
 - **RESERVA observabilidad (+0,5, 🚧)**: comparar router por palabras clave vs LLM con las mismas 26
   entradas, midiendo `duracion_ms` y `modelo_usado` de `ejecuciones`.
-- **Parseo Meteosource**: el formato de `get_forecast` se lee de forma tolerante (`clima._recorrer_dias`);
-  si cambia, cae al respaldo Open-Meteo (verificar en vivo con la clave del MCP).
+- **Parseo Meteosource**: el formato de `get_forecast` se lee de forma tolerante
+  (`clima._recorrer_dias`). **No se pudo verificar nunca en vivo** y probablemente no se pueda: su
+  clave está rechazada. Si algún día se renueva, ese parseo es lo primero a comprobar — hoy el
+  camino MCP lo cubre el **servidor propio** (ADR-0002), que devuelve la forma nativa del proyecto
+  y no necesita ese parseo.
+- **`prob_lluvia` en el camino de respaldo**: MET Norway no la publica, así que con Open-Meteo
+  caído el campo viene en `null` (ADR-0003). No apaga reglas —C1/C2 disparan por milímetros y
+  condición—, pero una tercera fuente que sí la entregue mejoraría la sensibilidad de C2.
 
 ## C. Decisiones abiertas (PLAN §9 — D1–D8)
 

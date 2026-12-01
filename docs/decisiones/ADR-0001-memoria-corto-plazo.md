@@ -1,8 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/decisiones/ADR-0001-memoria-corto-plazo.md`  
 > **Objetivo:** Decisión de arquitectura — memoria de corto plazo del agente de la capa FastAPI (checkpointer)  
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261119 1030 · **Última modificación:** 20261128 1600
+> **Creación:** 20261119 1030 · **Última modificación:** 20261201
 <!--/encabezado-grupo-->
 
 # ADR-0001 · Memoria de corto plazo del agente de la capa FastAPI (checkpointer)
@@ -15,8 +16,14 @@
 
 ## Contexto
 
-El **agente que corre en la capa FastAPI** (hoy el `coordinador` heredado dentro de `tfc2-api`; mañana
-el **`agente_catering` PLANIFICADO**, por la decisión D1 del PLAN) necesita **memoria de corto plazo**
+> **Estado al 2026-12-01:** el `agente_catering` **ya existe y está operativo**, en la capa FastAPI
+> con `PostgresSaver`, tal como esta decisión previó. La decisión **se mantiene vigente** y se
+> verificó en producción: una cotización sobrevivió a un reinicio real de servicios y aceptó una
+> modificación (registro 0019). El texto de abajo es el **contexto al momento de decidir** y se
+> deja como se escribió.
+
+El **agente que corre en la capa FastAPI** (entonces el `coordinador` heredado dentro de `tfc2-api`;
+después el **`agente_catering`**, por la decisión D1 del PLAN) necesita **memoria de corto plazo**
 del hilo de conversación: para seguimientos (`"¿y en Santiago?"`), para retomar una cotización en el
 mismo hilo tras un reinicio, y —en el caso de catering— para la **aprobación humana** con `interrupt()`,
 que **exige** un checkpointer durable.

@@ -1,0 +1,43 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/entrega/estado_operativo_20261201.txt
+Objetivo: Qué subsistemas RESPONDEN hoy en producción, comprobado uno por uno y no por lectura de código.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261201
+Última modificación: 20261201
+--8<-- fin-encabezado-grupo
+
+ESTADO OPERATIVO — 2026-12-01, https://sabores.etmk.cl
+======================================================
+Cada línea es una LLAMADA REAL a la herramienta del agente, con el entorno del propio
+servicio (variables leídas de /proc/<pid de tfc2-langgraph>/environ). Solo lectura: no
+crea cotizaciones ni escribe datos. Salidas recortadas; lo literal está en la bitácora.
+
+[OK]    RAG documental (Redis+RediSearch): {"fragmentos": [{"texto": "## Cancelación por lluvia\nSi un evento al aire libre se cancela porque el pronóstico oficial del día indica lluvia (regla C1), y el\ncliente **no aceptó la carpa**, se devuelve el **80 % del a
+[OK]    GraphRAG (grafo de platos): {"por_cocina": {"chilena": {"candidatos": [{"receta": "Ajiaco", "recorrido": "chilena ←ES_DE– Ajiaco (todos sus ingredientes pasan)"}, {"receta": "Arroz graneado", "recorrido": "chilena ←ES_DE– Arroz graneado (todos sus 
+[OK]    Clima Chile por A2A: {"ciudad_ref": "santiago", "fecha": "2026-12-04", "max_c": 27.3, "min_c": 17.3, "precip_mm": 0, "prob_lluvia": 29, "viento_kmh": 16.5, "condicion": "Nublado", "disponible": true, "fuente": "agente meteorologia vía A2A", 
+[OK]    Clima Mendoza por MCP: {"ciudad_ref": "mendoza", "fecha": "2026-12-04", "max_c": 23.9, "min_c": 15.3, "precip_mm": 0.5, "prob_lluvia": 25, "viento_kmh": 8.4, "condicion": "Llovizna moderada", "disponible": true, "fuente": "Open-Meteo vía MCP p
+[OK]    PostgreSQL / almacen: destinatarios en allowlist = 2; almacen = localhost:5432/tfc2
+[OK]    Correo configurado: SMTP_USER puesto = True, SMTP_PASS puesto = True
+[OK]    Checkpointer (memoria persistente): modulo almacen cargado
+
+LECTURA
+-------
+· Los seis subsistemas de las ampliaciones y del núcleo RESPONDEN: RAG documental sobre
+  Redis+RediSearch, GraphRAG, clima de Chile por A2A, clima de Mendoza por MCP,
+  PostgreSQL (rol/base tfc2, aislado) y el correo configurado.
+· El RAG cita el documento real de políticas (80 % del anticipo por lluvia), no un texto
+  inventado: es la prueba de que el índice tfc2_catering_rag está cargado y consultable.
+· El GraphRAG devuelve el RECORRIDO ("chilena <-ES_DE- Ajiaco"), que es lo que distingue
+  un grafo de una búsqueda por palabras.
+· Las dos delegaciones conviven: A2A para Chile, MCP para Mendoza, en la misma corrida.
+
+LO QUE ESTA COMPROBACIÓN NO CUBRE
+---------------------------------
+· VOZ: el canal /voz está desplegado y servido, pero NO hay grabación. Es lo único de la
+  entrega sin evidencia, y no se puede generar por software: requiere a una persona
+  hablándole al micrófono. Instrucciones para el grupo en docs/EVIDENCIA-DE-VOZ.md.
+· MEMORIA PERSISTENTE: no se re-verifica aquí porque exige CREAR una cotización y
+  reiniciar servicios (se hizo el 2026-11-30: N° 4, 150 personas -> reinicio -> v2 con
+  170; registro 0019). Comprobar de nuevo escribiría datos reales sin necesidad.
+· METEOSOURCE: su clave sigue rechazada. El camino MCP funciona por el servidor propio.

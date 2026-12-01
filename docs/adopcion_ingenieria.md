@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/adopcion_ingenieria.md`
 > **Objetivo:** Registro de la adopción del estándar de ingeniería (brecha, hallazgos, secuencia).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1730 · **Última modificación:** 20261201
 <!--/encabezado-grupo-->
 
 # Adopción del manual de ingeniería — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -15,7 +17,14 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 
 ## Brecha medida
 
-| Área | Estado | Evidencia |
+> ⚠️ **Esta tabla es la FOTO del 2026-11-28 17:30, no el estado de hoy.** Se deja tal cual porque
+> es el diagnóstico que se midió; cambiarla borraría el punto de partida. **Qué se cerró desde
+> entonces** está en la nota de §Hallazgos y en §Avance, hallazgo por hallazgo. En corto, ya
+> existen: `CLAUDE.md`, `docs/reglas/reglas_desarrollo.md`, la **constitución**, la
+> **especificación**, los **hooks** (`pre-commit`/`pre-push`) y el **CI** en cada PR. Sigue
+> faltando: linter/type-check bloqueantes, los manuales del núcleo y la seguridad formal.
+
+| Área | Estado (2026-11-28) | Evidencia |
 |---|---|---|
 | Puerta de entrada | parcial | Hay `AGENTS.md` en la raíz, pero **no hay `CLAUDE.md`**; `AGENTS.md` apunta a `docs/PROPUESTA.txt`/`docs/ARQUITECTURA.md`, **no al documento de reglas ni al manual central**. |
 | Reglas | parcial | Convenciones en `CONVENCIONES.md` (raíz) y reglas de arquitectura dentro de `AGENTS.md`; **no existe `docs/reglas/reglas_desarrollo.md`** con stack/módulos/convenciones/proceso/DoD. Sin constitución ni especificación con requisitos identificados (decidido vs observado). |
@@ -30,9 +39,13 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 > **Las marcas de abajo son el diagnóstico tal como se midió** (2026-11-28 17:30). Lo que ya se
 > cerró después está anotado en cada hallazgo y en el avance del final del documento: los **hooks
 > y el CI** se hicieron en el paso 2, y las **reglas, el puntero y la constitución** en los pasos
-> 1 y 3. **Sigue abierto:** linter/type-check, `docs/requerimientos/especificacion.md`, los
-> manuales del núcleo y la seguridad formal (modelo de amenaza, matriz de autorización — depende
-> de `agente_catering`).
+> 1 y 3. La **especificación** (`docs/requerimientos/especificacion.md`) también se escribió, con
+> requisitos identificados y decidido-vs-observado.
+>
+> **Sigue abierto, al 2026-12-01:** linter/type-check bloqueantes, los manuales del núcleo y la
+> seguridad formal (modelo de amenaza, matriz de autorización). Ya **no** dependen de que exista
+> `agente_catering` —existe y está operativo—: son trabajo propio que no se hizo, y conviene
+> decirlo así en vez de dejarlo colgando de una excusa vencida.
 
 ### Bloquean trabajo seguro
 - ✅ **CERRADO** (paso 2, 2026-11-28): `hooks/pre-commit` (secretos y archivos prohibidos) +
@@ -51,7 +64,10 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 - Manuales del núcleo ausentes (se irán creando donde aporten; el proyecto aún está en fase de armado).
 - ✅ **CERRADO** (Hito 2, 2026-11-28): la persistencia está en PostgreSQL+InMem sin SQLite en disco
   (store, config, usuarios y catálogo). ~~Persistencia aún en SQLite~~
-- Seguridad formal (modelo de amenaza, matriz de autorización) pendiente hasta tener `agente_catering`.
+- Seguridad formal (modelo de amenaza, matriz de autorización) **pendiente**. Ya no espera a
+  `agente_catering`, que está operativo desde el 2026-11-30: los **controles** existen y están
+  probados en vivo (401/403 por rol, guardia de entrada, L7–L9, CSRF en el monitor); lo que falta
+  es el **documento** que los enumere como matriz.
 
 ## Propuestas al manual central
 <se completa durante la adopción, con el formato del central; el paso 9 las filtra y el PM decide.>
@@ -94,5 +110,8 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 >
 > **Constitución:** `docs/requerimientos/constitucion.md` **ya existe** (2026-11-28): el PM respondió las
 > cuatro preguntas (idioma español · simplicidad sobre sofisticación, manda la pauta · validable sin leer
-> código por el grupo · datos personales sin régimen especial en contexto académico). La **especificación**
-> (`docs/requerimientos/especificacion.md`, requisitos con ID y decidido-vs-observado) queda pendiente.
+> código por el grupo · datos personales sin régimen especial en contexto académico).
+>
+> **Especificación: ✅ CERRADO.** `docs/requerimientos/especificacion.md` existe, con requisitos
+> identificados (`REQ-…`), origen decidido-vs-observado, estado y cómo verificar cada uno sin leer
+> código. ~~queda pendiente~~

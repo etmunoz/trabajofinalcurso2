@@ -1,12 +1,36 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/requerimientos/especificacion.md`
 > **Objetivo:** Qué debe hacer el sistema, con requisitos identificados (decidido vs observado) y su estado.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 · **Última modificación:** 20261201
 <!--/encabezado-grupo-->
 
 # Especificación — Trabajo Final Curso 2 ("Catering Sabores de Chile")
 
-**Fecha:** 2026-11-28. **Manda sobre:** este documento está por debajo de la **pauta** y la
+> ## ⚠️ Estado al 2026-12-01 — leer antes de las tablas
+>
+> **Las marcas de estado de las tablas se escribieron el 2026-11-28, ANTES del despliegue.** Un
+> `◐` de abajo no significa "no funciona": significa "cuando se escribió esto, faltaba verlo en
+> vivo". Eso ya ocurrió.
+>
+> **Lo verificado en vivo** (`https://sabores.etmk.cl`): los **6 criterios de la pauta** con
+> `tools/qa_entrega.py` (14/14 en su corrida, registro 0020), **23 casos adversos** con
+> `tools/qa_adversa.py`, y capacidad por capacidad —RAG, GraphRAG, A2A, MCP, PostgreSQL, correo—
+> llamando al sistema en
+> [`evidencias/entrega/estado_operativo_20261201.txt`](../../evidencias/entrega/estado_operativo_20261201.txt).
+>
+> **Lo que NO está, y es corto:**
+> - **El canal de voz** (REQ-ALC-03): desplegado y servido, **sin grabación**. No se puede
+>   demostrar por software → [`docs/EVIDENCIA-DE-VOZ.md`](../EVIDENCIA-DE-VOZ.md).
+> - **Meteosource** (REQ-AMP-MCP): su clave está rechazada. El camino MCP **sí** funciona, por el
+>   **servidor propio** (ADR-0002), y la degradación queda visible en la traza.
+> - **La reserva de observabilidad** (REQ-AMP-RESERVA): sigue 🚧, y nunca se prometió para la nota.
+>
+> El estado consolidado, capacidad por capacidad, está en
+> [`evidencias/entrega/EVIDENCIAS.md`](../../evidencias/entrega/EVIDENCIAS.md) §Estado operativo.
+
+**Fecha:** 2026-11-28 · **Estado revisado:** 2026-12-01. **Manda sobre:** este documento está por debajo de la **pauta** y la
 **constitución**, y por encima de las reglas de desarrollo (ver jerarquía en
 [`docs/reglas/reglas_desarrollo.md`](../reglas/reglas_desarrollo.md) §0).
 
@@ -19,8 +43,11 @@ evidencias. Dos marcas lo clasifican:
   - **[D] Decidido**: lo definió el grupo/PM (fuente: [`docs/PROPUESTA.txt`](../PROPUESTA.txt) v3 y
     [`PLAN.md`](../../PLAN.md)) o lo exige la **pauta**.
   - **[O] Observado**: ya está en el sistema construido (Tarea 2 + Hitos 1–2 de esta separación).
-- **Estado** — ✅ hecho (observado en producción) · ◐ parcial (implementado y probado offline en la rama
-  `feat/agente-catering`, falta verlo en vivo tras el deploy) · 🚧 pendiente.
+- **Estado** — ✅ hecho (observado en producción) · ◐ parcial (implementado y probado offline en la
+  rama `feat/agente-catering`, **faltaba** verlo en vivo **cuando se escribió esta tabla el
+  2026-11-28**) · 🚧 pendiente. Las marcas ◐ **no se reescribieron una por una**: el despliegue y la
+  QA en vivo las superan en bloque, y eso está dicho y fechado en el banner de arriba, con su
+  evidencia. Reescribirlas sin una verificación fila por fila sería afirmar más de lo comprobado.
 
 **Verificación:** se escribe cómo comprobar cada requisito **sin leer código** (desde la web, el
 monitor, un `curl` o un test), según el principio P3 de la constitución. Las fuentes de diseño son la
@@ -34,15 +61,17 @@ PROPUESTA §1.4 y §4 y se referencian aquí por su sigla.
 - **REQ-ALC-01** · **[D]** El sistema **cotiza eventos de catering** (matrimonios, cumpleaños, eventos de
   empresa) con menús de **tres cocinas** (chilena, peruana, china/chifa), ajustando menú y logística al
   **clima** del día del evento, y prepara la confirmación del pedido, que **solo se cierra con aprobación
-  humana**. — Estado ◐ (`agente_catering` implementado; falta verificarlo en vivo).
+  humana**. — Estado ✅ (`agente_catering` desplegado y verificado en vivo el 2026-11-30/12-01).
 - **REQ-ALC-02** · **[D]** Actores y roles (PROPUESTA §1.1):
   - `vendedor` — cotiza, modifica, deja pedidos listos; descuento ≤ 10 % sin aprobación.
   - `supervisor` — aprueba/rechaza pedidos grandes o con descuento 10–20 %, desde el monitor.
   - `docente revisor` — entra como `vendedor` y repite los escenarios.
-  - Estado ◐: login multiusuario **observado**; los **roles** y sus permisos son 🚧.
+  - Estado ✅: login multiusuario **observado**; los **roles** y sus permisos **verificados en
+    vivo** — `/aprobar` con vendedor → **403**, con supervisor → `confirmado` (registro 0019).
 - **REQ-ALC-03** · **[D]** Canales de uso: **web (chat + voz)**, **correo** (envío de cotización),
-  **monitor** (observación + aprobación), **administración** (gestión de datos). — ✅ Observado (los
-  cuatro canales existen; la aprobación/`interrupt` en el monitor es 🚧).
+  **monitor** (observación + aprobación), **administración** (gestión de datos). — ◐ Los cuatro
+  canales existen y tres están **verificados en vivo**; la aprobación/`interrupt` en el monitor
+  **funciona** (0019). **La voz es la excepción: servida pero sin evidencia grabada.**
 
 ---
 
@@ -149,7 +178,7 @@ reproducen cada regla (PROPUESTA §5).
 |---|---|---|---|---|
 | REQ-AMP-GRAPH | **GraphRAG (+1,0)**: grafo Receta/Cocina/Ingrediente/Alérgeno/Proveedor/Temporada/Calor + `buscar_grafo`. | [D] §7.1 | ◐ | Pregunta compleja (menú apto a 33 °C sin almacén asiático) con recorrido citado. |
 | REQ-AMP-RAG | **RAG documental (+0,5)**: docs de catering (política de clima, contrato, cadena de frío, fichas) en Redis con índice propio. | [D] §7.2 · [O] infra `src/rag/` | ◐ (infra) | "¿Devuelven el anticipo si cancelo por lluvia?" → fragmentos + fuente. |
-| REQ-AMP-MCP | **MCP (+0,5)**: clima de **Mendoza** vía MCP Meteosource dentro de `consultar_clima_evento`. | [D] §7.3 · [O] `meteo_mcp` | ◐ (agente MCP) | E6: llamada MCP → efecto en la cotización. |
+| REQ-AMP-MCP | **MCP (+0,5)**: clima de **Mendoza** por MCP dentro de `consultar_clima_evento`. | [D] §7.3 · [O] `meteo_mcp` | ✅ **operativo por el servidor propio** (ADR-0002); Meteosource ❌ clave rechazada | E6: llamada MCP → efecto en la cotización. Evidencia propia: [`09_mcp/01-mcp-propio-en-vivo.txt`](../../evidencias/entrega/09_mcp/01-mcp-propio-en-vivo.txt) |
 | REQ-AMP-MEM | **Memoria persistente (+0,5)**: demo E8 con PostgresSaver (= REQ-NF-PER-02). | [D] §7.4 | ◐ | E8 reproducible. |
 | REQ-AMP-EVAL | **Control + eval (+0,5)**: `interrupt()` de aprobación humana + `evals/casos_catering.jsonl` (~25 casos) con pronósticos fijos, corrido por pytest. | [D] §7.5 | ◐ | Salida de pytest del eval + E9b. |
 | REQ-AMP-RESERVA | **Reserva (+0,5)**: observabilidad/costo (router por palabras clave vs LLM) medido en `ejecuciones`. | [D] §7.6 | 🚧 | Comparación antes/después con las mismas entradas. |
@@ -172,9 +201,16 @@ reproducen cada regla (PROPUESTA §5).
 | Control/eval · 0,5 | REQ-AMP-EVAL | ◐ |
 
 Lo **observado ✅** sostiene la infraestructura (persistencia, gateway, seguridad base, 3 sitios,
-catálogo de 3 cocinas). Lo **◐** (`agente_catering`, sus flujos y las ampliaciones) está implementado y
-probado offline (`uv run pytest -q` → 241 passed, 10 skipped; eval 26/26) y pasa a ✅ con la QA en vivo
-(`tools/qa_entrega.py`) tras el deploy. Solo la **reserva** (observabilidad) queda 🚧.
+catálogo de 3 cocinas). Lo **◐** (`agente_catering`, sus flujos y las ampliaciones) **se desplegó y
+se verificó en vivo** el 2026-11-30 con `tools/qa_entrega.py` y `tools/qa_adversa.py`, y se
+re-comprobó capacidad por capacidad el 2026-12-01
+([`estado_operativo_20261201.txt`](../../evidencias/entrega/estado_operativo_20261201.txt)).
+
+Hoy en `main`: `env -u PG_DSN uv run pytest -q` → **310 passed, 10 skipped**; eval **26/26**.
+
+Quedan, y son los dos de siempre: la **voz** (servida, sin grabación) y la **reserva** de
+observabilidad (🚧, nunca prometida para la nota). **Meteosource** no entrega datos, pero el
+camino **MCP sí funciona** por el servidor propio.
 
 ## 6. Trazabilidad a escenarios
 

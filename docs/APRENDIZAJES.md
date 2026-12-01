@@ -1,8 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/APRENDIZAJES.md`
 > **Objetivo:** Guía práctica para una sesión nueva: aprendizajes, gotchas y atajos de las construcciones ya hechas (dev LOCAL en Mac + deploy en la VPS)
-> **Autor:** Ezequiel Muñoz
-> **Creación:** 20261127 · **Última modificación:** 20261128 1830
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
+> **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261127 · **Última modificación:** 20261201
 <!--/encabezado-grupo-->
 
 # Aprendizajes y gotchas — guía para nuevas sesiones
@@ -103,13 +104,34 @@ conviene la VPS; lo hermético (tests sin red/secretos) corre local.
   cualquier archivo con secretos.
 - **Después del rsync, el usuario reinicia** los servicios (sudo administrator):
   `sudo systemctl restart <proyecto>-langgraph <proyecto>-fichas <proyecto>-api …`. **Tú no puedes.**
+- **Reiniciar ANTES del rsync no hace nada, y lo parece** (2026-12-01). `systemctl restart` relee
+  **el disco de la VPS**, no el repo local: los servicios levantan limpios, sin un error, con el
+  código viejo. El `is-active` no sirve para detectarlo — **comparar el `md5sum` del archivo en la
+  VPS contra el local** sí. Es un fallo que no avisa.
 - **Orden de arranque:** `*-fichas` y `*-api` esperan a `:<puerto>/ok` de langgraph. Si un grafo falla
   al cargar (p. ej. el checkpointer), el server no levanta y `*-fichas` da **timeout** — revisar el log
   de langgraph corriéndolo a mano en un puerto alterno.
 - **Aislamiento entre proyectos:** cada uno con sus **servicios y puertos propios** (este proyecto
-  `tfc2`: 2027/8820/8821/8822; otros proyectos conviven en otros puertos del servidor) y su propio
+  `tfc2`: 2027/8820/8821/8822/**8824**; otros proyectos conviven en otros puertos del servidor) y su propio
   `/etc/<proyecto>.env`. Nunca compartir puertos ni servicios. Ojo con el bloque libre verificado en el
   server (ver `PLAN.md`).
+
+## 5b. Variables de entorno en la VPS (lo que cuesta cada vez)
+- **Un `sudo` no cubre la redirección.** `sudo tr '\0' '\n' < /proc/<pid>/environ` falla con
+  *Permission denied*: la redirección la hace **tu shell**, como usuario sin privilegios, antes de
+  que `sudo` exista. Va `sudo cat /proc/<pid>/environ | tr '\0' '\n'`.
+- **Comprobar la variable en el PROCESO, no en el archivo.** Que esté en `/etc/<proyecto>.env` no
+  significa que el servicio la tenga: hay que reiniciar. `systemctl show -p MainPID --value <svc>`
+  y después leer su `/proc/<pid>/environ`.
+- **Valores con espacios o `;` van entre comillas.** `systemd` las quita al leer el
+  `EnvironmentFile`, pero si algo hace `source` del archivo, un `;` sin comillas parte el valor en
+  dos comandos. Pasó con `METNO_USER_AGENT`.
+- **Si la variable afecta a un tercero, probala contra el tercero ANTES de reiniciar.** Un
+  `METNO_USER_AGENT` mal formado hace que met.no responda **403**, y eso no se nota hasta la
+  próxima caída de la fuente primaria — es decir, en el peor momento posible.
+- **Ojo con los marcadores de posición.** Un `sed -i 's|^CLAVE=.*|CLAVE=<pega-la-clave>|'` escribe
+  literalmente `<pega-la-clave>`. Ya pasó dos veces: con `SMTP_PASS` y con la clave del MCP, que
+  hoy sigue valiendo `pega-tu-api-key-de-meteosource`.
 
 ## 6. Git y colaboración
 - **Push de archivos grandes:** el `http.postBuffer` por defecto es chico → `error: RPC failed; HTTP 400`.
