@@ -8,6 +8,10 @@
 
 # Evidencias de la entrega — por criterio de la pauta
 
+> Las **once carpetas** que pide la propuesta §11 (`01_dos_recorridos` … `11_control_eval`) son el
+> índice: cada una apunta al registro de la bitácora donde está la salida literal, sin duplicarla.
+> Para mostrar el sistema: [`docs/GUION-DEMO.md`](../../docs/GUION-DEMO.md).
+
 Cada fila dice **dónde** se observó (entorno y fecha), la **entrada**, lo **esperado** y lo **obtenido**.
 Hay dos niveles y se distinguen siempre:
 
@@ -50,3 +54,14 @@ Pruebas automáticas: `uv run pytest -q` → **264 passed, 10 skipped** (rama `f
 | MCP (+0,5) | E6 Mendoza | eval offline E6: `delegaciones: MCP: Meteosource vía MCP`, regla C8 (MCP simulado) | ❌ **sin evidencia propia**: la API key de Meteosource está rechazada (6/6 llamadas al respaldo en [`qa_mcp`](../0020-qa-adversa/qa_mcp_20261130_2051.json), con valores idénticos a Open-Meteo directo); E6 cae a `respaldo Open-Meteo (MCP no disponible)` y lo declara ([`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)). Pendiente: renovar la clave y repetir E6 |
 | Memoria persistente (+0,5) | E8: cotizar → reiniciar `tfc2-api` → "En la cotización N agrega 20 personas…" en la misma sesión | `test_modificar_agrega_personas` (80 → 100, versión 2) y `test_pedir_dato_y_continuar_en_el_mismo_hilo` (InMemorySaver) | ✅ N° 4 (150 pers.) → **reinicio de servicios** → «agrega 20 personas» → N° 4 v2 con 170, con `PostgresSaver` ([0019](../0019-pr-3/EVIDENCIAS.md)); E8 80 → 100 en el mismo hilo ([`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
 | Evaluación / control (+0,5) | E9b aprobación humana + `evals/casos_catering.jsonl` | pendiente → `/aprobar` del supervisor → `confirmado`; un rechazo deja el pedido `rechazado` sin descuento. Eval **26/26** | ✅ vendedor pide 15 % → `interrupt:aprobacion_humana` → vendedor aprueba **403** → supervisor aprueba → `confirmado`, `aprobado_por` ([0019](../0019-pr-3/EVIDENCIAS.md); E9b en [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
+
+## Correo (E10) — cerrado el 2026-12-01
+
+| Caso | Resultado en vivo |
+|---|---|
+| **E10a** envío a la allowlist | ✅ `enviar_cotizacion` → *"Cotización N° 23 enviada a sabores@etmk.cl"*; despacho **enviado**, y **recibido en la bandeja** 1 minuto después, con la cotización completa |
+| **E10b** fuera de la allowlist | ✅ *"Acción bloqueada… no está en la allowlist (L9)"*; despacho **rechazado_allowlist** |
+
+El registro de despachos conserva las **tres** situaciones —enviado, rechazado y el fallo previo a
+crear el buzón—, que juntas demuestran que el sistema las distingue y nunca da por enviado lo que
+no salió. Detalle en [`../0023-cierre/01-correo-e10.txt`](../0023-cierre/01-correo-e10.txt).

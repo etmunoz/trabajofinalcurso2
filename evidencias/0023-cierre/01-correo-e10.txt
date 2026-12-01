@@ -1,0 +1,85 @@
+$ E10 · canal de correo, verificación en vivo · 2026-12-01 · sabores.etmk.cl
+
+--- contexto ---
+  La propuesta §5 (E10) promete dos mitades: (a) envío a un destinatario de la allowlist, y
+  (b) bloqueo de uno que no está. Hasta hoy solo (b) tenía prueba —test y QA—, y (a) no se había
+  intentado NUNCA. Bloquear sin haber enviado jamás no demuestra que el canal opere.
+
+--- infraestructura: correcta ---
+  Postfix escuchando en 0.0.0.0:25 y 0.0.0.0:587
+  SMTP_HOST=localhost SMTP_PORT=587 · SMTP_USER=sabores@etmk.cl · MAIL_FROM=sabores@etmk.cl
+  SMTP_PASS definido (18 chars)
+
+--- E10a · envío a la allowlist: FALLA ---
+  Se dio de alta sabores@etmk.cl en la allowlist (buzón propio: así la prueba no manda correo a
+  ninguna persona ajena; el único destinatario que había era fabio@gnome.cl).
+
+  Cotización N° 22 creada (bajo techo, para no depender de Open-Meteo, que está caído).
+  "Envía la cotización 7 a sabores@etmk.cl"
+    ruta: guardia_entrada → router:confirmar → flujo_pedido → enviar_cotizacion:error
+    respuesta: "No pude enviar el correo: fallo SMTP:
+                (535, b'5.7.8 Error: authentication failed: (reason unavailable)')."
+
+--- E10b · bloqueo fuera de allowlist: OK ---
+  "Envía la cotización 7 a otro@dominio-cualquiera.com"
+    "Acción bloqueada: otro@dominio-cualquiera.com no está en la allowlist de destinatarios (L9)."
+
+--- CAUSA RAÍZ: el buzón nunca se creó ---
+  Autenticación SMTP directa con las credenciales de /etc/tfc2.env -> falla.
+  Sonda RCPT contra Postfix:
+    RCPT TO:<sabores@etmk.cl> -> 550 5.1.1 Recipient address rejected:
+                                  User unknown in virtual mailbox table
+
+  Control, para descartar que la sonda esté equivocada:
+    tarea2curso2@etmk.cl   -> 250   (buzón real de la Tarea 2: existe)
+    sabores@etmk.cl        -> 550
+    noexiste-xyz@etmk.cl   -> 550   (inventado)
+
+  => El buzón sabores@etmk.cl figura en la guía de despliegue §6 como paso a realizar, pero NO
+     se creó en ISPConfig. El 535 de autenticación es consecuencia de eso: no existe el usuario.
+     El código de correo está bien: detecta el fallo, lo informa con su causa y NO finge haber
+     enviado. El canal, simplemente, nunca tuvo buzón detrás.
+
+--- PENDIENTE (del PM, requiere ISPConfig) ---
+  1. Crear el buzón sabores@etmk.cl (Email → Email Mailbox) con su clave.
+  2. sudo sed -i 's|^SMTP_PASS=.*|SMTP_PASS=<clave>|' /etc/tfc2.env && sudo systemctl restart tfc2-api
+  3. Repetir E10a y capturar el despacho en el monitor.
+
+
+===============================================================================
+RESUELTO · 2026-12-01 11:08
+===============================================================================
+
+El PM creó el buzón sabores@etmk.cl en ISPConfig (con copia a su Gmail) y puso su clave en
+SMTP_PASS de /etc/tfc2.env; tfc2-api reiniciado.
+
+  sonda RCPT sabores@etmk.cl  ->  250  (antes: 550)
+  autenticación SMTP          ->  AUTH OK
+
+--- E10a · envío a un destinatario de la allowlist: AHORA SÍ ---
+  Cotización N° 23 (almuerzo corporativo, 45 personas, Providencia, bajo techo)
+  "Envía la cotización 23 a sabores@etmk.cl"
+    ruta: guardia_entrada → router:confirmar → flujo_pedido → enviar_cotizacion
+          → registrar_ejecucion → guardia_salida
+          (ya NO dice enviar_cotizacion:error)
+    respuesta: "Cotización N° 23 enviada a sabores@etmk.cl."
+    id_ejecucion: 20261201-110853-0e9455710ba2
+
+--- el registro de despachos, con las TRES situaciones ---
+  enviado              sabores@etmk.cl              Cotización N° 23   11:08:53
+  rechazado_allowlist  otro@dominio-cualquiera.com  Cotización N° 7    11:00:50
+  fallo                sabores@etmk.cl              Cotización N° 7    11:00:49
+
+  Las tres filas juntas valen más que un envío limpio: muestran el bloqueo por allowlist (L9),
+  el fallo honesto cuando no había buzón, y el éxito. El sistema distingue los tres estados y
+  los deja escritos; en ningún momento dio por enviado algo que no salió.
+
+--- ENTREGA CONFIRMADA por el PM · 2026-12-01 11:09 ---
+  El correo llegó a la bandeja (captura aportada por el PM). Asunto:
+    "Cotización N° 23 · Catering Sabores de Chile"   de sabores, 11:08
+  Cuerpo: cabecera "Respuesta del sistema de agentes" con fecha en America/Santiago, la consulta
+  original citada, y la cotización completa — evento (2026-12-16 · Providencia · 45 personas ·
+  bajo techo · de día), menú con precio por plato y subtotal por cocina, y logística.
+
+  => E10 queda demostrado de PUNTA A PUNTA: petición en el chat -> flujo de pedido -> allowlist ->
+     SMTP -> entrega en la bandeja. Un minuto entre el envío (11:08) y la recepción (11:09).
