@@ -19,3 +19,47 @@ $ evidencia del servidor MCP propio sobre Open-Meteo · 2026-11-30 · Mac (dev)
 --- 3. suite ---
   256 passed, 10 skipped in 11.54s
   solo el servidor: 15 passed in 1.34s
+
+
+===============================================================================
+DESPLIEGUE EN LA VPS · 2026-12-01
+===============================================================================
+
+--- servicio arriba ---
+  unit instalada y habilitada por el PM; tfc2-api reiniciado.
+  tfc2-mcp  active (2026-12-01 13:43:21)   ·   127.0.0.1:8824 LISTEN
+  Los SIETE servicios activos: langgraph, fichas, api, web, monitor, admin, mcp.
+
+  tools/list contra el servicio real (por el adaptador del proyecto):
+    ['buscar_lugar', 'pronostico_diario', 'clima_historico']
+
+--- la cadena NO pudo entregar clima, y NO es culpa nuestra ---
+  Cotización de Mendoza por el gateway (id 20261201-104444-6a57a6ffdbda):
+    delegaciones: ['MCP: no disponible']
+    reglas_clima: ['C7']      desenlace: ok (P1)
+
+  Diagnóstico, paso a paso:
+    _mcp_propio("Mendoza") -> traza: {"error": "Open-Meteo no respondió (HTTPError)."}
+    _respaldo_openmeteo    -> urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+
+  Open-Meteo, crudo, 3 intentos desde la VPS:  503 · 503 · 503
+    cuerpo: {"reason":"The service is overloaded","error":true}
+  Desde el Mac, a la misma hora:               503
+  Geocoding (otro endpoint de Open-Meteo):     200
+
+  => La API de pronóstico de Open-Meteo está CAÍDA del lado de ellos, no bloqueada para la VPS:
+     el Mac recibe el mismo 503 y el endpoint de geocoding sigue respondiendo 200.
+
+--- lo que esto SÍ demuestra ---
+  El comportamiento de la cadena fue el correcto, y quedó observado en producción:
+    1. el servidor MCP habló el protocolo (tools/list y tools/call llegaron y respondieron);
+    2. propagó el fallo de la fuente como DATO ({"error": ...}), sin lanzar ni colgarse;
+    3. el agente NO inventó clima — aplicó C7 (sin pronóstico: carpa y estufas opcionales);
+    4. la cotización salió igual, con desenlace ok (P1).
+  Es, de hecho, una evidencia no planeada de L6 ("el clima sale solo de la fuente; si no hay, se
+  dice") con una caída REAL de la fuente externa, no simulada.
+
+--- PENDIENTE ---
+  Repetir la verificación cuando Open-Meteo se recupere, para observar el camino feliz
+  (delegaciones: "MCP: Open-Meteo vía MCP propio (respaldo del MCP externo)") y re-correr
+  tools/qa_entrega.py, cuyo E6 ya acepta ambos servidores MCP.
