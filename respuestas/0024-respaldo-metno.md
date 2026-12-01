@@ -59,3 +59,43 @@ siguen usando la fuente única.
   langgraph). Es del PM.
 - **`METNO_USER_AGENT` en `/etc/tfc2.env`**: hay un valor por defecto razonable en el código, pero
   conviene fijarlo con el contacto real del grupo — met.no bloquea los User-Agent genéricos.
+
+## 6 · Lo que encontró el CI (anexo, mismo día)
+
+El PR #9 salió **rojo**, y el fallo valía más que el check.
+
+`tests/test_mcp_servidor_meteo.py::test_pronostico_con_la_fuente_caida_informa_sin_lanzar`
+silenciaba **solo** Open-Meteo y esperaba un error. Con la cadena puesta, el test se fue al
+respaldo **de verdad**: el runner de GitHub trajo el pronóstico real de Mendoza desde met.no y la
+aserción falló. El archivo prometía "sin red" en su docstring y **nada lo hacía cumplir**.
+
+Dos cosas, entonces:
+
+1. **El test estaba viejo, no equivocado.** "La fuente caída" ya no es una fuente: ahora se prueban
+   los dos casos por separado —Open-Meteo caído y el respaldo respondiendo (lo que el cambio
+   compra), y **ambas** caídas, que es cuando el cliente debe recibir un error legible—.
+2. **El mensaje de error mentía.** Decía «Open-Meteo no respondió» cuando para ese punto la cadena
+   completa había fallado. Culpar a una fuente manda a mirar el servicio equivocado; ahora dice
+   «Ninguna fuente de pronóstico respondió».
+
+Y un `fixture` autouse (`sin_red`) corta `urlopen` en ese módulo: un doble que falte se delata
+como error de red, en el test que lo olvidó, en vez de **pasar por suerte**. Porque eso es lo
+incómodo del hallazgo: en el Mac ese test pasó.
+
+**Auditoría de la suite completa**, para descartar más casos como este:
+
+```
+PYTHONPATH=… uv run pytest -q -p plugin_sin_red   ->  310 passed, 10 skipped
+```
+
+con un plugin desechable que lanza ante cualquier `urlopen` que no vaya a `127.0.0.1`. **Ninguna
+otra prueba sale a internet.** Nótese que el job «Pruebas (offline)» del CI **tiene red**: lo de
+"offline" es que no necesita secretos, no que la red esté cortada. La hermeticidad la tienen que
+sostener los dobles.
+
+Queda **recomendado, no hecho**: subir ese corte a `tests/conftest.py` (permitiendo `127.0.0.1`,
+que dos pruebas usan contra un servidor local) para que la protección valga en todo el repo. Se
+deja fuera de este PR porque cambia la infraestructura de pruebas de todo el equipo y eso merece
+su propia revisión.
+
+Suite tras el arreglo: **310 passed, 10 skipped** (`env -u PG_DSN uv run pytest -q`).

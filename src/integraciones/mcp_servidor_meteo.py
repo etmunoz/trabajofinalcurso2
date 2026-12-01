@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261201
 # --8<-- fin-encabezado-grupo
 
 """Servidor **MCP** propio que expone el clima mundial de Open-Meteo.
@@ -25,7 +25,9 @@ Qué expone (el mismo repertorio que daba Meteosource, para que el cliente no pi
 `src/agente_catering/clima.py` necesita aguas abajo. Emular un formato ajeno sería fragilidad
 gratuita; el cliente sigue soportando ambos servidores (ver `clima.py`).
 
-Toda la lógica de red vive en `src/agente_meteorologia/openmeteo.py`, que ya está probado: este
+El pronóstico se pide por `src/agente_meteorologia/fuentes.py`, la cadena del proyecto
+(Open-Meteo y, si se cae, MET Norway); `clima_historico` sigue yendo a Open-Meteo directo, que es
+quien tiene archivo. Toda la lógica de red vive en esos módulos, que ya están probados: este
 módulo es la **capa de protocolo**, no una reimplementación. Si Open-Meteo no responde, cada
 herramienta devuelve `{"error": …}` como texto en vez de lanzar, que es lo que la regla de
 herramientas del proyecto pide (los errores se devuelven como texto).
@@ -89,8 +91,9 @@ async def pronostico_diario(ciudad: str, dias: int = 7) -> dict:
 
     Entrada: ciudad — nombre de la ciudad; dias — cuántos días devolver (1 a 16).
     Salida: {lugar:{nombre,pais,lat,lon}, dias:[{fecha, dia, min_c, max_c, precip_mm,
-    prob_lluvia, viento_kmh, condicion}]}, o {error} si la ciudad no se resuelve o la
-    fuente no responde.
+    prob_lluvia, viento_kmh, condicion}]}, o {error} si la ciudad no se resuelve o no
+    responde ninguna fuente. En el camino de respaldo `prob_lluvia` viene en null:
+    met.no no la publica, y el campo se deja vacío antes que inventarlo.
     """
     lugar = await _lugar(ciudad)
     if not lugar:
@@ -99,8 +102,10 @@ async def pronostico_diario(ciudad: str, dias: int = 7) -> dict:
     n = max(1, min(7 if dias is None else int(dias), MAX_DIAS))
     try:
         datos = await _sin_bloquear(fuentes.pronostico, lugar["lat"], lugar["lon"], n)
-    except Exception as e:  # noqa: BLE001 - la fuente externa puede fallar; se informa, no se lanza
-        return {"error": f"Open-Meteo no respondió ({type(e).__name__})."}
+    except Exception as e:  # noqa: BLE001 - las fuentes externas pueden fallar; se informa, no se lanza
+        # Si se llega aquí, `fuentes` ya probó Open-Meteo **y** el respaldo MET Norway: el error
+        # no es de una fuente, es de todas. Decirlo así evita mandar a mirar el servicio equivocado.
+        return {"error": f"Ninguna fuente de pronóstico respondió ({type(e).__name__})."}
     return {"lugar": lugar, "dias": datos.get("dias", [])}
 
 

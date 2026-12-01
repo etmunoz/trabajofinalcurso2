@@ -4,13 +4,19 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261201
 # --8<-- fin-encabezado-grupo
 """Pruebas del servidor MCP `src/integraciones/mcp_servidor_meteo.py`.
 
-**Sin red**: se sustituyen las tres funciones de `openmeteo` por dobles, porque lo que se prueba
-aquí es la **capa de protocolo** (qué tools se publican, con qué esquema, y qué devuelven ante un
-fallo), no la red de Open-Meteo, que ya tiene sus propias pruebas.
+**Sin red**: se sustituyen las funciones de `openmeteo` y `metno` por dobles, porque lo que se
+prueba aquí es la **capa de protocolo** (qué tools se publican, con qué esquema, y qué devuelven
+ante un fallo), no la red, que ya tiene sus propias pruebas.
+
+La promesa de "sin red" la **hace cumplir** el fixture `sin_red`, y no es ceremonia: cuando el
+pronóstico pasó a consultarse por la cadena `fuentes`, el test de la fuente caída silenciaba solo
+Open-Meteo y se iba al respaldo de verdad —el CI trajo datos reales de Mendoza y el test falló
+por el motivo equivocado—. Un doble que falta ahora se nota como un error de red, en el test que
+lo olvidó, en vez de pasar por suerte.
 
 Las llamadas pasan por `servidor.call_tool(...)`, es decir por el camino real del protocolo MCP,
 no invocando la función Python directamente: si el decorador o el esquema se rompieran, estos
@@ -20,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import urllib.request
 
 import pytest
 
@@ -28,6 +35,28 @@ from src.integraciones import mcp_servidor_meteo as srv
 MENDOZA = {"nombre": "Mendoza", "pais": "Argentina", "lat": -32.88946, "lon": -68.84582}
 DIA = {"fecha": "2026-12-06", "dia": "domingo", "min_c": 17.8, "max_c": 31.9, "precip_mm": 0.6,
        "codigo": 51, "condicion": "Llovizna débil", "prob_lluvia": 80, "viento_kmh": 24.2}
+# Como lo entrega met.no: mismos campos, pero `prob_lluvia` vacía porque no la publica.
+DIA_RESPALDO = {**DIA, "precip_mm": 6.2, "codigo": 65, "condicion": "Lluvia fuerte",
+                "prob_lluvia": None}
+
+
+@pytest.fixture(autouse=True)
+def sin_red(monkeypatch):
+    """Objetivo: cortar la salida a internet durante todo este módulo, para que un doble que falte
+    se delate en vez de consultar la fuente real.
+    Entradas: monkeypatch. Salida: None — instala el corte y lo deshace al terminar."""
+    def prohibido(*a, **k):
+        raise AssertionError("un test salió a la red: falta un doble para openmeteo o metno")
+    monkeypatch.setattr(urllib.request, "urlopen", prohibido)
+
+
+def caida(nombre: str):
+    """Objetivo: doble de una fuente que no responde.
+    Entradas: nombre (str) de la fuente, para que el mensaje diga cuál cayó.
+    Salida: callable que siempre lanza TimeoutError."""
+    def explota(*a, **k):
+        raise TimeoutError(f"{nombre} no responde")
+    return explota
 
 
 def llamar(nombre: str, args: dict) -> dict:
@@ -93,14 +122,29 @@ def test_dias_se_acota_al_rango_de_open_meteo(monkeypatch, pedidos, esperado):
     assert len(llamar("pronostico_diario", {"ciudad": "Mendoza", "dias": pedidos})["dias"]) == esperado
 
 
-def test_pronostico_con_la_fuente_caida_informa_sin_lanzar(monkeypatch):
-    """Si Open-Meteo no responde, el cliente recibe un error legible y NO un clima inventado (L6)."""
-    def explota(*a, **k):
-        raise TimeoutError("open-meteo no responde")
+def test_si_open_meteo_se_cae_el_pronostico_sale_del_respaldo(monkeypatch):
+    """Lo que compra el respaldo: la tool sigue respondiendo con el primario caído. Antes, un 503
+    de Open-Meteo dejaba a toda cotización en C7 y ninguna regla climática se activaba."""
     monkeypatch.setattr(srv.openmeteo, "geocodificar", lambda c: MENDOZA)
-    monkeypatch.setattr(srv.openmeteo, "pronostico", explota)
+    monkeypatch.setattr(srv.openmeteo, "pronostico", caida("open-meteo"))
+    monkeypatch.setattr(srv.fuentes.metno, "pronostico",
+                        lambda lat, lon, dias=7: {"dias": [DIA_RESPALDO] * dias, "actual": {}})
+    r = llamar("pronostico_diario", {"ciudad": "Mendoza", "dias": 2})
+    assert len(r["dias"]) == 2 and "error" not in r
+    # Se entrega lo que met.no sí tiene y se deja en null lo que no publica, en vez de inventarlo.
+    assert r["dias"][0]["precip_mm"] == 6.2 and r["dias"][0]["prob_lluvia"] is None
+
+
+def test_con_las_dos_fuentes_caidas_informa_sin_lanzar(monkeypatch):
+    """Si no responde NINGUNA fuente, el cliente recibe un error legible y NO un clima inventado
+    (L6). El mensaje habla de la cadena, no de Open-Meteo: culpar a una sola manda a mirar el
+    servicio equivocado."""
+    monkeypatch.setattr(srv.openmeteo, "geocodificar", lambda c: MENDOZA)
+    monkeypatch.setattr(srv.openmeteo, "pronostico", caida("open-meteo"))
+    monkeypatch.setattr(srv.fuentes.metno, "pronostico", caida("met.no"))
     r = llamar("pronostico_diario", {"ciudad": "Mendoza"})
     assert "error" in r and "TimeoutError" in r["error"]
+    assert "ninguna fuente" in r["error"].lower()
     assert "dias" not in r
 
 
@@ -108,7 +152,8 @@ def test_pronostico_de_ciudad_inexistente_no_consulta_la_fuente(monkeypatch):
     """Sin coordenadas no hay a qué preguntarle: se corta antes de salir a la red."""
     llamadas = []
     monkeypatch.setattr(srv.openmeteo, "geocodificar", lambda c: None)
-    monkeypatch.setattr(srv.openmeteo, "pronostico", lambda *a, **k: llamadas.append(1))
+    monkeypatch.setattr(srv.openmeteo, "pronostico", lambda *a, **k: llamadas.append("open-meteo"))
+    monkeypatch.setattr(srv.fuentes.metno, "pronostico", lambda *a, **k: llamadas.append("met.no"))
     assert "error" in llamar("pronostico_diario", {"ciudad": "Mordor"})
     assert llamadas == []
 
