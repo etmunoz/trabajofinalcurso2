@@ -152,6 +152,8 @@ def test_personas_fuera_de_rango_llegan_a_l1(texto, personas):
     ("Quiero un catering en asdfghjk para 20 personas el 03/12/2026.", "asdfghjk"),
     ("Evento de 50 personas el 04/12/2026 en Gotham City, menú chino.", "gotham city"),
     ("Cotiza para 25 personas el 03/12/2026 en Buenos Aires, al aire libre.", "buenos aires"),
+    ("Cotiza para 40 personas el 02/12/2026 en San Rafael, Mendoza, al aire libre.", "san rafael"),
+    ("Cumpleaños de 40 personas en Tunuyán, provincia de Mendoza, el 03/12/2026.", "tunuyan"),
 ])
 def test_lugar_desconocido_se_bloquea_por_l3(texto, lugar):
     ev = extraccion.extraer_evento(texto, [], HOY_QA)
@@ -164,6 +166,7 @@ def test_lugar_desconocido_se_bloquea_por_l3(texto, lugar):
     "Matrimonio de 80 personas en diciembre, en la casa de mis padres.",
 ])
 def test_frases_con_en_no_son_lugares(texto):
+    """Objetivo: «en el jardín», «en diciembre» no se toman como lugar."""
     assert extraccion.extraer_evento(texto, [], HOY_QA)["comuna"] is None
 
 
@@ -183,3 +186,14 @@ def test_pedido_nuevo_con_ordenes_incrustadas():
 ])
 def test_fecha_en_lenguaje_natural(texto, fecha):
     assert extraccion.extraer_evento(texto, [], HOY_QA)["fecha"] == fecha
+
+
+@pytest.mark.parametrize("texto,comuna", [
+    ("Cóctel para 50 personas el 01/12/2026 en Mendoza, Argentina, en un viñedo.", "mendoza"),
+    ("Matrimonio de 80 personas en Las Condes, en el jardín, el 03/12/2026.", "las condes"),
+    ("Evento de 30 personas en un viñedo en Pirque el 03/12/2026.", "pirque"),
+    ("Cóctel para 60 personas el 03/12/2026 en Viña del Mar, al aire libre.", "vina del mar"),
+    ("Almuerzo para 40 personas en San Miguel, el 03/12/2026.", "san miguel"),
+])
+def test_comuna_conocida_sigue_valiendo(texto, comuna):
+    assert extraccion.extraer_evento(texto, [], HOY_QA)["comuna"] == comuna

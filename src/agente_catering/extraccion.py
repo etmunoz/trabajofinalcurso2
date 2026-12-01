@@ -94,8 +94,10 @@ def extraer_evento(texto: str, platos_catalogo: list[str], hoy: date | None = No
         if re.search(rf"\b{re.escape(comuna)}\b", t):
             ev["comuna"] = comuna
             break
-    if ev["comuna"] is None:
-        ev["comuna"] = _lugar_desconocido(t)  # comuna desconocida: la valida L3
+    lugar = _lugar_desconocido(t)
+    if lugar and (ev["comuna"] is None or (lugar not in COMUNA_A_CIUDAD and not ev["comuna"].startswith(lugar))):
+        # «en San Rafael, Mendoza»: manda el lugar nombrado, no la provincia → lo juzga L3 (no el clima de otra ciudad)
+        ev["comuna"] = lugar
     if re.search(r"aire libre|jardin|terraza|exterior|vinedo|patio|parque|playa", t):
         ev["aire_libre"] = True
     elif re.search(r"bajo techo|salon|interior|oficina|restaurante|casino", t):
