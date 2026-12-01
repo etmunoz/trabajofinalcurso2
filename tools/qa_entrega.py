@@ -136,7 +136,8 @@ def run() -> int:
          **_resumen(e9b))
     e6 = _consulta(op, f"Cóctel para 50 personas el {f3} en Mendoza, Argentina, en un viñedo al aire libre.", uuid.uuid4().hex)
     ej6 = _ejecucion(op, e6.get("id_ejecucion"))
-    _chk("mcp", "E6 Mendoza: clima vía MCP", any("MCP" in d for d in ej6.get("delegaciones", [])), **_resumen(e6),
+    _chk("mcp", "E6 Mendoza: clima vía MCP Meteosource (no el respaldo)",
+         any("Meteosource" in d for d in ej6.get("delegaciones", [])), **_resumen(e6),
          delegaciones=ej6.get("delegaciones"))
     rag = _consulta(op, "Si llueve y cancelo a 5 días, ¿me devuelven el anticipo?", uuid.uuid4().hex)
     _chk("rag", "RAG: cita la fuente del contrato", "condiciones_contrato" in rag.get("respuesta", ""), **_resumen(rag))
