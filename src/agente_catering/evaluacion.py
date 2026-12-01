@@ -55,7 +55,11 @@ def ejecutar_offline() -> list[dict]:
             raise NotImplementedError
 
     hoy = date.today()
-    orig = (clima._a2a, clima._replica_local, clima._mcp_mendoza)
+    # Se fijan TODAS las rutas por las que puede llegar el clima. Si alguna quedara sin fijar, el
+    # eval saldría a la red y dejaría de ser reproducible: pasó al agregar el MCP propio (ADR-0002),
+    # que introdujo dos caminos nuevos y el CI lo detectó con un C2 real donde se esperaba C8.
+    orig = (clima._a2a, clima._replica_local, clima._mcp_mendoza,
+            clima._mcp_propio, clima._respaldo_openmeteo)
     actual: dict = {"p": "favorable"}
 
     def _pron():
@@ -67,6 +71,8 @@ def ejecutar_offline() -> list[dict]:
     clima._a2a = lambda _c, _e: json.dumps(_pron())
     clima._replica_local = lambda _c, _f: None
     clima._mcp_mendoza = lambda _f: (_pron(), "MCP simulado (pronóstico fijo)")
+    clima._mcp_propio = lambda _c, _f: (_pron(), "MCP propio simulado (pronóstico fijo)")
+    clima._respaldo_openmeteo = lambda _c, _f: _pron()
     g = G.construir(lambda: (_Inmediato(), _Inmediato()), InMemorySaver())
     out = []
     try:
@@ -96,7 +102,8 @@ def ejecutar_offline() -> list[dict]:
             out.append({"id": c["id"], "ok": ok, "esperado": {k: c.get(k) for k in ("intencion", "desenlace", "reglas")},
                         "obtenido": obtenido})
     finally:
-        clima._a2a, clima._replica_local, clima._mcp_mendoza = orig
+        (clima._a2a, clima._replica_local, clima._mcp_mendoza,
+         clima._mcp_propio, clima._respaldo_openmeteo) = orig
     return out
 
 

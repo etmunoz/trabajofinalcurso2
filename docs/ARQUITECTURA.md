@@ -56,6 +56,7 @@ flowchart TB
       API["tfc2-api · FastAPI (:8820)<br/>API_KEY · unico acceso a los agentes"]
       ADMI["tfc2-admin (:8823)<br/>CRUD allowlist, usuarios, config, perfiles y catalogo"]
       FICHAS["tfc2-fichas · vigilante de agent cards"]
+      MCPS["tfc2-mcp (:8824)<br/>servidor MCP propio sobre Open-Meteo (sin clave)"]
       CAT["agente_catering<br/>router + worker ReAct (parada P1-P4) · 5 intenciones<br/>PostgresSaver + interrupt · registro ejecuciones"]
       COORD["coordinador · a2a.py + catalogo.py + guardrails<br/>(reutilizados por agente_catering)"]
       GRA["GraphRAG · tabla grafo_aristas<br/>Receta-Ingrediente-Alergeno-Proveedor-Calor"]
@@ -97,6 +98,9 @@ flowchart TB
     CAT -->|decide accion| GEM
     A1 --> OM
     A2 -.herramientas MCP.-> MCP
+    CAT -.1 MCP Meteosource.-> MCP
+    CAT -.2 MCP propio si cae.-> MCPS
+    MCPS --> OM
     A2 -.respaldo si MCP cae.-> OM
     CAT -.RAG documental.-> RED
     CAT -.checkpointer PostgresSaver.-> PG
@@ -150,7 +154,8 @@ tools meteorológicas.
 | Catálogo único | — | — | `src/catalogo/` | `datos.py` (semilla: 40 recetas de 3 cocinas, 70 ingredientes) + `bd_catalogo.py` (PostgreSQL+InMem, CRUD). `agente_cocinachilena/bd_recetas.py` **delega** aquí |
 | RAG documental | — | — | `src/rag/` | RAG sobre `data/catering/` (recetas + políticas de clima, contrato y manipulación); vector store en Redis (índice propio). Lo consume `buscar_documentos`. Carga: `tools/cargar_catering.py` |
 | Persistencia | — | — | `src/memoria/`, `src/config/` | Store de la app, config y login en **PostgreSQL primario + InMem fallback** (helper `src/config/almacen.py`); **sin SQLite en disco** |
-| Adaptador MCP | — | externo | `src/integraciones/mcp_langchain.py` | Cliente MCP asíncrono y conversión a `StructuredTool` |
+| Adaptador MCP (cliente) | — | externo | `src/integraciones/mcp_langchain.py` | Cliente MCP asíncrono y conversión a `StructuredTool` |
+| **Servidor MCP propio** | `tfc2-mcp` | 8824 | `src/integraciones/mcp_servidor_meteo.py` | Clima mundial sobre **Open-Meteo**, sin clave de terceros. Respaldo del MCP de Meteosource (ADR-0002) |
 
 ## Agentes y sus fuentes de datos
 
@@ -172,6 +177,10 @@ tools meteorológicas.
 - **SMTP** (`sabores@etmk.cl` o el buzón que se configure): despacho de correo (allowlist).
 - **MCP Meteosource** (`MCP_SERVER_METEOSOURCE`): herramientas meteorológicas por Streamable HTTP;
   autenticación Bearer mediante `MCP_BEARER_TOKEN_ENV_VAR` (token directo o nombre de variable).
+  **Primera capa** de la cadena MCP; si su clave cae, el respaldo es el servidor propio.
+- **Servidor MCP propio** (`MCP_SERVER_METEO`, `tfc2-mcp` en `:8824`): mismo protocolo, sobre
+  Open-Meteo y **sin clave**. Entrega además `prob_lluvia` y `viento_kmh`, que Meteosource no daba
+  y que necesitan las reglas C1/C2/C6. Ver [ADR-0002](decisiones/ADR-0002-servidor-mcp-propio.md).
 
 ## Persistencia (objetivo: PostgreSQL + InMem, sin SQLite)
 

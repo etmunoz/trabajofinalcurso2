@@ -26,6 +26,7 @@ Verificados libres contra el server en vivo (`ss -ltn`), contra **t2c2** (2025/8
 |---|---|---|
 | `tfc2-langgraph` | **2027** | `langgraph dev` con los agentes A2A. Base de todo. |
 | `tfc2-fichas` | — | Vigilante: re-aplica las agent cards cuando langgraph las borra. |
+| `tfc2-mcp` | **8824** | Servidor **MCP propio** de clima mundial sobre Open-Meteo (sin clave). Respaldo del MCP de Meteosource — ADR-0002. |
 | `tfc2-api` | **8820** | Gateway **FastAPI** protegido por **API_KEY**. Único acceso a los agentes. |
 | `tfc2-web` | **8821** | Frontend **BFF** (chat + voz, login por sesión). → publicado en `sabores.etmk.cl`. |
 | `tfc2-monitor` | **8822** | Backoffice (accesos, despachos, registro `ejecuciones`, aprobación humana). → `monitorsabores.etmk.cl`. |

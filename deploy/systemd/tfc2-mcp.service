@@ -1,0 +1,28 @@
+# --8<-- encabezado-grupo
+# Archivo: deploy/systemd/tfc2-mcp.service
+# Objetivo: Servicio del servidor MCP propio de clima mundial sobre Open-Meteo (:8824).
+# Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261130
+# Última modificación: 20261130
+# --8<-- fin-encabezado-grupo
+# Nota: User/Group y rutas deben coincidir con el sitio ISPConfig que aloje trabajofinalcurso2/.
+[Unit]
+Description=TFC2 - Servidor MCP de clima mundial sobre Open-Meteo (:8824)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=web6
+Group=client1
+WorkingDirectory=/var/www/clients/client1/web6/home/etmkuseretmk2/trabajofinalcurso2
+Environment=HOME=/var/www/clients/client1/web6/home/etmkuseretmk2
+Environment=PATH=/var/www/clients/client1/web6/home/etmkuseretmk2/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/tfc2.env
+ExecStart=/var/www/clients/client1/web6/home/etmkuseretmk2/.local/bin/uv run python -m src.integraciones.mcp_servidor_meteo --http --host 127.0.0.1 --port 8824
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
