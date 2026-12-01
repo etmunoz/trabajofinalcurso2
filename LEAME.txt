@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128 1509
-# Última modificación: 20261128
+# Última modificación: 20261201
 # --8<-- fin-encabezado-grupo
 
 ===============================================================================
@@ -32,11 +32,18 @@ aprobación humana. El diseño completo del caso está en docs/PROPUESTA.txt.
     cocinas), la app de ADMINISTRACIÓN (CRUD, :8823) y el despliegue aislado en
     la VPS con sus tres sitios.
 
-    POR CONSTRUIR (Hitos 3-7): el caso de catering en sí. El agente principal
-    agente_catering, las reglas de clima C1-C8, los roles vendedor/supervisor, la
-    tabla ejecuciones, GraphRAG y el RAG documental están PLANIFICADOS (ver
-    ROADMAP.md, PLAN.md y docs/PROPUESTA.txt): describen el objetivo, no lo
-    construido.
+    CONSTRUIDO Y OPERATIVO (Hitos 3-8, al 2026-12-01): el caso de catering
+    completo. El agente principal agente_catering, las reglas de clima C1-C8, los
+    roles vendedor/supervisor, la tabla ejecuciones, GraphRAG, el RAG documental,
+    la memoria persistente, la aprobacion humana, el MCP de clima mundial y el
+    correo a la allowlist estan DESPLEGADOS Y VERIFICADOS EN VIVO en
+    https://sabores.etmk.cl. La comprobacion, llamando al sistema y no leyendo el
+    codigo, esta en evidencias/entrega/estado_operativo_20261201.txt.
+
+    LO UNICO SIN DEMOSTRAR: el canal de VOZ. Esta desplegado y servido en
+    sabores.etmk.cl/voz, pero no hay grabacion, y no se puede generar por
+    software: necesita a una persona hablandole al microfono. Instrucciones para
+    el grupo en docs/EVIDENCIA-DE-VOZ.md.
 
 OBJETIVO DE NOTA
 ----------------
@@ -45,15 +52,17 @@ memoria persistente, control/aprobación humana) para apuntar a 7,0.
 
 ARQUITECTURA (resumen)
 ----------------------
-  * AGENTE PRINCIPAL (PLANIFICADO): agente_catering = router + worker (ReAct). El
+  * AGENTE PRINCIPAL (OPERATIVO): agente_catering = router + worker (ReAct). El
     MISMO agente clasifica 5 intenciones (cotizar / modificar / consultar /
     confirmar / fuera_alcance) Y ejecuta el trabajo con sus herramientas. Para el
-    clima delega por A2A a meteorologia. Vivirá en la capa FastAPI (con
-    PostgresSaver) para habilitar ReAct durable + interrupt(). Aún NO existe.
+    clima delega por A2A a meteorologia. Vive en la capa FastAPI (con
+    PostgresSaver), que es lo que habilita ReAct durable + interrupt().
   * ESPECIALISTAS CONSERVADOS (4 agentes A2A, heredados de tarea_2):
       - meteorologia .. clima REAL de Chile (Open-Meteo); destino de la A2A.
-      - meteo_mcp ..... clima MUNDIAL vía MCP de Meteosource (p. ej. Mendoza),
-                        con respaldo keyless Open-Meteo si el MCP no está.
+      - meteo_mcp ..... clima MUNDIAL por MCP (p. ej. Mendoza). Cadena del
+                        ADR-0002: Meteosource -> SERVIDOR MCP PROPIO (:8824, sin
+                        clave de terceros) -> Open-Meteo directo. HOY responde el
+                        propio: la clave de Meteosource esta rechazada.
       - cocinachilena . costeo; DELEGA en el catálogo único (3 cocinas, datos).
       - administrador . recepción/orienta (su continuidad está en revisión, D3).
     Agentes PODADOS (retirados respecto de tarea_2): bioinformatica,
@@ -106,8 +115,9 @@ PERSISTENCIA (PostgreSQL + InMem, sin SQLite)
   total). No queda ningún *.sqlite en disco; el helper común es
   src/config/almacen.py. El sqlite3 ":memory:" que aparece en el código es el
   motor del fallback, parte del patrón.
-  PLANIFICADO: los hilos del agente principal (PostgresSaver) y la tabla
-  "ejecuciones", que van con agente_catering.
+  OPERATIVO: los hilos del agente principal (PostgresSaver) y la tabla
+  "ejecuciones". Verificado con un reinicio real de servicios: la cotizacion N 4
+  sobrevivio y acepto una modificacion (v2).
   PostgreSQL es una instancia COMPARTIDA de producción -> rol/base dedicados
   "tfc2", sin tocar lo de otros proyectos. Redis es el del usuario en la VPS
   (compartido), con índice propio "tfc2_catering_rag" para el RAG.
@@ -126,18 +136,25 @@ ARCHIVOS RELEVANTES (rutas)
     ARQUITECTURA.txt ....... diagrama de arquitectura en texto (ASCII): visión rápida
     docs/ARQUITECTURA.md ... diagrama técnico (vivo, Mermaid): componentes y flujos
     docs/decisiones/ADR-0001-memoria-corto-plazo.md ... decisión de memoria (checkpointer)
+    docs/decisiones/ADR-0002-servidor-mcp-propio.md ... servidor MCP propio (sin clave ajena)
+    docs/decisiones/ADR-0003-respaldo-de-pronostico.md  dos fuentes de clima (met.no)
+    docs/GUION-DEMO.md ..... qué mostrar al docente, y el plan B si una fuente cae
+    docs/EVIDENCIA-DE-VOZ.md  cómo grabar la evidencia de voz (Mac / Windows / Linux)
     docs/MEJORAS_FUTURAS.md  backlog de mejoras / dudas abiertas
     docs/APRENDIZAJES.md ... gotchas y atajos de dev local (Mac) + deploy (VPS)
 
   Código (src/):
-    src/agente_catering/ .......... (PLANIFICADO) agente principal router+worker ReAct
+    src/agente_catering/ .......... agente principal router+worker ReAct (OPERATIVO)
     src/agente_meteorologia/ ...... clima REAL de Chile (destino de la A2A)
-    src/agente_meteo_mcp/ ......... clima mundial vía MCP Meteosource + respaldo Open-Meteo
+    src/agente_meteo_mcp/ ......... clima mundial por MCP (externo -> propio -> directo)
     src/agente_cocinachilena/ ..... costeo; delega en el catálogo único
     src/catalogo/ ................. catálogo único: datos.py (semilla 3 cocinas) +
                                     bd_catalogo.py (PostgreSQL+InMem, CRUD)
     src/agente_administrador/ ..... recepción/orienta (continuidad en revisión)
     src/integraciones/mcp_langchain.py ... adaptador del protocolo MCP
+    src/integraciones/mcp_servidor_meteo.py  SERVIDOR MCP propio sobre Open-Meteo (:8824)
+    src/agente_meteorologia/fuentes.py ... punto UNICO del clima: Open-Meteo -> MET Norway
+    src/agente_meteorologia/metno.py ..... respaldo MET Norway (sin clave)
     src/rag/ ...................... RAG documental del catering (vector store en Redis)
     src/coordinador/ .............. cliente A2A (a2a.py) + catálogo (catalogo.py)
     src/api/app.py ................ gateway FastAPI (API_KEY)

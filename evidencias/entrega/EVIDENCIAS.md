@@ -3,7 +3,7 @@
 > **Objetivo:** Evidencias por criterio de la pauta (base + ampliaciones): entrada, ejecución observada y resultado.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261130 · **Última modificación:** 20261130
+> **Creación:** 20261130 · **Última modificación:** 20261201
 <!--/encabezado-grupo-->
 
 # Evidencias de la entrega — por criterio de la pauta
@@ -21,15 +21,19 @@ Hay dos niveles y se distinguen siempre:
   [`local_e2e_simulado.txt`](local_e2e_simulado.txt) (reproducible con `tools/evidencia_local_catering.py`).
 - **En vivo (https://sabores.etmk.cl, 2026-11-30, tras el merge+deploy del PR #3)** — modelo y clima
   **reales**. Fuentes: la recepción del PM ([`../0019-pr-3/`](../0019-pr-3/)) y `tools/qa_entrega.py` →
-  **14/14** con el criterio de esa corrida, **13/14 con el criterio actual**: el caso `mcp` pasaba
-  por el respaldo y este mismo PR endureció esa prueba *después* de correrla, así que no se vuelve a
-  obtener hasta renovar la clave (ver la fila de MCP más abajo)
-  ([`../0020-qa-adversa/qa_vivo_20261130_1947.json`](../0020-qa-adversa/qa_vivo_20261130_1947.json)).
-  Nota: esa corrida contó E6 como PASS con el respaldo; el chequeo se endureció (exige Meteosource) y en la
-  tabla figura como ❌. Batería adversa: `tools/qa_adversa.py` (23 casos, registro 0020).
+  **14/14** con el criterio de esa corrida, **13/14 con el criterio que se usó después**: el caso
+  `mcp` pasaba por el respaldo y ese PR endureció la prueba *después* de correrla, exigiendo
+  Meteosource ([`../0020-qa-adversa/qa_vivo_20261130_1947.json`](../0020-qa-adversa/qa_vivo_20261130_1947.json)).
+  Batería adversa: `tools/qa_adversa.py` (23 casos, registro 0020).
+- **Estado al 2026-12-01 (lo que un auditor ve si entra hoy)** — el camino MCP quedó **operativo
+  por el servidor propio** (ADR-0002), el **correo** quedó verificado de punta a punta y el
+  pronóstico tiene **dos fuentes** (ADR-0003). Lo que sigue **sin evidencia** es **uno solo**: el
+  canal de **voz**. Está dicho sin rodeos al final, en §Estado operativo.
 
-Pruebas automáticas: `uv run pytest -q` → **264 passed, 10 skipped** (rama `fix/validacion-entradas-adversas`) · eval versionado offline → **26/26**
-([`11_control_eval/`](11_control_eval/)).
+Pruebas automáticas **hoy en `main`**: `env -u PG_DSN uv run pytest -q` → **310 passed, 10 skipped**
+· eval versionado offline → **26/26** ([`11_control_eval/`](11_control_eval/)). La suite corre en
+**GitHub Actions** en cada PR (jobs «Pruebas (offline)» y «Escaneo de secretos»), y un hook
+`pre-push` la corre antes de cada push.
 
 ## Base (3,0)
 
@@ -51,7 +55,7 @@ Pruebas automáticas: `uv run pytest -q` → **264 passed, 10 skipped** (rama `f
 |---|---|---|---|
 | GraphRAG (+1,0) | "Arma un menú con un plato de cada cocina, sin gluten ni maní, apto para un evento al aire libre a 33 °C, sin comprar en el almacén asiático." | `grafo.consultar` descarta *Arroz chaufa* (`–CONTIENE→ salsa de soya –TIENE_ALERGENO→ gluten`), *Pollo con maní* (`–TIENE_ALERGENO→ mani`), *Ceviche* (`–SENSIBLE_A→ calor`) y propone un plato por cocina (`test_graphrag_*`; 454 aristas cargadas) | ✅ usa `buscar_grafo` y cita el recorrido (`chilena ←ES_DE– Ajiaco`) ([0019](../0019-pr-3/03-ampliaciones-en-vivo.txt); [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
 | RAG documental (+0,5) | "Si llueve y cancelo a 5 días, ¿me devuelven el anticipo?" | documento `data/catering/politicas/condiciones_contrato.md` (80 % del anticipo por lluvia); requiere embeddings (Gemini) → solo en vivo | ✅ cita `condiciones_contrato.md` y `politica_clima.md` (80 % del anticipo) tras indexar 57 fragmentos en el Redis del proyecto ([0019](../0019-pr-3/03-ampliaciones-en-vivo.txt); [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
-| MCP (+0,5) | E6 Mendoza | eval offline E6: `delegaciones: MCP: Meteosource vía MCP`, regla C8 (MCP simulado) | ❌ **sin evidencia propia**: la API key de Meteosource está rechazada (6/6 llamadas al respaldo en [`qa_mcp`](../0020-qa-adversa/qa_mcp_20261130_2051.json), con valores idénticos a Open-Meteo directo); E6 cae a `respaldo Open-Meteo (MCP no disponible)` y lo declara ([`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)). Pendiente: renovar la clave y repetir E6 |
+| MCP (+0,5) | E6 Mendoza | eval offline E6: `delegaciones: MCP: Meteosource vía MCP`, regla C8 (MCP simulado) | ✅ **con evidencia propia desde el 2026-12-01**: Mendoza → `delegacion: MCP`, `disponible: True`, `fuente: Open-Meteo vía MCP propio (respaldo del MCP externo)`, datos reales (20,7/12,0 °C, 0 mm, viento 8,5 km/h). La traza muestra la degradación del ADR-0002 **ocurriendo**: Meteosource responde *"does not know this API key (mistyped or revoked)"* y el **servidor propio** toma el relevo sin que el agente cambie de protocolo ([`09_mcp/01-mcp-propio-en-vivo.txt`](09_mcp/01-mcp-propio-en-vivo.txt)). **Meteosource sigue rechazando su clave** y eso no se arregló: es el escenario que motivó tener un MCP propio |
 | Memoria persistente (+0,5) | E8: cotizar → reiniciar `tfc2-api` → "En la cotización N agrega 20 personas…" en la misma sesión | `test_modificar_agrega_personas` (80 → 100, versión 2) y `test_pedir_dato_y_continuar_en_el_mismo_hilo` (InMemorySaver) | ✅ N° 4 (150 pers.) → **reinicio de servicios** → «agrega 20 personas» → N° 4 v2 con 170, con `PostgresSaver` ([0019](../0019-pr-3/EVIDENCIAS.md)); E8 80 → 100 en el mismo hilo ([`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
 | Evaluación / control (+0,5) | E9b aprobación humana + `evals/casos_catering.jsonl` | pendiente → `/aprobar` del supervisor → `confirmado`; un rechazo deja el pedido `rechazado` sin descuento. Eval **26/26** | ✅ vendedor pide 15 % → `interrupt:aprobacion_humana` → vendedor aprueba **403** → supervisor aprueba → `confirmado`, `aprobado_por` ([0019](../0019-pr-3/EVIDENCIAS.md); E9b en [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
 
@@ -65,3 +69,42 @@ Pruebas automáticas: `uv run pytest -q` → **264 passed, 10 skipped** (rama `f
 El registro de despachos conserva las **tres** situaciones —enviado, rechazado y el fallo previo a
 crear el buzón—, que juntas demuestran que el sistema las distingue y nunca da por enviado lo que
 no salió. Detalle en [`../0023-cierre/01-correo-e10.txt`](../0023-cierre/01-correo-e10.txt).
+
+## Estado operativo al 2026-12-01 — lo que está corriendo y lo que no
+
+Esta sección existe para que nadie lea "implementado" como "funcionando". Cada ✅ de abajo se
+comprobó **llamando al sistema en producción**, no leyendo el código:
+[`estado_operativo_20261201.txt`](estado_operativo_20261201.txt).
+
+| Capacidad | Estado hoy | Comprobado con |
+|---|---|---|
+| Enrutamiento, ReAct y paradas P1–P4 | ✅ **operativo** | `qa_vivo` + [`../0019-pr-3/`](../0019-pr-3/) |
+| Clima de Chile por **A2A** | ✅ **operativo** | llamada real a `consultar_clima_evento("Pirque")` |
+| Clima de Mendoza por **MCP** | ✅ **operativo**, por el **servidor propio** | [`09_mcp/01-mcp-propio-en-vivo.txt`](09_mcp/01-mcp-propio-en-vivo.txt) |
+| **Dos fuentes** de pronóstico (ADR-0003) | ✅ **en servicio** desde las 15:02 UTC | [`../0024-respaldo-metno/02-puesta-en-servicio.txt`](../0024-respaldo-metno/02-puesta-en-servicio.txt) |
+| Seguridad: clave, roles, inyección, L7 | ✅ **operativo** | `qa_vivo` + [`../0019-pr-3/`](../0019-pr-3/) |
+| Resiliencia (réplica local, C7) | ✅ **operativo** | `tfc2-langgraph` detenido de verdad ([0019](../0019-pr-3/EVIDENCIAS.md)) |
+| **GraphRAG** | ✅ **operativo** | llamada real a `buscar_grafo`, devuelve el recorrido |
+| **RAG documental** (Redis + RediSearch) | ✅ **operativo** | llamada real a `buscar_documentos`, cita el documento de políticas |
+| **Memoria persistente** (PostgreSQL) | ✅ **operativo** | N° 4 → reinicio → v2 ([0019](../0019-pr-3/EVIDENCIAS.md)); no se re-verifica porque exige escribir datos |
+| Aprobación humana + eval | ✅ **operativo** · eval **26/26** | [0019](../0019-pr-3/EVIDENCIAS.md) + [`11_control_eval/`](11_control_eval/) |
+| **Correo** a la allowlist (E10) | ✅ **operativo y recibido** | [`../0023-cierre/01-correo-e10.txt`](../0023-cierre/01-correo-e10.txt) |
+| **Canal de voz** (`/voz`) | ⚠️ **desplegado y servido, SIN evidencia grabada** | — |
+| **MCP de Meteosource** | ❌ **no entrega datos**: su clave está rechazada | traza en [`09_mcp/01-mcp-propio-en-vivo.txt`](09_mcp/01-mcp-propio-en-vivo.txt) |
+
+### Las dos cosas que NO están, dichas sin adornos
+
+**1 · La voz no tiene evidencia.** El canal existe, está desplegado y se sirve en
+`https://sabores.etmk.cl/voz`. Pero la evidencia de voz **no se puede generar por software**:
+necesita a una persona hablándole al micrófono y escuchando la respuesta. Las instrucciones para
+grabarla están en [`../../docs/EVIDENCIA-DE-VOZ.md`](../../docs/EVIDENCIA-DE-VOZ.md). Hasta que
+exista esa grabación, **el canal de voz cuenta como no demostrado**.
+
+**2 · Meteosource no funciona, y se decidió no depender de que funcione.** Su clave está
+rechazada (el token configurado es el texto de ejemplo). En vez de esperar una clave de un
+tercero, se construyó un **servidor MCP propio** (ADR-0002) que habla el mismo protocolo sin
+credencial ajena. Resultado: **la ampliación de MCP está demostrada**, y la degradación del MCP
+externo al propio queda **visible en la traza** — que es una evidencia mejor que la original,
+porque muestra el sistema resistiendo un fallo real en vez de un camino feliz.
+
+> **Dónde mirar si se quiere verificar a mano, hoy:** [`../../docs/GUION-DEMO.md`](../../docs/GUION-DEMO.md).

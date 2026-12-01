@@ -1,12 +1,18 @@
 <!--encabezado-grupo-->
 > **Archivo:** `PLAN.md`
 > **Objetivo:** Plan de la separación aislada para la **Tarea Final · Curso 2** ("Catering Sabores de Chile").
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 · **Última modificación:** 20261130
+> **Creación:** 20261128 · **Última modificación:** 20261201
 <!--/encabezado-grupo-->
 
 # PLAN — Trabajo Final Curso 2 ("Catering Sabores de Chile")
 
+> **Estado del sistema al 2026-12-01: desplegado y operativo.** Lo de abajo son las decisiones de
+> aislamiento y despliegue, que **se cumplieron**; el estado capacidad por capacidad está en
+> [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md) §Estado operativo, y lo
+> único sin evidencia es el **canal de voz** ([`docs/EVIDENCIA-DE-VOZ.md`](docs/EVIDENCIA-DE-VOZ.md)).
+>
 > **Estado (2026-11-28 18:30):** este documento fija las **decisiones de aislamiento y despliegue**, y
 > se mantiene como registro de ellas. Ya **ejecutado**: el rewiring (§3) y la migración de persistencia
 > (§5), más el despliegue aislado (§6) con un **cuarto servicio** no previsto aquí, la app de
@@ -74,7 +80,7 @@ viajes, reiki) con sus tests/tools/data; `data/*.sqlite` y `data/reiki/`.
 
 > **Estado:** cumplido. `langgraph.json` y `src/fichas.py` quedaron con los **4** agentes
 > conservados, el default de `A2A_GRAFOS_LOCALES` corregido y la suite en verde
-> (`pytest -q` → 191 passed, 10 skipped). Lo que sigue abierto de esta línea está en
+> (`pytest -q` → 191 passed, 10 skipped **el 2026-11-28**; hoy la suite va en **310**). Lo que sigue abierto de esta línea está en
 > [`docs/MEJORAS_FUTURAS.md`](docs/MEJORAS_FUTURAS.md) §A. **El `.env` LOCAL todavía NO se ajustó
 > (duda D8): sigue con `A2A_BASE=:2025`, los 9 agentes y los puertos 8796/8797/8798.** Cómo localizarlo:
 > [`deploy/ENTORNO-LOCAL-MAC.md`](deploy/ENTORNO-LOCAL-MAC.md).

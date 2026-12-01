@@ -115,6 +115,30 @@ Cita las **fuentes**: `condiciones_contrato.md` y `politica_clima.md`. Señálal
 Muestra el **recorrido del grafo** (`chilena ←ES_DE– Ajiaco`). Lo que se demuestra no es la
 respuesta sino **cómo la encontró**.
 
+## 7b · El otro protocolo: MCP  *(ampliación: MCP)*
+
+> «Cóctel para 50 personas el jueves en Mendoza, Argentina, en un viñedo al aire libre.»
+
+Mendoza es la **única comuna internacional** del área de servicio, y a propósito: el clima de Chile
+va por **A2A** y el del mundo por **MCP**. Las dos delegaciones conviven en el mismo agente, y el
+registro lo dice (`delegaciones: ['MCP: …']`).
+
+**Lo que conviene contar mientras carga** —porque es más interesante que el resultado—: el MCP
+externo de Meteosource **está caído**, su clave fue rechazada. En vez de quedarnos sin la
+ampliación, se construyó un **servidor MCP propio** sobre Open-Meteo, sin clave de terceros
+(ADR-0002). La cotización sale igual, por el mismo protocolo, y la traza muestra la degradación
+**ocurriendo**:
+
+```
+search_places → Error: Meteosource does not know this API key (mistyped or revoked)
+pronostico_diario(Mendoza) → {"lugar": {"nombre": "Mendoza", "pais": "Argentina"}, …}
+```
+
+Eso demuestra más que un camino feliz: el sistema **resistiendo un fallo real de un tercero**.
+
+> Si el docente pregunta por qué no se renovó la clave: porque la ampliación quedaría dependiendo
+> de la cuenta gratuita de un proveedor. El servidor propio no tiene esa dependencia.
+
 ## 8 · Degradación: el sistema no miente  *(criterio: resiliencia)*
 
 Si hay tiempo, provoca el fallo de verdad:
@@ -137,6 +161,18 @@ Toma el `id_ejecucion` de cualquier respuesta y búscalo en el monitor. Aparece 
 intención, ruta, herramientas, delegaciones, reglas aplicadas, modelo y duración.
 
 **Nada es caja negra**: lo que el agente hizo, quedó escrito.
+
+## 10 · El canal de voz  *(criterio: canales)*
+
+Entra a **`https://sabores.etmk.cl/voz`** con **Chrome o Edge** (Firefox **no** implementa
+`SpeechRecognition`: el botón queda deshabilitado). Apretá 🎤, decí una consulta, y dejá que la
+**lea en voz alta**.
+
+> ⚠️ **Sin audífonos**, y con el volumen arriba. Es el mismo motivo por el que se graba así la
+> evidencia: la respuesta tiene que **oírse**.
+
+**Es el único criterio sin evidencia grabada**, así que si hay público conviene mostrarlo en vivo.
+Cómo grabarlo, para cerrarlo: [`EVIDENCIA-DE-VOZ.md`](EVIDENCIA-DE-VOZ.md).
 
 ---
 

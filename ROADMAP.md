@@ -1,8 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `ROADMAP.md`
 > **Objetivo:** Ruta de ejecución PROPUESTA (razonable, ordenada por dependencias) para el Trabajo Final.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 1541 · **Última modificación:** 20261130
+> **Creación:** 20261128 1541 · **Última modificación:** 20261201
 <!--/encabezado-grupo-->
 
 # ROADMAP — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -15,12 +16,20 @@ la **pauta** ([`docs/Pauta_tarea_final_Curso_2.pdf`](docs/Pauta_tarea_final_Curs
 Regla de la pauta que guía el orden: **primero toda la base (3,0 → nota 4,0); recién con la base
 completa suman las ampliaciones (hasta +3,0 → 7,0).** Un extra fallido no descuenta la base.
 
-## Estado actual — Hitos 0–7 ✅ en código (2026-11-30) · falta deploy + QA en vivo
+## Estado actual — Hitos 0–8 ✅ **desplegados y verificados en vivo** (2026-12-01)
 
-> Medido el 2026-11-30 en la rama `feat/agente-catering`: `uv run pytest -q` → **241 passed, 10 skipped**;
-> eval versionado offline `uv run python -m tools.eval_catering` → **26/26**. La base (Hitos 3–6) y las
-> ampliaciones (Hito 7) están implementadas y probadas **offline** (modelo simulado, A2A simulado). Falta:
-> merge + deploy del PM (guía §8b) y la QA en vivo (`tools/qa_entrega.py`) que cierra el Hito 8.
+> **Ya no falta deploy ni QA.** Todo está en `main` y corriendo en `https://sabores.etmk.cl`:
+> mergeado, desplegado y comprobado **llamando al sistema**
+> ([`evidencias/entrega/estado_operativo_20261201.txt`](evidencias/entrega/estado_operativo_20261201.txt)).
+>
+> Medido hoy en `main`: `env -u PG_DSN uv run pytest -q` → **310 passed, 10 skipped**; eval
+> versionado offline `uv run python -m tools.eval_catering` → **26/26**. La suite corre además en
+> **GitHub Actions** en cada PR.
+>
+> **Lo único sin demostrar es el canal de voz**: está desplegado y servido, pero no hay grabación,
+> y no se puede generar por software → [`docs/EVIDENCIA-DE-VOZ.md`](docs/EVIDENCIA-DE-VOZ.md).
+> Aparte, el **MCP de Meteosource** no entrega datos (clave rechazada): el camino MCP funciona por
+> el **servidor propio** (ADR-0002), con la degradación visible en la traza.
 
 ### Hito 0 ✅
 
@@ -41,8 +50,8 @@ completa suman las ampliaciones (hasta +3,0 → 7,0).** Un extra fallido no desc
 - Resolver **D6** (nombres de aislamiento: servicios `tfc2-*`, `/etc/tfc2.env`, rol/base `tfc2`, índice
   `tfc2_catering_rag`) — ya propuestos; confirmar.
 **Entregable:** repo que levanta `langgraph dev` (:2027) y pasa `pytest`.
-**✅ Verificado:** `langgraph.json` + `src/fichas.py` + default de `catalogo.py` con los 4 agentes;
-`pytest -q` → 191 passed, 10 skipped.
+**✅ Verificado** (2026-11-28, cifra de ese día): `langgraph.json` + `src/fichas.py` + default de
+`catalogo.py` con los 4 agentes; `pytest -q` → 191 passed, 10 skipped. **Hoy la suite va en 310.**
 
 ## Hito 2 ✅ · Persistencia a PostgreSQL (sin SQLite)  *(transversal; PLAN §5, D4)*
 **Objetivo:** toda la persistencia en PostgreSQL (instancia **compartida de producción** → rol/base
@@ -100,10 +109,12 @@ con mensaje claro.
 
 ---
 
-## Hito 7 ◐ · Ampliaciones (con la base completa; hasta +3,0 → 7,0) — implementadas, falta verlas en vivo
+## Hito 7 ✅ · Ampliaciones (con la base completa; hasta +3,0 → 7,0) — **las cinco operativas y verificadas en vivo**
 Orden sugerido por reutilización (cada una con **prueba reproducible**; PROPUESTA §7):
 1. **Memoria persistente (+0,5):** hilos en PostgreSQL (checkpointer); retomar una cotización tras reinicio.
-2. **MCP (+0,5):** clima de Mendoza vía `meteo_mcp` (Meteosource; respaldo keyless Open-Meteo).
+2. **MCP (+0,5):** clima de Mendoza vía `meteo_mcp`. Cadena del ADR-0002: Meteosource →
+   **servidor MCP propio** (`:8824`, sin clave de terceros) → Open-Meteo directo. **Hoy responde el
+   propio**, porque la clave de Meteosource está rechazada.
 3. **RAG documental (+0,5):** indexar en **tu Redis** (índice `tfc2_catering_rag`) los docs de
    `data/catering/recetas/` + `politica_clima.md` + contrato/alérgenos; el agente cita fuentes.
 4. **Control/evaluación (+0,5):** aprobación humana con `interrupt()` (supervisor en el monitor) +

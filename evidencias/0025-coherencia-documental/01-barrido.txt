@@ -1,0 +1,53 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0025-coherencia-documental/01-barrido.txt
+Objetivo: Evidencia del barrido documental: afirmaciones obsoletas encontradas y enlaces verificados.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261201
+Última modificación: 20261201
+--8<-- fin-encabezado-grupo
+
+BARRIDO DOCUMENTAL — 2026-12-01
+===============================
+
+1 · AFIRMACIONES OBSOLETAS EN DOCUMENTOS VIVOS, TRAS EL BARRIDO
+   Se excluyen los documentos FECHADOS a proposito (bitacora, docs/revisiones/,
+   docs/referencias/): ahi las cifras viejas SON el registro.
+   "aún no existe"                 0 archivo(s)
+   "falta verlo en vivo"            0 archivo(s)
+   "falta verificarlo en vivo"      0 archivo(s)
+   "Sin evidencia propia todavía"  0 archivo(s)
+   "sin CI configurado"             0 archivo(s)
+   "239 passed"                     0 archivo(s)
+   "241 passed"                     0 archivo(s)
+   "264 passed"                     0 archivo(s)
+
+   Las que SI quedan, y por que (revisadas una por una):
+     docs/ARQUITECTURA.md:36   "se marca (PLANIFICADO)"  -> es la INSTRUCCION del protocolo
+                                 de mantencion, no una afirmacion de estado. Correcta.
+     ROADMAP.md:21             "Ya no falta deploy ni QA" -> texto nuevo; lo dice al reves.
+     adopcion_ingenieria.md:34 "191 passed / sin CI"      -> es la FOTO del 2026-11-28 17:30,
+                                 con su aviso arriba. No se edita un diagnostico fechado.
+     ROADMAP.md:54 · PLAN.md:83 · MEJORAS_FUTURAS.md:23    -> cifras de un hito ya cerrado;
+                                 se les puso la FECHA y el valor de hoy al lado.
+
+2 · ENLACES RELATIVOS DE LOS ARCHIVOS TOCADOS
+   20 archivos · 175 enlaces relativos comprobados · 0 rotos
+
+3 · SUITE Y ENCABEZADOS
+   $ env -u PG_DSN uv run pytest -q
+   310 passed, 10 skipped in 12.21s
+   $ uv run python tools/aplicar_encabezados.py --check
+   63 archivos sin los 6 campos — PENDIENTE DECLARADO (mayoria: bitacora)
+
+4 · LO QUE NO SE TOCÓ, A PROPÓSITO
+   · prompts_ejecutados/, respuestas/, evidencias/0001..0024  (bitacora: registros fechados)
+   · docs/revisiones/                                         (auditorias con fecha y hora)
+   · docs/referencias/                                        (volcados crudos de la herramienta)
+   · docs/PROPUESTA.txt                                       (diseno acordado y entregado)
+   · la tabla de brecha de docs/adopcion_ingenieria.md        (es la FOTO del 2026-11-28 17:30;
+                                                               se le puso un puntero, no se edito)
+   · las 53 marcas "circulo medio" de la especificacion       (voltearlas una por una seria afirmar
+                                                               una verificacion fila por fila que no
+                                                               se hizo fila por fila; va un banner
+                                                               fechado que dice que SI se verifico)

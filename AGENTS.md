@@ -52,6 +52,10 @@ reglas no se encuentran y no se cumplen. No lo borres.
 - **Bitácora** → `prompts_ejecutados/` · `respuestas/` · `evidencias/`
 - **Guion de demo** (qué mostrar al docente, y el plan B si una fuente externa cae) →
   [`docs/GUION-DEMO.md`](docs/GUION-DEMO.md)
+- **Evidencia de voz** (lo único que falta de la entrega; instrucciones por sistema operativo) →
+  [`docs/EVIDENCIA-DE-VOZ.md`](docs/EVIDENCIA-DE-VOZ.md)
+- **Estado operativo** (qué está corriendo hoy, comprobado llamando al sistema) →
+  [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md) §Estado operativo
 - **Evidencias por criterio de la pauta** → [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md)
 - **Agente principal** (router + ReAct) → [`src/agente_catering/`](src/agente_catering/) · eval → [`evals/`](evals/)
 - **Aprendizajes** → [`docs/APRENDIZAJES.md`](docs/APRENDIZAJES.md)

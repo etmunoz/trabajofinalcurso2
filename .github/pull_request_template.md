@@ -15,7 +15,7 @@ fin-encabezado-grupo -->
 
 ## Cómo se verifica
 
-<!-- El comando y su resultado, no "ya funciona" (reglas §7). Ej.: uv run pytest -q → 241 passed. -->
+<!-- El comando y su resultado, no "ya funciona" (reglas §7). Ej.: env -u PG_DSN uv run pytest -q → N passed, 10 skipped. -->
 
 ```
 uv run pytest -q  ->  
