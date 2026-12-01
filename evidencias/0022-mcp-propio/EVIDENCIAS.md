@@ -1,12 +1,12 @@
 <!--encabezado-grupo-->
-> **Archivo:** `evidencias/0021-mcp-propio/EVIDENCIAS.md`  
-> **Objetivo:** Evidencia del registro 0021 — salidas reales del servidor MCP propio.  
+> **Archivo:** `evidencias/0022-mcp-propio/EVIDENCIAS.md`  
+> **Objetivo:** Evidencia del registro 0022 — salidas reales del servidor MCP propio.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
 > **Creación:** 20261130 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
-# Evidencias 0021 — Servidor MCP propio
+# Evidencias 0022 — Servidor MCP propio
 
 | # | Archivo | Qué prueba |
 |---|---|---|

@@ -1,15 +1,15 @@
 <!--encabezado-grupo-->
-> **Archivo:** `respuestas/0021-mcp-servidor-openmeteo.md`  
-> **Objetivo:** Resultado del registro 0021 — servidor MCP propio, qué se construyó y qué quedó pendiente.  
+> **Archivo:** `respuestas/0022-mcp-servidor-openmeteo.md`  
+> **Objetivo:** Resultado del registro 0022 — servidor MCP propio, qué se construyó y qué quedó pendiente.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
 > **Creación:** 20261130 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
-# Salida 0021 — Servidor MCP propio sobre Open-Meteo
+# Salida 0022 — Servidor MCP propio sobre Open-Meteo
 
-Prompt: [`prompts_ejecutados/0021-mcp-servidor-openmeteo.md`](../prompts_ejecutados/0021-mcp-servidor-openmeteo.md) ·
-Evidencia: [`evidencias/0021-mcp-propio/`](../evidencias/0021-mcp-propio/) ·
+Prompt: [`prompts_ejecutados/0022-mcp-servidor-openmeteo.md`](../prompts_ejecutados/0022-mcp-servidor-openmeteo.md) ·
+Evidencia: [`evidencias/0022-mcp-propio/`](../evidencias/0022-mcp-propio/) ·
 Decisión: [`ADR-0002`](../docs/decisiones/ADR-0002-servidor-mcp-propio.md)
 Rama: `feat/mcp-servidor-openmeteo` → PR (no mergeado; lo mergea el PM).
 
@@ -36,7 +36,7 @@ La cadena en `clima.py` quedó, por decisión del PM:
 | Cadena con la clave de Meteosource rota | cae al MCP propio y **devuelve datos reales** |
 | Variables nuevas en ambas plantillas | sí (DoD §13) |
 
-Salidas literales en [`01-servidor-mcp.txt`](../evidencias/0021-mcp-propio/01-servidor-mcp.txt).
+Salidas literales en [`01-servidor-mcp.txt`](../evidencias/0022-mcp-propio/01-servidor-mcp.txt).
 
 ## 3. Tres cosas que aparecieron construyéndolo
 

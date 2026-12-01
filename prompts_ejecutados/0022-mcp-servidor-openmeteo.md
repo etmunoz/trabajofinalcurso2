@@ -1,12 +1,12 @@
 <!--encabezado-grupo-->
-> **Archivo:** `prompts_ejecutados/0021-mcp-servidor-openmeteo.md`  
-> **Objetivo:** Prompt del registro 0021 — servidor MCP propio sobre Open-Meteo.  
+> **Archivo:** `prompts_ejecutados/0022-mcp-servidor-openmeteo.md`  
+> **Objetivo:** Prompt del registro 0022 — servidor MCP propio sobre Open-Meteo.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
 > **Creación:** 20261130 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
-# Prompt 0021 — Servidor MCP propio sobre Open-Meteo
+# Prompt 0022 — Servidor MCP propio sobre Open-Meteo
 
 ## Pedido del PM
 
