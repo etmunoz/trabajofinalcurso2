@@ -8,6 +8,10 @@
 
 # Evidencias de la entrega — por criterio de la pauta
 
+> Las **once carpetas** que pide la propuesta §11 (`01_dos_recorridos` … `11_control_eval`) son el
+> índice: cada una apunta al registro de la bitácora donde está la salida literal, sin duplicarla.
+> Para mostrar el sistema: [`docs/GUION-DEMO.md`](../../docs/GUION-DEMO.md).
+
 Cada fila dice **dónde** se observó (entorno y fecha), la **entrada**, lo **esperado** y lo **obtenido**.
 Hay dos niveles y se distinguen siempre:
 

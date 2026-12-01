@@ -1,8 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `AGENTS.md`
 > **Objetivo:** Puerta de entrada del repositorio: orden de lectura, límites del agente y dónde está cada cosa.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261110 1514 · **Última modificación:** 20261130
+> **Creación:** 20261110 1514 · **Última modificación:** 20261201
 <!--/encabezado-grupo-->
 
 # AGENTS.md · Trabajo Final · Curso 2 ("Catering Sabores de Chile")
@@ -49,6 +50,8 @@ reglas no se encuentran y no se cumplen. No lo borres.
 - **Despliegue** → [`deploy/GUIA-DESPLIEGUE-VPS.md`](deploy/GUIA-DESPLIEGUE-VPS.md); **entorno local (Mac)** →
   [`deploy/ENTORNO-LOCAL-MAC.md`](deploy/ENTORNO-LOCAL-MAC.md)
 - **Bitácora** → `prompts_ejecutados/` · `respuestas/` · `evidencias/`
+- **Guion de demo** (qué mostrar al docente, y el plan B si una fuente externa cae) →
+  [`docs/GUION-DEMO.md`](docs/GUION-DEMO.md)
 - **Evidencias por criterio de la pauta** → [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md)
 - **Agente principal** (router + ReAct) → [`src/agente_catering/`](src/agente_catering/) · eval → [`evals/`](evals/)
 - **Aprendizajes** → [`docs/APRENDIZAJES.md`](docs/APRENDIZAJES.md)
