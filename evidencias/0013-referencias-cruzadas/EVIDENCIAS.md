@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0013-referencias-cruzadas/EVIDENCIAS.md`
 > **Objetivo:** Registro 0013 — evidencias de la auditoría de referencias cruzadas.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2245 · **Última modificación:** 20261128 2245
 <!--/encabezado-grupo-->
 
 # Registro 0013 · Evidencias — Referencias cruzadas

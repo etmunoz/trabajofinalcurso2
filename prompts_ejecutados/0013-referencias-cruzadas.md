@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0013-referencias-cruzadas.md`
 > **Objetivo:** Registro 0013 — prompt ejecutado: aplicar la herramienta de referencias cruzadas del plugin.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2245 · **Última modificación:** 20261128 2245
 <!--/encabezado-grupo-->
 
 # Registro 0013 · Prompt ejecutado — Referencias cruzadas (ingeniería, paso 7)

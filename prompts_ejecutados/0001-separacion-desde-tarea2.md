@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0001-separacion-desde-tarea2.md`
 > **Objetivo:** Registro 0001 — prompt ejecutado: separación del proyecto desde `tarea_2_curso_2`.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1532 · **Última modificación:** 20261128 1532
 <!--/encabezado-grupo-->
 
 # Registro 0001 · Prompt ejecutado — Partida desde tarea_2_curso_2

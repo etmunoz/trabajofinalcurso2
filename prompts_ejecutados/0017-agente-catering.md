@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0017-agente-catering.md`
 > **Objetivo:** Registro 0017 — prompt ejecutado: desarrollar lo pendiente de la pauta (Hitos 3–8).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261130 1653 · **Última modificación:** 20261130 1653
 <!--/encabezado-grupo-->
 
 # Registro 0017 · Prompt ejecutado — Agente principal y ampliaciones (Hitos 3–8)

@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0001-separacion-desde-tarea2.md`
 > **Objetivo:** Registro 0001 — salida: qué se hizo en la separación desde `tarea_2_curso_2`.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1532 · **Última modificación:** 20261128 1532
 <!--/encabezado-grupo-->
 
 # Registro 0001 · Salida — Separación desde tarea_2_curso_2

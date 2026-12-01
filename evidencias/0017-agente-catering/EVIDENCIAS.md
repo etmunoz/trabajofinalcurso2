@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0017-agente-catering/EVIDENCIAS.md`
 > **Objetivo:** Registro 0017 — evidencias: suite, eval versionado, recorrido local y cumplimiento.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261130 1653 · **Última modificación:** 20261130 1653
 <!--/encabezado-grupo-->
 
 # Registro 0017 · Evidencias

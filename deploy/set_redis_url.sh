@@ -4,6 +4,9 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Nota: solo es necesario si el Redis exige clave. El Redis local del server (redis://localhost:6379)
 #       no lleva secreto y puede ir directo en /etc/tfc2.env. (El almacen de config migra a PostgreSQL; ver PLAN.)
+# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128 1509
+# Última modificación: 20261128 1523
 # --8<-- fin-encabezado-grupo
 #!/usr/bin/env bash
 # Lee el REDIS_URL de forma OCULTA (no se muestra en pantalla, no queda en el history ni en el chat)

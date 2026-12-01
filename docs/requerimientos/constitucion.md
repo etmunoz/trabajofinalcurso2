@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/requerimientos/constitucion.md`
 > **Objetivo:** Principios que mandan sobre el resto de la documentación del proyecto.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1804 · **Última modificación:** 20261128 1804
 <!--/encabezado-grupo-->
 
 # Constitución — Trabajo Final Curso 2 ("Catering Sabores de Chile")

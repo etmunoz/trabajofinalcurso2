@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0011-especificacion.md`
 > **Objetivo:** Registro 0011 — resultado: especificación del sistema.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2233 · **Última modificación:** 20261128 2233
 <!--/encabezado-grupo-->
 
 # Registro 0011 · Resultado — Especificación

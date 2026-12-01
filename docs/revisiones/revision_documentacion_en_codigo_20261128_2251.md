@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/revisiones/revision_documentacion_en_codigo_20261128_2251.md`
 > **Objetivo:** Revisión de cumplimiento de la documentación-en-código (reglas §4) en todo el repo.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2252 · **Última modificación:** 20261128 2252
 <!--/encabezado-grupo-->
 
 # Revisión de documentación-en-código (reglas §4) — 2026-11-28 22:51

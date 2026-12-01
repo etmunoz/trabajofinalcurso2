@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0015-estandarizar-encabezados.md`
 > **Objetivo:** Registro 0015 — resultado: PR de estandarización de encabezados.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2259 · **Última modificación:** 20261128 2259
 <!--/encabezado-grupo-->
 
 # Registro 0015 · Resultado — PR: estandarizar encabezados

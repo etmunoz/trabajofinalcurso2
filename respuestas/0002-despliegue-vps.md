@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0002-despliegue-vps.md`
 > **Objetivo:** Registro 0002 — resultado: sistema operativo con los 4 agentes en la VPS.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1629 · **Última modificación:** 20261128 1629
 <!--/encabezado-grupo-->
 
 # Registro 0002 · Resultado — Despliegue operativo en la VPS

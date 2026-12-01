@@ -1,8 +1,10 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0007-sincronizacion-documental.md`
 > **Objetivo:** Prompt del registro 0007 — revisión del repo y arreglo de lo básico (documentación desfasada, deps, cobertura).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 > **Creación:** 20261128 1830
+> **Última modificación:** 20261128 2136
 <!--/encabezado-grupo-->
 
 # Prompt 0007 — Revisión del repo y arreglo de lo básico

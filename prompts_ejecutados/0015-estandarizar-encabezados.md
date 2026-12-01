@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0015-estandarizar-encabezados.md`
 > **Objetivo:** Registro 0015 — prompt ejecutado: PR para estandarizar los encabezados (§4.1).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2259 · **Última modificación:** 20261128 2259
 <!--/encabezado-grupo-->
 
 # Registro 0015 · Prompt ejecutado — PR: estandarizar encabezados

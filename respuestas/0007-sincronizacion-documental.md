@@ -1,8 +1,10 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0007-sincronizacion-documental.md`
 > **Objetivo:** Resultado del registro 0007 — qué se cambió, cómo se verificó, qué quedó pendiente.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 > **Creación:** 20261128 1830
+> **Última modificación:** 20261128 2136
 <!--/encabezado-grupo-->
 
 # Salida 0007 — Sincronización documental, deps y cobertura

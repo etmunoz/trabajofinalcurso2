@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/revisiones/auditoria_codigo_20261128_2244.md`
 > **Objetivo:** Auditoría de código consolidada (paso 7): referencias cruzadas calibradas + lectura.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2245 · **Última modificación:** 20261128 2245
 <!--/encabezado-grupo-->
 
 # Auditoría de código — 2026-11-28 22:44

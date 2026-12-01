@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0017-agente-catering.md`
 > **Objetivo:** Registro 0017 — resultado: agente principal, base de la pauta y ampliaciones (rama feat/agente-catering).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261130 1653 · **Última modificación:** 20261130 1653
 <!--/encabezado-grupo-->
 
 # Registro 0017 · Resultado — Agente principal y ampliaciones

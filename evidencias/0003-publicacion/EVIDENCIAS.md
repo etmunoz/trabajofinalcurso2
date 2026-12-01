@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0003-publicacion/EVIDENCIAS.md`
 > **Objetivo:** Registro 0003 — evidencias de la app admin y los 3 sitios publicados.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1652 · **Última modificación:** 20261128 1652
 <!--/encabezado-grupo-->
 
 # Registro 0003 · Evidencias — App admin + 3 sitios

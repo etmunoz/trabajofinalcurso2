@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0004-hito2-postgresql.md`
 > **Objetivo:** Registro 0004 — prompt ejecutado: Hito 2, migrar la persistencia a PostgreSQL (sin SQLite).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1715 · **Última modificación:** 20261128 1715
 <!--/encabezado-grupo-->
 
 # Registro 0004 · Prompt ejecutado — Hito 2: PostgreSQL (sin SQLite)

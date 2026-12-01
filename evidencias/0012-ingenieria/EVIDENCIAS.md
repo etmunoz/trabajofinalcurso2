@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0012-ingenieria/EVIDENCIAS.md`
 > **Objetivo:** Registro 0012 — evidencias de índice, estructura y auditoría.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2234 · **Última modificación:** 20261128 2234
 <!--/encabezado-grupo-->
 
 # Registro 0012 · Evidencias — Índice, estructura y auditoría

@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0012-ingenieria-indice-estructura-auditoria.md`
 > **Objetivo:** Registro 0012 — prompt ejecutado: índice del README + estructura (historicos/manuales) + auditoría ligera.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2234 · **Última modificación:** 20261128 2234
 <!--/encabezado-grupo-->
 
 # Registro 0012 · Prompt ejecutado — Ingeniería: índice, estructura y auditoría
