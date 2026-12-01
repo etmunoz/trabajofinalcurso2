@@ -1,0 +1,68 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0024-respaldo-metno/02-puesta-en-servicio.txt
+Objetivo: Evidencia de la puesta en servicio del respaldo: merge, despliegue, reinicio y User-Agent.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261201
+Última modificación: 20261201
+--8<-- fin-encabezado-grupo
+
+PUESTA EN SERVICIO DEL RESPALDO — 2026-12-01
+============================================
+Capturado ejecutando los comandos, no transcrito a mano. El registro 0024 §4 decía
+"0/3 en servicio"; esto es lo que cierra esa brecha.
+
+1 · EL MERGE EN main
+   $ git log --oneline -3 origin/main
+   b894312 Merge PR #9: MET Norway como respaldo de Open-Meteo, por un punto único
+   0065e0e fix(pruebas): la fuente caída ahora es la cadena, y el módulo MCP no sale a la red
+   bced5b0 docs+bitácora: ADR-0003 del respaldo de pronóstico y registro 0024
+
+2 · EL CÓDIGO DE LA VPS CONTRA main  (md5 de los 6 módulos de clima)
+   VPS                                   main (Mac)
+   7fb877e4  7fb877e4  src/agente_meteorologia/fuentes.py       IGUAL
+   5144c51a  5144c51a  src/agente_meteorologia/metno.py         IGUAL
+   7a3a3925  7a3a3925  src/integraciones/mcp_servidor_meteo.py  IGUAL
+   fb5e7bef  fb5e7bef  src/agente_catering/clima.py             IGUAL
+   4e108805  4e108805  src/agente_meteorologia/herramientas.py  IGUAL
+   3d0287c8  3d0287c8  src/agente_meteo_mcp/herramientas.py     IGUAL
+
+3 · SERVICIOS ACTIVOS  (systemctl is-active / ActiveEnterTimestamp)
+   tfc2-langgraph  active  Tue 2026-12-01 15:02:35 UTC
+   tfc2-api        active  Tue 2026-12-01 15:02:35 UTC
+   tfc2-mcp        active  Tue 2026-12-01 15:02:35 UTC
+   tfc2-fichas     active  Tue 2026-12-01 15:02:45 UTC
+
+4 · METNO_USER_AGENT EN LOS PROCESOS  (no solo en /etc/tfc2.env)
+   tfc2-mcp        pid=3607719   METNO_USER_AGENT=CateringSaboresDeChile/1.0 (+https://sabores.etmk.cl; sabores@etmk.cl)
+   tfc2-langgraph  pid=3607725   METNO_USER_AGENT=CateringSaboresDeChile/1.0 (+https://sabores.etmk.cl; sabores@etmk.cl)
+   tfc2-api        pid=3607726   METNO_USER_AGENT=CateringSaboresDeChile/1.0 (+https://sabores.etmk.cl; sabores@etmk.cl)
+
+5 · met.no ACEPTA ESE USER-AGENT  (el riesgo real de cambiarlo: un UA mal formado da 403)
+   UA: CateringSaboresDeChile/1.0 (+https://sabores.etmk.cl; sabores@etmk.cl)
+   respuesta 200 · 2 dias · Mendoza
+   2026-12-01 15.7 - 32.9 C · 1.5 mm · Chubascos moderados
+   2026-12-02 12.1 - 19.5 C · 22.5 mm · Chubascos moderados
+
+6 · LA CADENA EN EL CÓDIGO DESPLEGADO  (qué fuente elige, con Open-Meteo ya recuperado)
+   fuente elegida: open-meteo
+   2026-12-01 19.1 - 32.1 C · 0.0 mm · prob 71 ·  Parcialmente nublado
+   2026-12-02 13.3 - 19.2 C · 25.9 mm · prob 100 ·  Tormenta
+
+7 · EL SERVIDOR MCP, POR EL PROTOCOLO  (tfc2-mcp en 127.0.0.1:8824)
+   tools: ['buscar_lugar', 'pronostico_diario', 'clima_historico']
+   lugar: Mendoza, Argentina
+   2026-12-01 19.1 - 32.1 C · 0.0 mm · prob 71 ·  Parcialmente nublado
+   2026-12-02 13.3 - 19.2 C · 25.9 mm · prob 100 ·  Tormenta
+
+LO QUE ESTO DEJA DICHO
+----------------------
+· Las dos fuentes CONCUERDAN en Mendoza para el 2026-12-02: Open-Meteo 25.9 mm y
+  met.no 22.5 mm, las dos con tormenta/chubascos. Dos fuentes independientes de
+  acuerdo es lo que se le pide a un respaldo, y de paso valida la traducción de
+  los symbol_code de met.no a códigos WMO.
+· 22.5 mm, no 101.5: el mismo día que delató el bug de solapamiento (§3 del
+  registro) queda confirmado contra la API real, no solo contra el test.
+· mcp_servidor_meteo.py se desplegó aparte, DESPUÉS del primer reinicio: el
+  reinicio relee el disco de la VPS, así que reiniciar antes del rsync no cambia
+  nada. Se vio en vivo (md5 7c2b29e0 sin cambios tras reiniciar).

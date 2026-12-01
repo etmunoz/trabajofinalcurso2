@@ -11,6 +11,7 @@
 | # | Archivo | Qué prueba |
 |---|---|---|
 | 01 | [`01-cadena-de-fuentes.txt`](01-cadena-de-fuentes.txt) | Los dos caminos observados en producción, met.no contra la API real en dos ciudades, y el bug del solapamiento con su corrección |
+| 02 | [`02-puesta-en-servicio.txt`](02-puesta-en-servicio.txt) | Que el respaldo quedó **corriendo**: merge, md5 de la VPS contra `main`, servicios activos, `METNO_USER_AGENT` en los procesos y el servidor MCP respondiendo por el protocolo |
 
 ## Lo medido
 

@@ -53,12 +53,18 @@ Corregido y fijado con un test de regresión.
 observados y la suite medida. **0/3 en servicio**: los procesos **no** se han reiniciado, así que
 siguen usando la fuente única.
 
+> Así estaba al escribir esto. **Cerrado el mismo día en §7**: mergeado, desplegado y en servicio,
+> ahora **3/3 también en servicio**. Se deja la medición original en pie porque es lo que había
+> cuando se midió, no lo que uno hubiera querido que dijera.
+
 ## 5 · Pendiente
 
 - **Reiniciar** `tfc2-langgraph`, `tfc2-api` y `tfc2-mcp` (y `tfc2-fichas` después, que se cae con
   langgraph). Es del PM.
 - **`METNO_USER_AGENT` en `/etc/tfc2.env`**: hay un valor por defecto razonable en el código, pero
   conviene fijarlo con el contacto real del grupo — met.no bloquea los User-Agent genéricos.
+
+> Las dos cosas **hechas** por el PM el mismo día. Detalle y verificación en §7.
 
 ## 6 · Lo que encontró el CI (anexo, mismo día)
 
@@ -99,3 +105,50 @@ deja fuera de este PR porque cambia la infraestructura de pruebas de todo el equ
 su propia revisión.
 
 Suite tras el arreglo: **310 passed, 10 skipped** (`env -u PG_DSN uv run pytest -q`).
+
+## 7 · Cierre: merge, despliegue y puesta en servicio
+
+Todo el mismo día, 2026-12-01. Evidencia capturada ejecutando los comandos, no transcrita:
+`evidencias/0024-respaldo-metno/02-puesta-en-servicio.txt`.
+
+| Paso | Resultado |
+|---|---|
+| PR #9 mergeado | `b894312` en `main` |
+| Código en la VPS | los **6** módulos de clima con el mismo md5 que `main` |
+| Servicios | los 4 activos, 15:02:35–15:02:45 UTC |
+| `METNO_USER_AGENT` | en `/etc/tfc2.env` **y en los tres procesos** (`/proc/<pid>/environ`) |
+| Servidor MCP | las 3 tools respondiendo por el protocolo en `127.0.0.1:8824` |
+
+**Nivel de estado (§7 de las reglas): 3/3, también en servicio.**
+
+### Lo que se aprendió haciéndolo
+
+**Reiniciar antes del rsync no hace nada, y lo parece.** El primer reinicio se corrió con el
+archivo del servidor MCP todavía viejo en la VPS: los servicios levantaron limpios, sin un solo
+error, y el código seguía siendo el de antes (md5 `7c2b29e0` sin moverse). `systemctl restart`
+relee **el disco de la VPS**, no el repo. Como el reinicio *parece* exitoso, es un fallo que no
+avisa: hay que mirar el md5, no el `is-active`. Quedó dicho en la evidencia porque es la clase de
+cosa que se repite.
+
+**Un `sudo` no cubre la redirección.** `sudo tr '\0' '\n' < /proc/<pid>/environ` falla con
+*Permission denied*: la redirección la hace el shell del usuario **antes** de que sudo exista. Va
+`sudo cat … | tr …`. Error mío en la instrucción que le pasé al PM, corregido ahí mismo.
+
+### El User-Agent, verificado antes de reiniciar
+
+Cambiar el `METNO_USER_AGENT` tiene un riesgo concreto: si queda mal formado, met.no responde
+**403** y el respaldo se cae justo cuando se lo necesita — y no se notaría hasta la próxima caída
+de Open-Meteo. Así que se probó el valor **contra la API real antes** del reinicio: 200 y datos
+sanos. Recién entonces se reinició.
+
+Las comillas del valor no son cosmética: lleva un `;` y paréntesis, y sin comillas cualquier
+`source` del archivo lo partiría en dos comandos. `systemd` las quita al leer el `EnvironmentFile`,
+y se confirmó en `/proc/<pid>/environ` que el valor llegó limpio.
+
+### Un regalo para la demo
+
+Open-Meteo y met.no **coinciden** en que el 2026-12-02 en Mendoza hay tormenta: 25,9 mm y 22,5 mm.
+Es decir que **C1 (carpa obligatoria, con costo) dispara con datos reales**, sin armar el caso — y
+en la ciudad que ya usan la eval y el guion. Anotado en `docs/GUION-DEMO.md` sería mejor que
+cualquier escenario fabricado. Dos fuentes independientes de acuerdo también valida la traducción
+de `symbol_code` a códigos WMO, que era la parte más frágil del respaldo.
