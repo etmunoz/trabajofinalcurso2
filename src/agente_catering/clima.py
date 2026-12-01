@@ -148,12 +148,12 @@ def _recorrer_dias(d):
 
 def _respaldo_openmeteo(ciudad: str, fecha: str) -> dict | None:
     """Objetivo: respaldo keyless (Open-Meteo geocoding + pronóstico) para una ciudad del mundo."""
-    from src.agente_meteorologia import openmeteo  # noqa: PLC0415
+    from src.agente_meteorologia import fuentes, openmeteo  # noqa: PLC0415
 
     geo = openmeteo.geocodificar(ciudad)
     if not geo:
         return None
-    return _dia(openmeteo.pronostico(geo["lat"], geo["lon"], 7).get("dias", []), fecha)
+    return _dia(fuentes.pronostico(geo["lat"], geo["lon"], 7).get("dias", []), fecha)
 
 
 def consultar_clima(comuna: str, fecha: str) -> dict:

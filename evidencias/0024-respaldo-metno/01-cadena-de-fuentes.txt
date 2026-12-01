@@ -1,0 +1,56 @@
+$ respaldo MET Norway · verificación · 2026-12-01 · VPS web6
+
+--- por qué ---
+  Open-Meteo devolvió 503 {"reason":"The service is overloaded"} durante horas. El clima se pedía
+  desde CINCO sitios y todos dependían de esa única fuente: el sistema entero se quedó sin una
+  sola regla climática activa (todo C7).
+
+--- los DOS caminos, observados en producción el mismo día ---
+  Con Open-Meteo CAÍDO (≈11:30):
+    fuentes.pronostico(-33.4489, -70.6693)  ->  fuente: met.no
+      2026-12-01  16.0–29.3 °C · 0.0 mm · prob None · Mayormente despejado
+      2026-12-02  15.7–31.9 °C · 0.0 mm · prob None · Parcialmente nublado
+
+  Con Open-Meteo RECUPERADO (≈11:50, se recuperó solo entre comprobaciones):
+    curl Open-Meteo desde la VPS  ->  200, 200
+    openmeteo.pronostico          ->  2 días
+    fuentes.pronostico            ->  fuente: open-meteo
+
+  => La cadena elige la fuente correcta en cada situación, sin intervención. No hubo que simular
+     la caída: ocurrió de verdad y se observó el cambio de fuente en los dos sentidos.
+
+--- met.no contra la API real, dos ciudades ---
+  Mendoza:
+    2026-12-01  15.7–32.9 °C ·  1.5 mm · viento 29.5 km/h · Chubascos moderados
+    2026-12-02  12.1–19.5 °C · 22.5 mm · viento 25.9 km/h · Chubascos moderados
+    2026-12-03  11.8–21.6 °C ·  0.0 mm · viento 13.7 km/h · Parcialmente nublado
+  Santiago:
+    2026-12-01  16.0–29.3 °C ·  0.0 mm · viento 18.4 km/h · Mayormente despejado
+    2026-12-04  16.8–29.2 °C ·  0.6 mm · viento 13.3 km/h · Chubascos débiles
+
+  El vocabulario de la condición es el MISMO de Open-Meteo porque los símbolos de met.no se
+  traducen a códigos WMO: la regla C1, que busca «lluvia/chubasco/tormenta» en ese texto, sigue
+  disparando sin tocar nada aguas abajo.
+
+--- EL BUG QUE MÁS IMPORTA, encontrado y corregido ---
+  Primera versión, Mendoza:
+    2026-12-01 · 42.9 mm      2026-12-02 · 101.5 mm
+  101 mm en un día es irreal. Causa: met.no entrega puntos HORARIOS que llevan next_1_hours Y
+  next_6_hours a la vez durante ~2,5 días (medido: 90 puntos, 64 con el de 1 h, 84 con el de 6 h,
+  59 con AMBOS). Sumar el de 6 h en cada punto contaba la misma ventana seis veces.
+
+  Corregido: manda el bloque de 1 h cuando existe; el de 6 h solo en el tramo donde los puntos ya
+  van cada 6 horas y no se solapan. Mismo día tras el arreglo: 1.5 mm y 22.5 mm.
+
+  Es un fallo INVISIBLE salvo que uno se pregunte si la cifra es plausible: no lanza, no rompe
+  ningún test genérico, y habría inflado la lluvia lo bastante como para disparar C1 (carpa
+  obligatoria) en días secos. Queda fijado con un test de regresión.
+
+--- suite ---
+  env -u PG_DSN uv run pytest -q  ->  309 passed, 10 skipped   (antes: 285)
+  24 tests nuevos, herméticos: traducción de símbolos, agregación diaria, el solapamiento, el
+  User-Agent obligatorio, y los cuatro caminos de la cadena.
+
+--- PENDIENTE ---
+  Reiniciar tfc2-langgraph, tfc2-api y tfc2-mcp (y tfc2-fichas después) para que los servicios
+  carguen la cadena. Hasta entonces siguen con la fuente única.
