@@ -1,9 +1,9 @@
 <!--encabezado-grupo-->
-> **Archivo:** `deploy/GUIA-DESPLIEGUE-VPS.md`
-> **Objetivo:** Guía paso a paso para CREAR y publicar el proyecto en la VPS (servicios, URLs, usuarios, redirecciones).
-> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
-> **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 · **Última modificación:** 20261130
+> **Archivo:** `deploy/GUIA-DESPLIEGUE-VPS.md`  
+> **Objetivo:** Guía paso a paso para CREAR y publicar el proyecto en la VPS (servicios, URLs, usuarios, redirecciones).  
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
+> **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
+> **Creación:** 20261128 1523 · **Última modificación:** 20261130 2044
 <!--/encabezado-grupo-->
 
 # Guía de despliegue en la VPS — Trabajo Final Curso 2
@@ -164,6 +164,8 @@ sudo systemctl restart tfc2-langgraph tfc2-api tfc2-web tfc2-monitor
 
 4) Crear (o pasar a) rol **`supervisor`** un usuario en `https://administrasabores.etmk.cl` → Usuarios, y
    ponerlo en `SUPERVISOR_USUARIO`. El usuario de prueba del docente queda como **vendedor**.
+   El monitor aprueba **siempre** como `SUPERVISOR_USUARIO` (no hay campo editable); si está vacía, no
+   aprueba. Sus formularios llevan token CSRF: tras reiniciar `tfc2-monitor`, recarga el panel antes de decidir.
 5) QA en vivo desde cualquier máquina: `QA_USUARIO=<vendedor> QA_CLAVE=<clave> uv run python tools/qa_entrega.py`
    (guarda `evidencias/entrega/qa_vivo_*.json`). Eval en vivo en la VPS:
    `API_KEY=… uv run python -m tools.eval_catering --vivo http://127.0.0.1:8820 --usuario <vendedor>`.

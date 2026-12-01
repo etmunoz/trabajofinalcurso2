@@ -193,7 +193,7 @@ def consultar_clima(comuna: str, fecha: str) -> dict:
         traza = f"{traza} | {traza_p}" if traza else traza_p
         if dia:
             return {**base, **dia, "disponible": True,
-                    "fuente": "Open-Meteo vía MCP propio (respaldo de Meteosource)",
+                    "fuente": "Open-Meteo vía MCP propio (respaldo del MCP externo)",
                     "delegacion": "MCP", "encargo": "pronostico_diario (MCP propio)", "respuesta": traza}
         try:
             dia = _respaldo_openmeteo("Mendoza", fecha)
