@@ -98,7 +98,7 @@ otra persona clona, sigue el README y levanta el sistema sin acceso a la máquin
 | `src/config/` | `almacen.py` (helper PostgreSQL+InMem), `ajustes.py`, `estado.py`, `usuarios.py`, `bootstrap.py`. |
 | `src/api/` | Gateway FastAPI (`app.py`) + auth (`seguridad.py`, `claves.py`). **Único acceso** a los agentes. |
 | `src/canales/` | `web.py` (BFF chat+voz), `monitor.py`, `admin.py` (CRUD), `correo.py`, `grafo_imagen.py`. |
-| `src/integraciones/` | `mcp_langchain.py` (adaptador MCP → StructuredTool). |
+| `src/integraciones/` | `mcp_langchain.py` (cliente MCP → StructuredTool) y `mcp_servidor_meteo.py` (**servidor** MCP propio sobre Open-Meteo, ADR-0002). |
 | `src/rag/` | RAG documental reusable (vector store en Redis). Sin agente que lo use **aún** 🚧. |
 | `src/fichas.py` | Agent cards (nombre + descripción) de los agentes. |
 | `data/catering/recetas/` | Documentos `.md` del catálogo (corpus del RAG). Salidas regenerables (de `datos.py`). |
