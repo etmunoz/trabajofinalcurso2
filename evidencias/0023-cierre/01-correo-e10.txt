@@ -44,3 +44,37 @@ $ E10 · canal de correo, verificación en vivo · 2026-12-01 · sabores.etmk.cl
   1. Crear el buzón sabores@etmk.cl (Email → Email Mailbox) con su clave.
   2. sudo sed -i 's|^SMTP_PASS=.*|SMTP_PASS=<clave>|' /etc/tfc2.env && sudo systemctl restart tfc2-api
   3. Repetir E10a y capturar el despacho en el monitor.
+
+
+===============================================================================
+RESUELTO · 2026-12-01 11:08
+===============================================================================
+
+El PM creó el buzón sabores@etmk.cl en ISPConfig (con copia a su Gmail) y puso su clave en
+SMTP_PASS de /etc/tfc2.env; tfc2-api reiniciado.
+
+  sonda RCPT sabores@etmk.cl  ->  250  (antes: 550)
+  autenticación SMTP          ->  AUTH OK
+
+--- E10a · envío a un destinatario de la allowlist: AHORA SÍ ---
+  Cotización N° 23 (almuerzo corporativo, 45 personas, Providencia, bajo techo)
+  "Envía la cotización 23 a sabores@etmk.cl"
+    ruta: guardia_entrada → router:confirmar → flujo_pedido → enviar_cotizacion
+          → registrar_ejecucion → guardia_salida
+          (ya NO dice enviar_cotizacion:error)
+    respuesta: "Cotización N° 23 enviada a sabores@etmk.cl."
+    id_ejecucion: 20261201-110853-0e9455710ba2
+
+--- el registro de despachos, con las TRES situaciones ---
+  enviado              sabores@etmk.cl              Cotización N° 23   11:08:53
+  rechazado_allowlist  otro@dominio-cualquiera.com  Cotización N° 7    11:00:50
+  fallo                sabores@etmk.cl              Cotización N° 7    11:00:49
+
+  Las tres filas juntas valen más que un envío limpio: muestran el bloqueo por allowlist (L9),
+  el fallo honesto cuando no había buzón, y el éxito. El sistema distingue los tres estados y
+  los deja escritos; en ningún momento dio por enviado algo que no salió.
+
+--- qué queda por confirmar ---
+  La ENTREGA final (que el correo llegue al buzón) la verifica el PM en su Gmail, por la copia
+  que configuró en ISPConfig. Desde aquí se observa hasta que Postfix lo aceptó y el despacho
+  quedó en estado "enviado".
