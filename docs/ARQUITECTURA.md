@@ -3,7 +3,7 @@
 > **Objetivo:** Diagrama arquitectónico técnico de la app (vivo) + protocolo de mantención  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261118 1300 · **Última modificación:** 20261130 2044
+> **Creación:** 20261118 1300 · **Última modificación:** 20261201 2044
 <!--/encabezado-grupo-->
 
 # Arquitectura técnica — Trabajo Final · Curso 2 ("Catering Sabores de Chile")
@@ -172,8 +172,10 @@ tools meteorológicas.
 - **Gemini** (`GOOGLE_API_KEY`): LLM del agente principal/especialistas + embeddings del RAG.
 - **Redis** (`REDIS_URL`): índice RediSearch **`tfc2_catering_rag`** (vector store del RAG documental);
   el Redis del usuario en la VPS (**compartido**), con índice propio para aislar.
-- **Open-Meteo**: geocoding y pronóstico (clima real; sin key). Destino de `meteorologia` y respaldo de
-  `meteo_mcp`.
+- **Open-Meteo**: geocoding y pronóstico (clima real; sin key). **Primera** fuente de la cadena.
+- **MET Norway** (`api.met.no`, `METNO_USER_AGENT`): **respaldo** del pronóstico, sin clave. Todo el
+  clima pasa por `src/agente_meteorologia/fuentes.py`, que elige la fuente y la deja registrada.
+  Ver [ADR-0003](decisiones/ADR-0003-respaldo-de-pronostico.md).
 - **SMTP** (`sabores@etmk.cl` o el buzón que se configure): despacho de correo (allowlist).
 - **MCP Meteosource** (`MCP_SERVER_METEOSOURCE`): herramientas meteorológicas por Streamable HTTP;
   autenticación Bearer mediante `MCP_BEARER_TOKEN_ENV_VAR` (token directo o nombre de variable).

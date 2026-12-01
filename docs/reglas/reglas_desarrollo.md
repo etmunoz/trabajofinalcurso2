@@ -88,7 +88,7 @@ otra persona clona, sigue el README y levanta el sistema sin acceso a la máquin
 | Paquete | Función |
 |---|---|
 | `src/coordinador/` | Supervisor `StateGraph` + cliente A2A (`a2a.py`) + catálogo de agentes (`catalogo.py`). |
-| `src/agente_meteorologia/` | Clima real de Chile (Open-Meteo) + verificación del pronóstico; geocodificador mundial. |
+| `src/agente_meteorologia/` | Clima real (Open-Meteo) + verificación del pronóstico; geocodificador mundial. `fuentes.py` es el **punto único** del pronóstico y `metno.py` el respaldo sin clave (ADR-0003). |
 | `src/agente_meteo_mcp/` | Clima mundial vía MCP (Meteosource) + respaldo keyless Open-Meteo. |
 | `src/agente_cocinachilena/` | Agente de cocina chilena; `bd_recetas.py` **delega** en el catálogo único. |
 | `src/agente_administrador/` | Recepción/orientación (lee las fichas). |

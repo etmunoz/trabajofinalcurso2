@@ -19,8 +19,10 @@ Doce minutos, en este orden. Cada bloque dice **qué pedir**, **qué mirar** y *
 > curl -s -o /dev/null -w '%{http_code}\n' "https://api.open-meteo.com/v1/forecast?latitude=-33.4&longitude=-70.6&daily=temperature_2m_max"
 > ```
 >
-> **Ese tercero es el que manda.** Si no da 200, Open-Meteo está caído y **ninguna regla climática
-> se va a activar en vivo**: salta al [plan B](#plan-b-la-fuente-de-clima-está-caída).
+> Si ese tercero no da 200, Open-Meteo está caído — pero **desde el ADR-0003 eso ya no apaga las
+> reglas**: la cadena cae a MET Norway y el clima sigue llegando (sin `prob_lluvia`, así que C1 y
+> C2 disparan por milímetros y condición). El [plan B](#plan-b-la-fuente-de-clima-está-caída) solo
+> hace falta si **ambas** fuentes caen a la vez.
 
 ---
 
