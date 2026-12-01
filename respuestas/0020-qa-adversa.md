@@ -1,6 +1,6 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0020-qa-adversa.md`  
-> **Objetivo:** Registro 0020 — resultado: QA en vivo 14/14, 23 casos adversos y 3 correcciones de validación.  
+> **Objetivo:** Registro 0020 — resultado: QA en vivo (13/14 con el criterio endurecido), 23 casos adversos y 3 correcciones de validación.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
 > **Creación:** 20261130 · **Última modificación:** 20261130
@@ -12,7 +12,9 @@
 Evidencias: [`evidencias/0020-qa-adversa/`](../evidencias/0020-qa-adversa/).
 
 ## 1 · QA de la pauta en vivo (https://sabores.etmk.cl)
-`uv run python tools/qa_entrega.py` → **14/14 PASS** (`qa_vivo_20261130_1947.json`): 401 sin sesión, login,
+`uv run python tools/qa_entrega.py` → **14/14 PASS** con el criterio de esa corrida —**13/14 con el
+criterio actual**, porque el caso `mcp` pasaba por el respaldo y la prueba se endureció después de
+correrla— (`qa_vivo_20261130_1947.json`): 401 sin sesión, login,
 E1 router→ReAct→A2A (C3), id_ejecucion = fila del registro, E11, E9c, E12d, E10b, E8, E9b, E6, RAG, GraphRAG.
 
 ## 2 · Pruebas adversas en vivo (23 casos, `tools/qa_adversa.py`)

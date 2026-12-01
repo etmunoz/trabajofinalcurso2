@@ -17,7 +17,10 @@ Hay dos niveles y se distinguen siempre:
   [`local_e2e_simulado.txt`](local_e2e_simulado.txt) (reproducible con `tools/evidencia_local_catering.py`).
 - **En vivo (https://sabores.etmk.cl, 2026-11-30, tras el merge+deploy del PR #3)** — modelo y clima
   **reales**. Fuentes: la recepción del PM ([`../0019-pr-3/`](../0019-pr-3/)) y `tools/qa_entrega.py` →
-  **14/14** ([`../0020-qa-adversa/qa_vivo_20261130_1947.json`](../0020-qa-adversa/qa_vivo_20261130_1947.json)).
+  **14/14** con el criterio de esa corrida, **13/14 con el criterio actual**: el caso `mcp` pasaba
+  por el respaldo y este mismo PR endureció esa prueba *después* de correrla, así que no se vuelve a
+  obtener hasta renovar la clave (ver la fila de MCP más abajo)
+  ([`../0020-qa-adversa/qa_vivo_20261130_1947.json`](../0020-qa-adversa/qa_vivo_20261130_1947.json)).
   Nota: esa corrida contó E6 como PASS con el respaldo; el chequeo se endureció (exige Meteosource) y en la
   tabla figura como ❌. Batería adversa: `tools/qa_adversa.py` (23 casos, registro 0020).
 
