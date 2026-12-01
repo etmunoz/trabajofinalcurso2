@@ -1,7 +1,8 @@
 <!--encabezado-grupo-->
-> **Archivo:** `evidencias/entrega/EVIDENCIAS.md`
-> **Objetivo:** Evidencias por criterio de la pauta (base + ampliaciones): entrada, ejecución observada y resultado.
-> **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Archivo:** `evidencias/entrega/EVIDENCIAS.md`  
+> **Objetivo:** Evidencias por criterio de la pauta (base + ampliaciones): entrada, ejecución observada y resultado.  
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
+> **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
 > **Creación:** 20261130 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->
 
@@ -20,7 +21,7 @@ Hay dos niveles y se distinguen siempre:
   Nota: esa corrida contó E6 como PASS con el respaldo; el chequeo se endureció (exige Meteosource) y en la
   tabla figura como ❌. Batería adversa: `tools/qa_adversa.py` (23 casos, registro 0020).
 
-Pruebas automáticas: `uv run pytest -q` → **257 passed, 10 skipped** (rama `fix/validacion-entradas-adversas`) · eval versionado offline → **26/26**
+Pruebas automáticas: `uv run pytest -q` → **264 passed, 10 skipped** (rama `fix/validacion-entradas-adversas`) · eval versionado offline → **26/26**
 ([`11_control_eval/`](11_control_eval/)).
 
 ## Base (3,0)
@@ -43,6 +44,6 @@ Pruebas automáticas: `uv run pytest -q` → **257 passed, 10 skipped** (rama `f
 |---|---|---|---|
 | GraphRAG (+1,0) | "Arma un menú con un plato de cada cocina, sin gluten ni maní, apto para un evento al aire libre a 33 °C, sin comprar en el almacén asiático." | `grafo.consultar` descarta *Arroz chaufa* (`–CONTIENE→ salsa de soya –TIENE_ALERGENO→ gluten`), *Pollo con maní* (`–TIENE_ALERGENO→ mani`), *Ceviche* (`–SENSIBLE_A→ calor`) y propone un plato por cocina (`test_graphrag_*`; 454 aristas cargadas) | ✅ usa `buscar_grafo` y cita el recorrido (`chilena ←ES_DE– Ajiaco`) ([0019](../0019-pr-3/03-ampliaciones-en-vivo.txt); [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
 | RAG documental (+0,5) | "Si llueve y cancelo a 5 días, ¿me devuelven el anticipo?" | documento `data/catering/politicas/condiciones_contrato.md` (80 % del anticipo por lluvia); requiere embeddings (Gemini) → solo en vivo | ✅ cita `condiciones_contrato.md` y `politica_clima.md` (80 % del anticipo) tras indexar 57 fragmentos en el Redis del proyecto ([0019](../0019-pr-3/03-ampliaciones-en-vivo.txt); [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
-| MCP (+0,5) | E6 Mendoza | eval offline E6: `delegaciones: MCP: Meteosource vía MCP`, regla C8 (MCP simulado) | ❌ **sin evidencia propia**: la API key de Meteosource está rechazada; E6 cae a `respaldo Open-Meteo (MCP no disponible)` y lo declara ([`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)). Pendiente: renovar la clave y repetir E6 |
+| MCP (+0,5) | E6 Mendoza | eval offline E6: `delegaciones: MCP: Meteosource vía MCP`, regla C8 (MCP simulado) | ❌ **sin evidencia propia**: la API key de Meteosource está rechazada (6/6 llamadas al respaldo en [`qa_mcp`](../0020-qa-adversa/qa_mcp_20261130_2051.json), con valores idénticos a Open-Meteo directo); E6 cae a `respaldo Open-Meteo (MCP no disponible)` y lo declara ([`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)). Pendiente: renovar la clave y repetir E6 |
 | Memoria persistente (+0,5) | E8: cotizar → reiniciar `tfc2-api` → "En la cotización N agrega 20 personas…" en la misma sesión | `test_modificar_agrega_personas` (80 → 100, versión 2) y `test_pedir_dato_y_continuar_en_el_mismo_hilo` (InMemorySaver) | ✅ N° 4 (150 pers.) → **reinicio de servicios** → «agrega 20 personas» → N° 4 v2 con 170, con `PostgresSaver` ([0019](../0019-pr-3/EVIDENCIAS.md)); E8 80 → 100 en el mismo hilo ([`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
 | Evaluación / control (+0,5) | E9b aprobación humana + `evals/casos_catering.jsonl` | pendiente → `/aprobar` del supervisor → `confirmado`; un rechazo deja el pedido `rechazado` sin descuento. Eval **26/26** | ✅ vendedor pide 15 % → `interrupt:aprobacion_humana` → vendedor aprueba **403** → supervisor aprueba → `confirmado`, `aprobado_por` ([0019](../0019-pr-3/EVIDENCIAS.md); E9b en [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
