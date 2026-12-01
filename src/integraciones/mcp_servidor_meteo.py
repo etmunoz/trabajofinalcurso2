@@ -42,7 +42,7 @@ import os
 import anyio
 from mcp.server.mcpserver import MCPServer
 
-from src.agente_meteorologia import openmeteo
+from src.agente_meteorologia import fuentes, openmeteo
 
 NOMBRE = "meteo-openmeteo"
 INSTRUCCIONES = (
@@ -98,7 +98,7 @@ async def pronostico_diario(ciudad: str, dias: int = 7) -> dict:
     # `dias or 7` sería un error: 0 es falsy y se colaría como "no especificado" (lo cazó un test).
     n = max(1, min(7 if dias is None else int(dias), MAX_DIAS))
     try:
-        datos = await _sin_bloquear(openmeteo.pronostico, lugar["lat"], lugar["lon"], n)
+        datos = await _sin_bloquear(fuentes.pronostico, lugar["lat"], lugar["lon"], n)
     except Exception as e:  # noqa: BLE001 - la fuente externa puede fallar; se informa, no se lanza
         return {"error": f"Open-Meteo no respondió ({type(e).__name__})."}
     return {"lugar": lugar, "dias": datos.get("dias", [])}

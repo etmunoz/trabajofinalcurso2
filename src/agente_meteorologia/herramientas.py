@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 from langchain_core.tools import tool
 
-from src.agente_meteorologia import bd_clima, ciudades, openmeteo
+from src.agente_meteorologia import bd_clima, ciudades, fuentes, openmeteo
 
 
 def _hoy_santiago() -> str:
@@ -36,7 +36,7 @@ def pronostico_hoy(ciudad: str) -> dict | str:
     if not cc:
         return f"No tengo coordenadas para '{ciudad}'. Ciudades disponibles: {ciudades.listado()}."
     try:
-        p = openmeteo.pronostico(cc[0], cc[1], dias=7)
+        p = fuentes.pronostico(cc[0], cc[1], dias=7)
     except Exception as e:  # noqa: BLE001
         return f"No pude consultar el clima de {ciudad} ahora ({type(e).__name__}). Intenta más tarde."
     try:
@@ -57,7 +57,7 @@ def pronostico_semana(ciudad: str) -> dict | str:
     if not cc:
         return f"No tengo coordenadas para '{ciudad}'. Ciudades disponibles: {ciudades.listado()}."
     try:
-        p = openmeteo.pronostico(cc[0], cc[1], dias=7)
+        p = fuentes.pronostico(cc[0], cc[1], dias=7)
     except Exception as e:  # noqa: BLE001
         return f"No pude consultar el clima de {ciudad} ahora ({type(e).__name__}). Intenta más tarde."
     emision = _hoy_santiago()

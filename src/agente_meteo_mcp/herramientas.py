@@ -117,11 +117,11 @@ async def pronostico_respaldo(ciudad: str, dias: int = 3) -> str:
     Da el tiempo actual y de los próximos días (máx. 7) de cualquier ciudad del mundo. Úsala SOLO como
     respaldo si las herramientas de Meteosource respondieron que no se pudo consultar el servidor."""
     try:
-        from src.agente_meteorologia import openmeteo  # import tardío
+        from src.agente_meteorologia import fuentes, openmeteo  # import tardío
         geo = await asyncio.to_thread(openmeteo.geocodificar, ciudad)
         if not geo:
             return f"No pude ubicar «{ciudad}»."
-        p = await asyncio.to_thread(openmeteo.pronostico, geo["lat"], geo["lon"], max(1, min(dias, 7)))
+        p = await asyncio.to_thread(fuentes.pronostico, geo["lat"], geo["lon"], max(1, min(dias, 7)))
         act = p.get("actual", {})
         lineas = [f"Pronóstico (fuente de respaldo) para {geo['nombre']}, {geo.get('pais', '')}:",
                   f"- Ahora: {act.get('temp_c', '—')} °C, {act.get('condicion', '—')}"]
