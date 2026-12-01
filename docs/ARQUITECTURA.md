@@ -1,8 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/ARQUITECTURA.md`  
 > **Objetivo:** Diagrama arquitectónico técnico de la app (vivo) + protocolo de mantención  
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261118 1300 · **Última modificación:** 20261130
+> **Creación:** 20261118 1300 · **Última modificación:** 20261130 2044
 <!--/encabezado-grupo-->
 
 # Arquitectura técnica — Trabajo Final · Curso 2 ("Catering Sabores de Chile")
@@ -139,7 +140,7 @@ tools meteorológicas.
 | Componente | Servicio | Puerto | Código | Rol |
 |---|---|---|---|---|
 | Chat + Voz (BFF) | `tfc2-web` | 8821 | `src/canales/web.py` | Login por sesión, proxy server-side con `X-API-Key`/`X-Usuario` |
-| Monitor | `tfc2-monitor` | 8822 | `src/canales/monitor.py` | Registro `ejecuciones`, cotizaciones, pedidos pendientes con Aprobar/Rechazar (→ `POST /aprobar`), accesos, eventos, cuota Gemini, `/config` |
+| Monitor | `tfc2-monitor` | 8822 | `src/canales/monitor.py` | Registro `ejecuciones`, cotizaciones, pedidos pendientes con Aprobar/Rechazar (→ `POST /aprobar` como `SUPERVISOR_USUARIO`; todo POST con token CSRF), accesos, eventos, cuota Gemini, `/config` |
 | Administración (CRUD) | `tfc2-admin` | 8823 | `src/canales/admin.py` | Backoffice de datos configurables: allowlist, usuarios, config, perfiles y **catálogo** (recetas/ingredientes). Basic Auth `ADMIN_USER`/`ADMIN_PASS` |
 | Gateway | `tfc2-api` | 8820 | `src/api/app.py` | FastAPI protegido por `API_KEY`; único acceso a agentes. `POST /consulta` → `agente_catering` (devuelve `id_ejecucion`); `POST /aprobar` (supervisor); `GET /ejecuciones[/{id}]`, `GET /cotizaciones/{id}` (dueño o supervisor) |
 | Agente principal | (en gateway) | — | `src/agente_catering/` | Router + worker ReAct (`graph.py`), reglas puras L1–L8/C1–C8 (`reglas.py`), herramientas (`herramientas.py`), clima A2A/MCP (`clima.py`), registro (`registro.py`), aprobación `interrupt()` (`aprobacion.py`), GraphRAG (`grafo.py`), eval (`evaluacion.py`) |

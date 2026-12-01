@@ -1,8 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `README.md`  
 > **Objetivo:** Trabajo Final · Curso 2 ("Catering Sabores de Chile") — qué es, arquitectura, cómo correr local y probar  
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261110 1514 · **Última modificación:** 20261130
+> **Creación:** 20261110 1514 · **Última modificación:** 20261130 2044
 <!--/encabezado-grupo-->
 
 # Trabajo Final · Curso 2 — "Catering Sabores de Chile"
@@ -117,7 +118,7 @@ O todo de una vez: `QA_USUARIO=… QA_CLAVE=… uv run python tools/qa_entrega.p
 
 `GOOGLE_API_KEY` (Gemini) · `MODELO` / `MODELO_RESPALDO` / `MODELO_TIMEOUT` (modelo principal, de
 respaldo y timeout) · `MAX_PASOS_REACT` (parada P2) · `DESCUENTO_MAX_VENDEDOR` / `MONTO_APROBACION` (L7/L8)
-· `SUPERVISOR_USUARIO` (propuesto en el monitor) · `API_KEY` (gateway) · `API_BASE` · `A2A_BASE` /
+· `SUPERVISOR_USUARIO` (aprobador fijo del monitor) · `API_KEY` (gateway) · `API_BASE` · `A2A_BASE` /
 `A2A_GRAFOS_LOCALES` / `A2A_TIMEOUT_CONN` / `A2A_TIMEOUT_READ` (delegación) · `MCP_SERVER_METEOSOURCE` /
 `MCP_BEARER_TOKEN_ENV_VAR` (MCP) · `PG_DSN` (PostgreSQL) · `RAG_BACKEND` / `REDIS_URL` / `REDIS_INDEX` /
 `RAG_DOCS` (RAG) · `WEB_USUARIOS` / `WEB_ADMIN` / `CLAVE_INICIAL` (login) · `MONITOR_*` / `ADMIN_*` ·

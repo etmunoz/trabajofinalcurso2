@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1629
-# Última modificación: 20261130
+# Última modificación: 20261130 2044
 # --8<-- fin-encabezado-grupo
 
 """Monitor/backoffice de operación (stdlib http.server, login Basic Auth).
@@ -17,8 +17,10 @@ prioridad). Cambiar la GOOGLE_API_KEY requiere reiniciar tfc2-langgraph y tfc2-a
 from __future__ import annotations
 
 import base64
+import hmac
 import html as _html
 import os
+import secrets
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -34,6 +36,19 @@ USER = os.environ.get("MONITOR_USER", "")
 PASS = os.environ.get("MONITOR_PASS", "")
 API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8820").rstrip("/")
 SUPERVISOR_USUARIO = os.environ.get("SUPERVISOR_USUARIO", "")
+# Basic Auth viaja sola en peticiones cruzadas: todo POST exige este token, que solo ve quien carga el panel.
+# shortcut: un token por proceso (se renueva al reiniciar el monitor), por sesión si llegan varias cuentas.
+CSRF = secrets.token_urlsafe(32)
+
+
+def _campo_csrf() -> str:
+    """Objetivo: input oculto con el token CSRF para los formularios POST. Salida: HTML."""
+    return f"<input type=hidden name=csrf value={CSRF}>"
+
+
+def _csrf_ok(datos: dict) -> bool:
+    """Objetivo: validar el token CSRF de un POST. Entrada: formulario parseado (parse_qs). Salida: bool."""
+    return hmac.compare_digest((datos.get("csrf", [""])[0] or "").encode(), CSRF.encode())
 
 _ESTILO = """<style>
  body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:960px;margin:0 auto;padding:16px;color:#222;background:#fafafa}
@@ -88,11 +103,12 @@ def _seccion_catering(aviso: str = "") -> str:
         filas += (f"<tr><td>{c['id']}</td><td>{_html.escape(str(c['usuario']))}</td><td>{c['total']}</td>"
                   f"<td>{c['descuento']}</td><td>{_html.escape(str(c['motivo'] or ''))}</td><td>"
                   f"<form method=post action=aprobar style='display:flex;gap:6px'>"
-                  f"<input type=hidden name=id value={c['id']}>"
-                  f"<input name=supervisor value='{_html.escape(SUPERVISOR_USUARIO)}' placeholder='usuario supervisor' required>"
+                  f"<input type=hidden name=id value={c['id']}>{_campo_csrf()}"
                   f"<button name=aprobado value=1>Aprobar</button><button name=aprobado value=0>Rechazar</button>"
                   f"</form></td></tr>")
-    tabla_pend = (f"<table><tr><th>N°</th><th>Vendedor</th><th>Total</th><th>Desc. %</th><th>Motivo</th><th>Decisión</th></tr>"
+    firma = (f"<p class=nota>Decide como supervisor <b>{_html.escape(SUPERVISOR_USUARIO)}</b> (SUPERVISOR_USUARIO).</p>"
+             if SUPERVISOR_USUARIO else "<p class=nota>Define <code>SUPERVISOR_USUARIO</code> para aprobar desde el monitor.</p>")
+    tabla_pend = firma + (f"<table><tr><th>N°</th><th>Vendedor</th><th>Total</th><th>Desc. %</th><th>Motivo</th><th>Decisión</th></tr>"
                   f"{filas or '<tr><td colspan=6 class=vacio>&mdash; sin pedidos pendientes &mdash;</td></tr>'}</table>")
     return f"""{aviso}
 <h2>Pedidos pendientes de aprobación (control humano)</h2>
@@ -172,6 +188,7 @@ def _pagina_config(guardado: bool = False) -> bytes:
 {aviso}
 <p class=nota>Ingreso <b>alternativo</b> de secretos. Si una clave ya esta en el <code>.env</code> del servicio, esa <b>tiene prioridad</b>. Deja un campo vacio para no cambiarlo.</p>
 <form class=cfg method=post action=config>
+  {_campo_csrf()}
   <label>GOOGLE_API_KEY &mdash; estado: {badge('GOOGLE_API_KEY')}</label>
   <input type=password name=google_api_key autocomplete=off placeholder="pegar clave de Gemini">
   <label>API_KEY (gateway) &mdash; estado: {badge('API_KEY')}</label>
@@ -214,19 +231,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         if not self._auth_ok():
             return self._login()
+        n = int(self.headers.get("Content-Length", "0"))
+        datos = urllib.parse.parse_qs(self.rfile.read(n).decode()) if n else {}
+        if not _csrf_ok(datos):
+            return self._html(403, b"<p>Formulario vencido o de otro sitio: recarga el panel e intenta de nuevo.</p>")
         if self.path in ("/config", "/config/"):
-            n = int(self.headers.get("Content-Length", "0"))
-            datos = urllib.parse.parse_qs(self.rfile.read(n).decode()) if n else {}
             for campo, clave in {"google_api_key": "GOOGLE_API_KEY", "api_key": "API_KEY", "smtp_pass": "SMTP_PASS"}.items():
                 val = (datos.get(campo, [""])[0] or "").strip()
                 if val:
                     ajustes.set(clave, val)
             return self._html(200, _pagina_config(guardado=True))
         if self.path in ("/aprobar", "/aprobar/"):
-            n = int(self.headers.get("Content-Length", "0"))
-            datos = urllib.parse.parse_qs(self.rfile.read(n).decode()) if n else {}
-            aviso = _aprobar_via_gateway(datos.get("id", ["0"])[0], datos.get("aprobado", ["0"])[0] == "1",
-                                         (datos.get("supervisor", [""])[0] or "").strip())
+            idc = datos.get("id", [""])[0]
+            if not SUPERVISOR_USUARIO or not idc.isdigit():
+                return self._html(400, _pagina_panel("<div class=aviso>Falta SUPERVISOR_USUARIO o el N° de pedido.</div>"))
+            # el aprobador lo fija el servidor, nunca el formulario
+            aviso = _aprobar_via_gateway(idc, datos.get("aprobado", ["0"])[0] == "1", SUPERVISOR_USUARIO)
             return self._html(200, _pagina_panel(aviso))
         return self._html(404, b"<p>no encontrado</p>")
 
