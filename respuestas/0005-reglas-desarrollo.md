@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0005-reglas-desarrollo.md`
 > **Objetivo:** Registro 0005 — resultado: reglas de desarrollo + puntero, y revisión contra el estándar.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1726 · **Última modificación:** 20261128 1726
 <!--/encabezado-grupo-->
 
 # Registro 0005 · Resultado — Reglas de desarrollo + puntero

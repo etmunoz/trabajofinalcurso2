@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `docs/historicos/README.md`
 > **Objetivo:** Qué va en esta carpeta y por qué existe.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2234 · **Última modificación:** 20261128 2234
 <!--/encabezado-grupo-->
 
 # docs/historicos/ — documentos archivados

@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0006-constitucion-y-onboarding-equipo.md`
 > **Objetivo:** Registro 0006 — resultado: constitución escrita + material de onboarding del equipo.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1804 · **Última modificación:** 20261128 1804
 <!--/encabezado-grupo-->
 
 # Registro 0006 · Resultado — Constitución + onboarding del equipo

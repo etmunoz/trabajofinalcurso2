@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0016-pr-2/EVIDENCIAS.md`
 > **Objetivo:** Registro 0016 — evidencias del merge+deploy del PR #2.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2302 · **Última modificación:** 20261128 2302
 <!--/encabezado-grupo-->
 
 # Registro 0016 · Evidencias — PR #2 (merge + deploy)

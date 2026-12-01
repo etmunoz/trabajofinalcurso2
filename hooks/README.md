@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `hooks/README.md`
 > **Objetivo:** Qué son los hooks del repo y cómo activarlos.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2143 · **Última modificación:** 20261128 2143
 <!--/encabezado-grupo-->
 
 # Hooks de git — enforcement local

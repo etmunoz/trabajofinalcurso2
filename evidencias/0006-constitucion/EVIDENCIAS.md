@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0006-constitucion/EVIDENCIAS.md`
 > **Objetivo:** Registro 0006 — evidencias de la constitución + verificación de credenciales en vivo.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1804 · **Última modificación:** 20261128 1804
 <!--/encabezado-grupo-->
 
 # Registro 0006 · Evidencias — Constitución + onboarding

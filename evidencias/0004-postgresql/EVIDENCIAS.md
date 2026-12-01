@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0004-postgresql/EVIDENCIAS.md`
 > **Objetivo:** Registro 0004 — evidencias de la migración a PostgreSQL (sin SQLite) y el catálogo editable.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1715 · **Última modificación:** 20261128 1715
 <!--/encabezado-grupo-->
 
 # Registro 0004 · Evidencias — Hito 2: PostgreSQL

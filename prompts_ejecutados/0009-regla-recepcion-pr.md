@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0009-regla-recepcion-pr.md`
 > **Objetivo:** Registro 0009 — prompt ejecutado: regla §8.1 de recepción/revisión de PR.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2149 · **Última modificación:** 20261128 2149
 <!--/encabezado-grupo-->
 
 # Registro 0009 · Prompt ejecutado — Regla de recepción de PR (§8.1)

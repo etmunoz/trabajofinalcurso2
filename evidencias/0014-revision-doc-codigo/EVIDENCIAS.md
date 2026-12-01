@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0014-revision-doc-codigo/EVIDENCIAS.md`
 > **Objetivo:** Registro 0014 — evidencias de la revisión de documentación-en-código.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2252 · **Última modificación:** 20261128 2252
 <!--/encabezado-grupo-->
 
 # Registro 0014 · Evidencias — Revisión de documentación-en-código

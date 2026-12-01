@@ -1,6 +1,7 @@
 <!--encabezado-grupo-->
 > **Archivo:** `CONVENCIONES.md`  
 > **Objetivo:** Convenciones de desarrollo del Trabajo Final (encabezado de archivos + registro de prompts + commits)  
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
 > **Creación:** 20261117 1430 · **Última modificación:** 20261130
 <!--/encabezado-grupo-->

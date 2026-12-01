@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0005-reglas-desarrollo.md`
 > **Objetivo:** Registro 0005 — prompt ejecutado: aplicar el estándar de ingeniería (reglas + puntero).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1726 · **Última modificación:** 20261128 1726
 <!--/encabezado-grupo-->
 
 # Registro 0005 · Prompt ejecutado — Reglas de desarrollo + puntero

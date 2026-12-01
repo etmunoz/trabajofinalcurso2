@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0010-pr-1-sincronizacion-documental.md`
 > **Objetivo:** Registro 0010 — recepción, revisión (§8.1) y merge del PR #1.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2216 · **Última modificación:** 20261128 2216
 <!--/encabezado-grupo-->
 
 # Registro 0010 · PR #1 — recepción, revisión y merge

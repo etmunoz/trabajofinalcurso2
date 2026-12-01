@@ -1,8 +1,10 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0007-sincronizacion-documental/EVIDENCIAS.md`
 > **Objetivo:** Evidencia del registro 0007 — salidas reales de las verificaciones del PR.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 > **Creación:** 20261128 1830
+> **Última modificación:** 20261128 2136
 <!--/encabezado-grupo-->
 
 # Evidencias 0007 — Sincronización documental, deps y cobertura

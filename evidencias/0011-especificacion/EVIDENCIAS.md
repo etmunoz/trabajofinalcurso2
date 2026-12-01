@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0011-especificacion/EVIDENCIAS.md`
 > **Objetivo:** Registro 0011 — evidencias de la especificación.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2233 · **Última modificación:** 20261128 2233
 <!--/encabezado-grupo-->
 
 # Registro 0011 · Evidencias — Especificación

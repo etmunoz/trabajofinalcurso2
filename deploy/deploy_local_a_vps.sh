@@ -3,6 +3,8 @@
 # Objetivo: Desplegar el codigo LOCAL del repo a la VPS (web6), sin secretos ni bitacora.
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile" (aislado de t2c2-* y recetario-*).
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+# Creación: 20261128 1509
+# Última modificación: 20261128 1609
 # --8<-- fin-encabezado-grupo
 #!/usr/bin/env bash
 # Despliega el codigo del repo local a la VPS (web6). NO sube secretos (.env), BD ni la bitacora.

@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0002-despliegue-vps.md`
 > **Objetivo:** Registro 0002 — prompt ejecutado: dejar el sistema operativo con los agentes en la VPS.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1629 · **Última modificación:** 20261128 1629
 <!--/encabezado-grupo-->
 
 # Registro 0002 · Prompt ejecutado — Despliegue operativo en la VPS

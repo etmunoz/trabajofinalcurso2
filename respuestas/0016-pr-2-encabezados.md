@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0016-pr-2-encabezados.md`
 > **Objetivo:** Registro 0016 — resultado de la revisión §8.1 y el merge+deploy del PR #2.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2302 · **Última modificación:** 20261128 2302
 <!--/encabezado-grupo-->
 
 # Registro 0016 · Resultado — PR #2 (merge + deploy)

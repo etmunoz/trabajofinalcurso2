@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0008-enforcement-hooks-ci.md`
 > **Objetivo:** Registro 0008 — resultado: enforcement del flujo de PR (hooks + CI).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2143 · **Última modificación:** 20261128 2204
 <!--/encabezado-grupo-->
 
 # Registro 0008 · Resultado — Enforcement (hooks + CI)

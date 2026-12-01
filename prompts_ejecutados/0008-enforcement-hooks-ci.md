@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `prompts_ejecutados/0008-enforcement-hooks-ci.md`
 > **Objetivo:** Registro 0008 — prompt ejecutado: enforcement del flujo de PR (hooks + CI).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2143 · **Última modificación:** 20261128 2143
 <!--/encabezado-grupo-->
 
 # Registro 0008 · Prompt ejecutado — Enforcement (hooks + CI)

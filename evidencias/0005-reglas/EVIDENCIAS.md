@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0005-reglas/EVIDENCIAS.md`
 > **Objetivo:** Registro 0005 — evidencias de las reglas de desarrollo + puntero.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1726 · **Última modificación:** 20261128 1726
 <!--/encabezado-grupo-->
 
 # Registro 0005 · Evidencias — Reglas + puntero

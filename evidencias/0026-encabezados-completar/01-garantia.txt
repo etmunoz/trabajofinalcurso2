@@ -1,0 +1,46 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0026-encabezados-completar/01-garantia.txt
+Objetivo: Evidencia de que completar los encabezados §4.1 fue puras inserciones, sin tocar contenido.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261201
+Última modificación: 20261201
+--8<-- fin-encabezado-grupo
+
+ENCABEZADOS §4.1 — LA GARANTÍA, COMPROBADA — 2026-12-01
+=======================================================
+
+1 · ANTES / DESPUÉS DEL CHEQUEO
+   antes:    63 archivos sin los 6 campos (registro 0025, pendiente declarado)
+   despues:  246 archivos con los 6 campos del encabezado.
+
+2 · PURAS INSERCIONES  (git diff --numstat: agregadas / borradas / archivo)
+   121 lineas agregadas · 0 BORRADAS · 61 archivos
+   -> si la columna de borradas no es 0, el cambio toco contenido y hay que revisarlo.
+
+3 · DE LAS LINEAS NUEVAS, CUANTAS SON UN CAMPO DE ENCABEZADO
+   121 de 121  -> el resto (0) toca contenido
+
+4 · LAS FECHAS SALEN DE GIT, NO DEL RELOJ
+   lineas nuevas con la fecha de HOY (20261201) en la bitacora: 0
+   ejemplo (respuestas/0004): la fecha es la de su commit, no la de hoy
+     +> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
+     +> **Creación:** 20261128 1715 · **Última modificación:** 20261128 1715
+
+5 · EL CASO QUE CAZO LA GARANTIA
+   deploy/set_redis_url.sh lleva dos lineas de 'Nota:' DENTRO del bloque. La primera version
+   de completar() las borraba (solo copiaba las lineas que son uno de los 6 campos), y
+   'git diff --numstat' lo delato con 2 borradas. Corregido: ahora quedan intactas.
+      # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+      # Nota: solo es necesario si el Redis exige clave. El Redis local del server (redis://localhost:6379)
+      #       no lleva secreto y puede ir directo en /etc/tfc2.env. (El almacen de config migra a PostgreSQL; ver PLAN.)
+     +# Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+     +# Creación: 20261128 1509
+     +# Última modificación: 20261128 1523
+      # --8<-- fin-encabezado-grupo
+      #!/usr/bin/env bash
+      # Lee el REDIS_URL de forma OCULTA (no se muestra en pantalla, no queda en el history ni en el chat)
+
+6 · SUITE
+   $ env -u PG_DSN uv run pytest -q
+   310 passed, 10 skipped in 13.57s

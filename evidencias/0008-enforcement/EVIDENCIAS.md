@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0008-enforcement/EVIDENCIAS.md`
 > **Objetivo:** Registro 0008 — evidencias del enforcement (hooks + CI probados).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2143 · **Última modificación:** 20261128 2154
 <!--/encabezado-grupo-->
 
 # Registro 0008 · Evidencias — Enforcement (hooks + CI)

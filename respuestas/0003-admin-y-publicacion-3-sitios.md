@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0003-admin-y-publicacion-3-sitios.md`
 > **Objetivo:** Registro 0003 — resultado: app de administración y los 3 sitios públicos operativos.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1652 · **Última modificación:** 20261128 1652
 <!--/encabezado-grupo-->
 
 # Registro 0003 · Resultado — App admin + 3 sitios publicados

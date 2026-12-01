@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `respuestas/0014-revision-documentacion-en-codigo.md`
 > **Objetivo:** Registro 0014 — resultado de la revisión de documentación-en-código (§4).
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 2252 · **Última modificación:** 20261128 2252
 <!--/encabezado-grupo-->
 
 # Registro 0014 · Resultado — Revisión de documentación-en-código

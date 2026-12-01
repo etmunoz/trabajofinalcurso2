@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0001-separacion/EVIDENCIAS.md`
 > **Objetivo:** Registro 0001 — evidencias de la separación desde `tarea_2_curso_2`.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1532 · **Última modificación:** 20261128 1532
 <!--/encabezado-grupo-->
 
 # Registro 0001 · Evidencias — Separación desde tarea_2_curso_2

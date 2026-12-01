@@ -1,7 +1,9 @@
 <!--encabezado-grupo-->
 > **Archivo:** `evidencias/0002-deploy-vps/EVIDENCIAS.md`
 > **Objetivo:** Registro 0002 — evidencias del despliegue operativo en la VPS.
+> **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+> **Creación:** 20261128 1629 · **Última modificación:** 20261128 1629
 <!--/encabezado-grupo-->
 
 # Registro 0002 · Evidencias — Despliegue operativo en la VPS
