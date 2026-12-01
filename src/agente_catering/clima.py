@@ -74,37 +74,6 @@ def _replica_local(ciudad: str, fecha: str) -> dict | None:
     return _dia(r.get("dias", []), fecha) if isinstance(r, dict) else None
 
 
-def _mcp_propio(ciudad: str, fecha: str) -> tuple[dict | None, str]:
-    """Objetivo: pronóstico vía el servidor MCP **propio** sobre Open-Meteo (`MCP_SERVER_METEO`),
-    que no depende de ninguna clave de terceros (ADR-0002).
-    Entradas: ciudad (str), fecha (AAAA-MM-DD). Salida: (día o None, traza de la llamada)."""
-    import json as _json  # noqa: PLC0415
-
-    from src.integraciones.mcp_langchain import ClienteMCP  # noqa: PLC0415
-
-    url = os.environ.get("MCP_SERVER_METEO", "http://127.0.0.1:8824/mcp").strip()
-
-    async def _llamar():
-        async with ClienteMCP.conectar_http(url=url) as c:
-            crudo = await c.ejecutar("pronostico_diario", {"ciudad": ciudad, "dias": 16})
-            return crudo
-
-    crudo = asyncio.run(_llamar())
-    traza = f"pronostico_diario({ciudad}) → {str(crudo)[:300]}"
-    try:
-        datos = _json.loads(crudo)
-    except Exception:  # noqa: BLE001 - respuesta no-JSON: se informa, no se inventa
-        return None, traza
-    if "error" in datos:
-        return None, traza
-    for dia in datos.get("dias", []):
-        if str(dia.get("fecha", ""))[:10] == fecha:
-            return ({"max_c": dia.get("max_c"), "min_c": dia.get("min_c"),
-                     "precip_mm": dia.get("precip_mm"), "prob_lluvia": dia.get("prob_lluvia"),
-                     "viento_kmh": dia.get("viento_kmh"), "condicion": dia.get("condicion")}, traza)
-    return None, traza
-
-
 def _mcp_mendoza(fecha: str) -> tuple[dict | None, str]:
     """Objetivo: pronóstico de Mendoza vía MCP Meteosource. Salida: (día o None, texto crudo de la llamada)."""
     from src.agente_meteo_mcp.herramientas import get_forecast, search_places  # noqa: PLC0415
@@ -168,41 +137,20 @@ def consultar_clima(comuna: str, fecha: str) -> dict:
     ciudad, pais = destino
     base = {"ciudad_ref": ciudad, "fecha": fecha}
     if pais == "AR":
-        # Cadena de degradación (ADR-0002), de más a menos capaz. El orden importa: el MCP de
-        # Meteosource va PRIMERO porque es un proveedor DISTINTO, y eso es lo que hace que la
-        # degradación sea real y no un rodeo sobre la misma fuente. El servidor MCP propio sobre
-        # Open-Meteo queda de respaldo: no depende de ninguna clave de terceros, así que garantiza
-        # que el camino MCP siga funcionando aunque Meteosource caiga o revoque la clave.
-        #   1) MCP Meteosource     — proveedor externo, protocolo MCP;
-        #   2) MCP propio          — Open-Meteo, protocolo MCP, sin credencial de terceros;
-        #   3) Open-Meteo directo  — HTTP crudo, ya sin MCP: último recurso.
-        traza = ""
-        if os.environ.get("MCP_SERVER_METEOSOURCE", "").strip():
-            try:
-                dia, traza = _mcp_mendoza(fecha)
-            except Exception as e:  # noqa: BLE001
-                dia, traza = None, f"MCP Meteosource falló ({type(e).__name__})"
-            if dia:
-                return {**base, **dia, "disponible": True, "fuente": "Meteosource vía MCP",
-                        "delegacion": "MCP", "encargo": "search_places + get_forecast (MCP)",
-                        "respuesta": traza}
         try:
-            dia, traza_p = _mcp_propio(ciudad.title(), fecha)
+            dia, traza = _mcp_mendoza(fecha)
         except Exception as e:  # noqa: BLE001
-            dia, traza_p = None, f"MCP propio falló ({type(e).__name__})"
-        traza = f"{traza} | {traza_p}" if traza else traza_p
+            dia, traza = None, f"MCP falló ({type(e).__name__})"
         if dia:
-            return {**base, **dia, "disponible": True,
-                    "fuente": "Open-Meteo vía MCP propio (respaldo de Meteosource)",
-                    "delegacion": "MCP", "encargo": "pronostico_diario (MCP propio)", "respuesta": traza}
+            return {**base, **dia, "disponible": True, "fuente": "Meteosource vía MCP", "delegacion": "MCP",
+                    "encargo": "search_places + get_forecast (MCP)", "respuesta": traza}
         try:
             dia = _respaldo_openmeteo("Mendoza", fecha)
         except Exception:  # noqa: BLE001
             dia = None
         if dia:
-            return {**base, **dia, "disponible": True,
-                    "fuente": "respaldo Open-Meteo HTTP directo (MCP no disponible)",
-                    "delegacion": "MCP", "encargo": "pronostico_diario (MCP propio)", "respuesta": traza}
+            return {**base, **dia, "disponible": True, "fuente": "respaldo Open-Meteo (MCP no disponible)",
+                    "delegacion": "MCP", "encargo": "search_places + get_forecast (MCP)", "respuesta": traza}
         return {**base, "disponible": False, "fuente": "no disponible", "delegacion": "MCP",
                 "motivo": "MCP y respaldo sin datos", "respuesta": traza}
 

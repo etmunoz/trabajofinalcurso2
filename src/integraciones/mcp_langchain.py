@@ -243,11 +243,7 @@ class ClienteMCP:
         credencial = _resolver_token_bearer(token)
 
         encabezados = {"Authorization": f"Bearer {credencial}"}
-        # Sin timeout explícito, httpx corta a los 5 s por defecto y una herramienta que
-        # consulta una fuente externa (3-4 s es normal) se pierde con "SSE stream ended
-        # without a response", que no dice nada de la causa. Se alinea con A2A_TIMEOUT_READ.
-        espera = float(os.environ.get("MCP_TIMEOUT_READ", "45"))
-        async with httpx2.AsyncClient(headers=encabezados, timeout=espera) as cliente_http:
+        async with httpx2.AsyncClient(headers=encabezados) as cliente_http:
             async with streamable_http_client(destino, http_client=cliente_http) as (entrada, salida):
                 async with ClientSession(entrada, salida) as sesion:
                     cliente = cls(sesion)
