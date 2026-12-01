@@ -90,6 +90,21 @@ def _git_creacion(rel: str) -> str | None:
         return None
 
 
+def _git_modificacion(rel: str) -> str | None:
+    """Objetivo: fecha del último commit que tocó el archivo (yyyymmdd HHMM).
+    Entradas: rel (str) ruta relativa. Salida: str | None si no está versionado.
+    Se usa SOLO en `--completar`: para un registro histórico, la verdad sobre cuándo cambió su
+    contenido la tiene git, no el reloj de hoy."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(RAIZ), "log", "--format=%ad", "--date=format:%Y%m%d %H%M", "-1", "--", rel],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        return out or None
+    except subprocess.CalledProcessError:
+        return None
+
+
 def _objetivo(path: Path, ext: str, cuerpo: str) -> str:
     """Objetivo: deducir el "Objetivo" del encabezado (1ª línea del docstring/H1, o genérico).
     Entradas: path (Path), ext (str), cuerpo (str) sin encabezado. Salida: str."""
@@ -280,6 +295,95 @@ def procesar(path: Path, check: bool) -> bool:
     return True
 
 
+def completar(path: Path) -> list[str] | None:
+    """Objetivo: AGREGAR los campos §4.1 que falten, **sin tocar nada de lo que ya está**.
+
+    Existe porque el modo normal (`procesar`) reconstruye el encabezado entero: regenera el
+    `Objetivo:` con una heurística y pone `Última modificación:` al reloj de hoy. Para un archivo
+    vivo eso está bien; para los **51 registros de bitácora** es destructivo —ya ocurrió dos veces,
+    118 y 244 archivos reescritos— porque borra objetivos escritos a mano y falsearía la fecha de
+    algo que no cambió.
+
+    Este modo sólo **inserta**, en el orden de §4.1, y **copia tal cual toda línea que no sea uno
+    de los 6 campos** (notas, comentarios): no son suyas. La garantía que ofrece, verificable con
+    `git diff --numstat`, es que el diff sea **puras inserciones**.
+
+    Las fechas ausentes salen de **git**, no del reloj: `Creación:` del commit que dio de alta el
+    archivo y `Última modificación:` del último que lo tocó.
+
+    Entradas: path (Path).
+    Salida: list[str] — campos agregados (vacía si no faltaba ninguno), o **None** si falta el
+    `Objetivo:` o no hay bloque de encabezado: eso lo escribe una persona, no se inventa."""
+    rel = path.relative_to(RAIZ).as_posix()
+    markup = path.suffix.lower() in MARKUP_EXT
+    texto = path.read_text(encoding="utf-8")
+    bom = "\ufeff" if texto.startswith("\ufeff") else ""
+    lineas = texto.removeprefix("\ufeff").splitlines(keepends=True)
+
+    ini, fin = (INI_MK, FIN_MK) if markup else (INI_HASH, FIN_HASH)
+    try:
+        i = next(n for n, ln in enumerate(lineas[:20]) if ln.strip() == ini)
+        j = next(n for n, ln in enumerate(lineas[i + 1:i + 20], i + 1) if ln.strip() == fin)
+    except StopIteration:
+        return None
+
+    bloque = lineas[i + 1:j]
+    presentes = {c for c in CAMPOS if any(c in ln for ln in bloque)}
+    if len(presentes) == len(CAMPOS):
+        return []
+
+    pendientes = [c for c in CAMPOS if c not in presentes]
+    if "Objetivo:" in pendientes:
+        return None
+
+    # Imitar el estilo del bloque: en markdown, dos espacios al final fuerzan el salto de línea,
+    # y el repo los usa a medias. Así la inserción no desentona con sus vecinas.
+    cola = "  \n" if markup and any(ln.rstrip("\n").endswith("  ") for ln in bloque) else "\n"
+
+    def linea(campo: str, valor: str) -> str:
+        return f"> **{campo}** {valor}{cola}" if markup else f"# {campo} {valor}\n"
+
+    creacion = _creacion_previa(texto) or _git_creacion(rel) or AHORA
+    modif = _git_modificacion(rel) or creacion
+    valores = {"Archivo:": f"`{rel}`" if markup else rel, "Proyecto:": PROYECTO,
+               "Grupo del curso:": GRUPO, "Creación:": creacion, "Última modificación:": modif}
+    agregados: list[str] = []
+
+    def emitir(campo: str) -> str:
+        """Objetivo: la línea nueva de un campo; junta las dos fechas si faltan las dos, que es
+        como las escribe el resto del repo. Entradas: campo (str). Salida: str — la línea."""
+        if campo == "Creación:" and markup and "Última modificación:" in pendientes:
+            pendientes.remove("Última modificación:")
+            agregados.append("Última modificación:")
+            return linea("Creación:", f"{creacion} · **Última modificación:** {modif}")
+        return linea(campo, valores[campo])
+
+    orden = {c: n for n, c in enumerate(CAMPOS)}
+    nuevas: list[int] = []     # posiciones de lo insertado, para no retocar lo ajeno
+    salida: list[str] = []
+    for ln in bloque:
+        etq = next((c for c in CAMPOS if c in ln), None)
+        if etq is not None:
+            while pendientes and orden[pendientes[0]] < orden[etq]:
+                campo = pendientes.pop(0)
+                agregados.append(campo)
+                nuevas.append(len(salida))
+                salida.append(emitir(campo))
+        salida.append(ln)        # toda línea existente se copia, campo o no
+    while pendientes:
+        campo = pendientes.pop(0)
+        agregados.append(campo)
+        nuevas.append(len(salida))
+        salida.append(emitir(campo))
+
+    # La última línea del bloque no lleva el salto forzado, igual que en `_construir`. Sólo se
+    # normaliza si es una que ACABAMOS de insertar: retocar una preexistente rompería la garantía.
+    if markup and salida and (len(salida) - 1) in nuevas and salida[-1].endswith("  \n"):
+        salida[-1] = salida[-1][:-3] + "\n"
+    path.write_text(bom + "".join(lineas[:i + 1] + salida + lineas[j:]), encoding="utf-8")
+    return agregados
+
+
 def _notebooks(check: bool) -> list[str]:
     """Objetivo: poner/actualizar el encabezado como 1ª celda Markdown en cada .ipynb.
     Entradas: check (bool). Salida: list[str] — notebooks sin encabezado (en modo check)."""
@@ -345,9 +449,33 @@ def main() -> int:
     argv = sys.argv[1:]
     check = "--check" in argv
     solo_staged = "--staged" in argv
+    completar_modo = "--completar" in argv
     if solo_staged and not check:
         print("--staged solo tiene sentido con --check")
         return 2
+    if completar_modo and check:
+        print("--completar y --check son excluyentes")
+        return 2
+
+    if completar_modo:
+        tocados, a_mano = [], []
+        for path in iter_archivos():
+            rel = path.relative_to(RAIZ).as_posix()
+            if exento(rel) or procesar(path, True):
+                continue
+            agregados = completar(path)
+            if agregados is None:
+                a_mano.append(rel)
+            elif agregados:
+                tocados.append((rel, agregados))
+        for rel, agregados in tocados:
+            print(f"  + {rel}: {', '.join(agregados)}")
+        print(f"\nCompletados {len(tocados)} archivos, SIN tocar ninguna línea existente.")
+        print("Compruébalo con:  git diff --numstat   (la columna de borradas debe ser 0)")
+        if a_mano:
+            print("\nRequieren mano humana (falta el Objetivo o el bloque; no se inventa):",
+                  *a_mano, sep="\n  ")
+        return 0
     objetivo = _staged() if solo_staged else list(iter_archivos())
     faltan, n = [], 0
     for path in objetivo:
