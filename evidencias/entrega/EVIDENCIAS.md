@@ -59,7 +59,7 @@ Pruebas automáticas: `uv run pytest -q` → **264 passed, 10 skipped** (rama `f
 
 | Caso | Resultado en vivo |
 |---|---|
-| **E10a** envío a la allowlist | ✅ `enviar_cotizacion` → *"Cotización N° 23 enviada a sabores@etmk.cl"*; despacho en estado **enviado** |
+| **E10a** envío a la allowlist | ✅ `enviar_cotizacion` → *"Cotización N° 23 enviada a sabores@etmk.cl"*; despacho **enviado**, y **recibido en la bandeja** 1 minuto después, con la cotización completa |
 | **E10b** fuera de la allowlist | ✅ *"Acción bloqueada… no está en la allowlist (L9)"*; despacho **rechazado_allowlist** |
 
 El registro de despachos conserva las **tres** situaciones —enviado, rechazado y el fallo previo a

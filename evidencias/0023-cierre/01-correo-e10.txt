@@ -74,7 +74,12 @@ SMTP_PASS de /etc/tfc2.env; tfc2-api reiniciado.
   el fallo honesto cuando no había buzón, y el éxito. El sistema distingue los tres estados y
   los deja escritos; en ningún momento dio por enviado algo que no salió.
 
---- qué queda por confirmar ---
-  La ENTREGA final (que el correo llegue al buzón) la verifica el PM en su Gmail, por la copia
-  que configuró en ISPConfig. Desde aquí se observa hasta que Postfix lo aceptó y el despacho
-  quedó en estado "enviado".
+--- ENTREGA CONFIRMADA por el PM · 2026-12-01 11:09 ---
+  El correo llegó a la bandeja (captura aportada por el PM). Asunto:
+    "Cotización N° 23 · Catering Sabores de Chile"   de sabores, 11:08
+  Cuerpo: cabecera "Respuesta del sistema de agentes" con fecha en America/Santiago, la consulta
+  original citada, y la cotización completa — evento (2026-12-16 · Providencia · 45 personas ·
+  bajo techo · de día), menú con precio por plato y subtotal por cocina, y logística.
+
+  => E10 queda demostrado de PUNTA A PUNTA: petición en el chat -> flujo de pedido -> allowlist ->
+     SMTP -> entrega en la bandeja. Un minuto entre el envío (11:08) y la recepción (11:09).
