@@ -44,6 +44,9 @@ class TablaFalsa:
         return [{"usuario": u, "rol": r, "debe_cambiar": self.cambiar.get(u, 0), "ts": "2026-12-02T10:00:00"}
                 for u, r in sorted(self.filas.items())]
 
+    def debe_cambiar(self, u):
+        return bool(self.cambiar.get(u))
+
     def verificar(self, u, c):
         return u in self.claves and c == self.claves[u]
 
@@ -239,3 +242,24 @@ def test_salir_cierra_la_sesion(servidor):
     ck = _entrar(base, "jefa")
     assert _accion(base, "/logout", {}, ck)[0] == 303
     assert _pedir(base + "/usuarios", cookie=ck)[0] == 303
+
+
+def test_la_clave_inicial_compartida_no_abre_la_administracion(servidor):
+    """El hueco que apareció al desplegar. La clave es correcta y el rol alcanza, pero es la
+    INICIAL —la misma para todo el grupo— y esta app hace CRUD de usuarios, allowlist y catalogo."""
+    base, tabla = servidor
+    tabla.crear("recien", "inicial-compartida", rol="admin", debe_cambiar=1)
+    code, cuerpo, _ = _pedir(base + "/login", {"usuario": "recien", "clave": "inicial-compartida"})
+    assert code == 403 and "Estrena tu clave" in cuerpo
+    assert _pedir(base + "/usuarios")[0] == 303, "sigue sin sesion"
+
+
+def test_resetear_la_clave_corta_la_sesion_viva(servidor):
+    """Un reset deja la cuenta con clave inicial: su sesion abierta deja de servir en la siguiente
+    peticion, sin esperar a que caduque."""
+    base, tabla = servidor
+    ck = _entrar(base, "jefa")
+    assert _pedir(base + "/usuarios", cookie=ck)[0] == 200
+    tabla.cambiar["jefa"] = 1
+    code, cuerpo, _ = _pedir(base + "/usuarios", cookie=ck)
+    assert code == 403 and "Estrena tu clave" in cuerpo

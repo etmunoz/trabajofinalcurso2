@@ -123,16 +123,29 @@ ROLES_ADMIN = ("admin",)
 
 
 def autorizado(usuario: str, roles: tuple[str, ...]) -> bool:
-    """Objetivo: decir si el usuario tiene uno de los roles pedidos, consultando la tabla.
+    """Objetivo: decir si el usuario tiene uno de los roles pedidos **y ya estrenó su clave**.
     Se pregunta a la tabla en cada petición —no se confía en la cookie— para que quitarle el rol a
-    alguien tenga efecto inmediato y no al vencer su sesión.
+    alguien, o resetearle la clave, tenga efecto inmediato y no al vencer su sesión.
     Entradas: usuario (str), roles (tupla). Salida: bool."""
     if not usuario:
         return False
     for fila in usuarios.listar():
         if fila["usuario"] == usuario:
+            # `debe_cambiar` abierto significa que la cuenta sigue con la clave inicial, que es
+            # ÚNICA para todos y vive en /etc/tfc2.env. El chat obliga a cambiarla antes de dejar
+            # entrar; acá no hay pantalla de cambio, así que la puerta se cierra. Si no, cualquiera
+            # que conozca esa clave entraría a la administración como el admin que no la estrenó.
+            if fila.get("debe_cambiar"):
+                return False
             return fila["rol"] in roles
     return False
+
+
+def debe_estrenar_clave(usuario: str) -> bool:
+    """Objetivo: distinguir «no tienes permiso» de «todavía no estrenaste tu clave», para poder
+    decirle a la persona qué hacer en vez de dejarla golpeando la puerta.
+    Entradas: usuario (str). Salida: bool."""
+    return any(f["usuario"] == usuario and f.get("debe_cambiar") for f in usuarios.listar())
 
 
 # --- páginas ------------------------------------------------------------------------------------
@@ -162,6 +175,21 @@ def pagina_login(titulo: str, sitio: str, error: str = "", accion: str = "/login
             "<label>Usuario</label><input name=usuario autofocus autocomplete=username>"
             "<label>Clave</label><input name=clave type=password autocomplete=current-password>"
             + e + "<button type=submit>Entrar</button></form></body></html>").encode()
+
+
+def pagina_estrena_tu_clave(usuario: str, sitio_chat: str = "https://sabores.etmk.cl") -> bytes:
+    """Objetivo: decirle a quien sigue con la clave inicial que la cambie en el chat, que es donde
+    está la pantalla de cambio, y por qué no se le deja pasar acá.
+    Entradas: usuario (str), sitio_chat (str). Salida: bytes — el HTML."""
+    return ("<!doctype html><html lang=es><head><meta charset=utf-8><title>Estrena tu clave</title>"
+            + ESTILO + '</head><body><div class=card><h2>Primero estrena tu clave</h2>'
+            f'<div class=sub>Tu usuario <b>{html.escape(usuario)}</b> sigue con la <b>clave '
+            'inicial</b>, que es la misma para todo el grupo.</div>'
+            f'<div class=sub>Entra al chat en <a href="{html.escape(sitio_chat)}">{html.escape(sitio_chat)}</a>, '
+            'define tu clave propia, y vuelve aca.</div>'
+            '<div class=sub>No es un tramite: mientras la clave sea compartida, cualquiera que la '
+            'conozca podria entrar como tu.</div>'
+            '</div></body></html>').encode()
 
 
 def pagina_sin_permiso(usuario: str, que: str) -> bytes:

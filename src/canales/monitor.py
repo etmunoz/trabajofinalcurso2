@@ -247,6 +247,8 @@ class Handler(BaseHTTPRequestHandler):
         u = SESIONES.usuario(self.headers)
         if not u:
             return self._redirect("/login")
+        if sesion.debe_estrenar_clave(u):
+            return self._html(403, sesion.pagina_estrena_tu_clave(u))
         if not sesion.autorizado(u, sesion.ROLES_MONITOR):
             return self._html(403, sesion.pagina_sin_permiso(u, "el monitor de operacion"))
         if ruta == "/config":
@@ -265,6 +267,11 @@ class Handler(BaseHTTPRequestHandler):
             if sesion.throttled(usr):
                 return self._html(429, sesion.pagina_login(
                     "Ingreso · Monitor", "Monitor de operacion", "Demasiados intentos. Espera unos minutos."))
+            if usuarios.verificar(usr, clave) and sesion.debe_estrenar_clave(usr):
+                # La clave es correcta, pero es la INICIAL (compartida por todo el grupo). Acá no
+                # hay pantalla de cambio: se manda al chat, que es donde está.
+                sesion.exito(usr)
+                return self._html(403, sesion.pagina_estrena_tu_clave(usr))
             if usuarios.verificar(usr, clave):
                 sesion.exito(usr)
                 try:
