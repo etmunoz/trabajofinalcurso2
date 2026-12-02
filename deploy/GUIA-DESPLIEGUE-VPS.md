@@ -48,6 +48,43 @@ El usuario del rsync entra como el usuario de sistema **`web6`**, y ahí `sudo` 
 `Sorry, user web6 may not run sudo on server28` — no es un problema de terminal ni de clave: ese
 usuario sencillamente no está en sudoers. Reiniciar **siempre** va por `administrator`.
 
+### La secuencia completa son TRES pasos, y ninguno implica el siguiente
+
+Esto se olvida, y se olvida justo el día de la entrega. **`git push` no despliega nada.** El remoto
+es GitHub; a la VPS el código llega por `rsync`. Son caminos distintos hacia máquinas distintas.
+
+| # | Paso | Comando | Qué pasa si falta |
+|---|---|---|---|
+| 1 | Versionar | `git push` | GitHub no tiene el cambio. La VPS **sí puede tenerlo**: queda desplegado algo que no está en `main` |
+| 2 | Desplegar | `bash deploy/deploy_local_a_vps.sh` | La VPS sigue con el código viejo. **Reiniciar no sirve de nada**: levanta lo mismo |
+| 3 | Poner en servicio | `ssh administrator@etmk.cl` → `sudo systemctl restart …` | El archivo está en el disco pero **los procesos siguen con el anterior en memoria**: Python lee el módulo al importar, no en cada petición |
+
+**El error típico es saltarse el 2.** Pasó el 2026-12-02: se hizo `push`, se pidió el reinicio, y los
+servicios levantaron el mismo código de antes. Nada se rompe —y por eso no avisa—, simplemente no
+cambia nada.
+
+**Cómo comprobarlo en vez de confiar**, antes de pedir el reinicio:
+
+```bash
+# ¿la VPS tiene de verdad el cambio? (cualquier cadena nueva del commit sirve)
+ssh etmkuseretmk2@etmk.cl 'cd ~/trabajofinalcurso2 && grep -c "<algo del cambio>" src/<archivo>.py'
+
+# ¿los procesos lo tomaron? (la hora de arranque debe ser POSTERIOR al rsync)
+ssh etmkuseretmk2@etmk.cl 'systemctl show -p ActiveEnterTimestamp --value tfc2-web'
+```
+
+**Qué reiniciar según lo que se tocó** — no hace falta reiniciarlo todo, y `tfc2-langgraph` es el más
+caro de levantar:
+
+| Si cambió… | Reiniciar |
+|---|---|
+| `src/canales/web.py` (chat y voz) | `tfc2-web` |
+| `src/agente_catering/**`, `src/api/**` | `tfc2-api` |
+| `src/canales/sesion.py`, `src/config/usuarios.py` | `tfc2-web tfc2-monitor tfc2-admin` (los tres lo usan) |
+| `src/canales/monitor.py` / `admin.py` | `tfc2-monitor` / `tfc2-admin` |
+| Los especialistas A2A, `langgraph.json`, fichas | `tfc2-langgraph tfc2-fichas` |
+| `src/integraciones/mcp_servidor_meteo.py` | `tfc2-mcp` |
+
 ## 1. Subir el código (desde local)
 
 ```bash
