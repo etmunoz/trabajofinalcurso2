@@ -3,7 +3,7 @@
 > **Objetivo:** Guía paso a paso para CREAR y publicar el proyecto en la VPS (servicios, URLs, usuarios, redirecciones).  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261128 1523 · **Última modificación:** 20261130 2044
+> **Creación:** 20261128 1523 · **Última modificación:** 20261202 2044
 <!--/encabezado-grupo-->
 
 # Guía de despliegue en la VPS — Trabajo Final Curso 2
@@ -35,6 +35,19 @@ Verificados libres contra el server en vivo (`ss -ltn`), contra **t2c2** (2025/8
 URLs públicas: **`sabores.etmk.cl`** (web/chat/voz), **`monitorsabores.etmk.cl`** (monitor) y
 **`administrasabores.etmk.cl`** (administración).
 
+## 0. Los dos accesos, que NO son el mismo
+
+Esto confundió una vez y conviene tenerlo escrito, porque el error no avisa bien.
+
+| Para qué | Cómo | Qué puede |
+|---|---|---|
+| **Subir código** (rsync) | `ssh etmkuseretmk2@etmk.cl` | escribe en `~/trabajofinalcurso2`. **No** puede `sudo` |
+| **Reiniciar servicios** | `ssh administrator@etmk.cl` | `sudo systemctl …` |
+
+El usuario del rsync entra como el usuario de sistema **`web6`**, y ahí `sudo` responde
+`Sorry, user web6 may not run sudo on server28` — no es un problema de terminal ni de clave: ese
+usuario sencillamente no está en sudoers. Reiniciar **siempre** va por `administrator`.
+
 ## 1. Subir el código (desde local)
 
 ```bash
@@ -42,6 +55,8 @@ URLs públicas: **`sabores.etmk.cl`** (web/chat/voz), **`monitorsabores.etmk.cl`
 bash deploy/deploy_local_a_vps.sh      # rsync a etmkuseretmk2@etmk.cl:trabajofinalcurso2/ (sin .env, sin bitácora)
 # el Mac a veces no resuelve etmk.cl → usar IP 69.197.134.192 si el ssh falla por DNS
 ```
+El script excluye `work/` y el video/audio en bruto: un ensayo de voz pesa más que todo el
+código, y al servidor va el código, no el insumo.
 En la VPS, crear el entorno:
 ```bash
 cd ~/trabajofinalcurso2
