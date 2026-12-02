@@ -96,6 +96,50 @@ llevaba la coma siguiente (`$250.000, C3` → «250.000, pesos C3») y la viñet
 recorría el disco sin preguntarle a git. Ahora enumera con `git ls-files --cached --others
 --exclude-standard`. Lo rompió este mismo PR al crear `work/`, así que se arregla acá.
 
+## Cierre: merge, despliegue y puesta en servicio
+
+Todo el mismo día, 2026-12-02. Evidencia capturada ejecutando los comandos, no transcrita:
+[`evidencias/0039-canal-de-voz/01-puesta-en-servicio.txt`](../evidencias/0039-canal-de-voz/01-puesta-en-servicio.txt).
+
+| Paso | Resultado |
+|---|---|
+| PR #24 mergeado | `75909e0` en `main`, CI verde (462 passed) |
+| Código en la VPS | los **2** módulos tocados con el **mismo md5** que `main` |
+| Servicios | `tfc2-web` y `tfc2-api` reiniciados 20:07:50 UTC; `tfc2-langgraph` **intacto**, no lo necesitaba |
+| Las dos páginas | definen `paraVoz()` y hablan por ella; la caja de `/voz` muestra texto plano |
+| La comuna | `pirque` (no `pirque y`), y `puerto montt` sigue entero |
+
+**Nivel de estado (§7 de las reglas): 3/3, también en servicio.**
+
+### Lo que no se pudo verificar por HTTP
+
+Pedir `https://sabores.etmk.cl/voz` con sesión iniciada como `vendedor` redirige a «Cambiar
+clave»: esa cuenta tiene el estreno obligatorio, que es el comportamiento diseñado. **No se cambió
+la clave**, porque es la credencial inicial documentada en el `.env` y cambiarla la invalidaría.
+
+La verificación se hizo entonces contra el **código que los servicios tienen cargado**, que es el
+mismo que sirven: los procesos reiniciaron **después** del rsync y Python construye
+`PAGINA`/`PAGINA_VOZ` al importar el módulo.
+
+> **Para la demo:** el docente se va a topar con esa pantalla en su primer ingreso. Si no se
+> quiere esa fricción delante de él, hay que estrenar la clave antes.
+
+### Dos trampas que el despliegue destapó
+
+Ninguna era del PR; las dos aparecieron **por** desplegarlo.
+
+**El rsync habría subido los videos a producción.** `deploy_local_a_vps.sh` copiaba todo lo no
+excluido, y `work/` no estaba excluido: una pasada en seco mostró **184 MB de video** camino al
+servidor. Se arregló antes de desplegar (`7246194`). Es el mismo descuido que en `.gitignore`:
+apareció una carpeta de material en bruto y **ni git ni rsync sabían que no debían tocarla**.
+
+**El comando de reinicio que se dio estaba mal.** Se ofreció
+`ssh etmkuseretmk2@etmk.cl 'sudo systemctl restart …'`, y ese usuario entra como **`web6`**, que no
+está en sudoers: `Sorry, user web6 may not run sudo on server28`. No era falta de terminal ni de
+clave — ese error no se parece al que uno espera, y manda a perseguir la pista equivocada. Son
+**dos accesos distintos**: `etmkuseretmk2` sube código, `administrator` reinicia. Quedó escrito
+como paso 0 de la guía (`134e827`), que documentaba los reinicios pero no con qué acceso se hacen.
+
 ## Lo que queda aprendido
 
 **Una evidencia que no se mira no es una evidencia.** Las grabaciones llevaban horas archivadas y
@@ -104,3 +148,10 @@ recorría el disco sin preguntarle a git. Ahora enumera con `git ls-files --cach
 
 Y el corolario: **las pruebas escritas prueban el uso escrito**. El canal de voz tiene usuarios que
 dictan, y dictar no es escribir. Ninguna de las 444 pruebas ponía una frase sin comas.
+
+Lo tercero salió del despliegue: **apareció una clase de archivo nueva —material en bruto, pesado,
+que no se entrega— y hubo que enseñarle a tres herramientas distintas a ignorarla**: `.gitignore`,
+el rsync del despliegue y el verificador de encabezados. Las tres fallaron igual y por separado,
+cada una descubierta por el paso siguiente. Cuando entra al repositorio algo de una naturaleza que
+antes no existía, conviene recorrer de una vez todo lo que camina el árbol de archivos, en vez de
+esperar a que cada herramienta avise a su turno.

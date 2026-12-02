@@ -1,0 +1,46 @@
+Puesta en servicio del PR #24 — canal de voz
+Capturado ejecutando los comandos el 2026-12-02 22:55:29 UTC, no transcrito.
+
+=== 1 · merge en main ===
+75909e0 Merge PR #24: las grabaciones de voz destaparon cuatro defectos
+
+=== 2 · mismo código en local y en la VPS (md5 de los módulos tocados) ===
+-- local --
+e896b27315b236b6a45a5ebc93c77f76	src/canales/web.py
+168b1c00b118757c8e589735a410917e	src/agente_catering/extraccion.py
+-- VPS --
+e896b27315b236b6a45a5ebc93c77f76  src/canales/web.py
+168b1c00b118757c8e589735a410917e  src/agente_catering/extraccion.py
+
+=== 3 · servicios: solo los dos que correspondía ===
+tfc2-web         active   desde Wed 2026-12-02 20:07:50 UTC
+tfc2-api         active   desde Wed 2026-12-02 20:07:50 UTC
+tfc2-langgraph   active   desde Wed 2026-12-02 13:11:52 UTC
+tfc2-monitor     active   desde Wed 2026-12-02 15:12:42 UTC
+tfc2-admin       active   desde Wed 2026-12-02 15:12:42 UTC
+
+=== 4 · verificación funcional sobre el código que los servicios tienen cargado ===
+PAGINA_VOZ define paraVoz(): True
+PAGINA     define paraVoz(): True
+se habla por paraVoz() en ambas: 1 + 1
+la caja de /voz muestra texto plano: True
+comuna -> 'pirque' | 3 de diciembre 100 personas en la comuna de pirque y al aire libre
+comuna -> 'puerto montt' | 100 personas en puerto montt al aire libre
+
+=== 5 · lo que NO se pudo verificar por HTTP, y por qué ===
+Se intentó pedir https://sabores.etmk.cl/voz con sesión iniciada como el usuario de prueba
+`vendedor`. El login responde 302 y redirige a "Cambiar clave": esa cuenta tiene el estreno de
+clave obligatorio (debe_cambiar = 1), que es el comportamiento diseñado. No se cambió la clave:
+es la credencial inicial documentada en el .env y cambiarla la invalidaría.
+
+Por eso la verificación de arriba se hace contra el codigo que los servicios tienen cargado, que
+es el mismo que sirven: los procesos reiniciaron a las 20:07:50 UTC, despues del rsync, y Python
+construye PAGINA/PAGINA_VOZ al importar el modulo.
+
+=== 6 · dos cosas que este despliegue dejo arregladas de paso ===
+- deploy/deploy_local_a_vps.sh no excluia work/. Una pasada en seco (rsync -n) mostro que habria
+  subido 184 MB de video de los ensayos de voz al servidor de produccion. Se excluyo antes de
+  desplegar (commit 7246194).
+- La guia no decia con que acceso se hace cada cosa. El usuario del rsync entra como web6, que no
+  esta en sudoers ("Sorry, user web6 may not run sudo on server28"); reiniciar va por
+  administrator@etmk.cl. Quedo escrito como paso 0 (commit 134e827).
