@@ -526,9 +526,15 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    if not (USER and PASS):
-        print("[admin] ADMIN_USER/ADMIN_PASS (o MONITOR_USER/MONITOR_PASS) sin definir: la app exige Basic Auth.")
-    print(f"Admin en http://{HOST}:{PORT} (Basic Auth; CRUD de datos configurables)")
+    """Objetivo: arrancar la app de administración. Salida: None (sirve hasta que se la detenga).
+
+    No comprueba credenciales en el entorno: ya no tiene. Entra por sesión contra la tabla de
+    usuarios y exige rol `admin` (ADR-0004). Si la tabla no tuviera ningún admin, nadie podría
+    entrar: `tools/usuarios_bootstrap.py` lo recupera desde el entorno."""
+    if not usuarios.admins():
+        print("[admin] La tabla de usuarios no tiene ningun admin: nadie podra entrar. "
+              "Corre 'uv run python -m tools.usuarios_bootstrap' para recuperarlo.")
+    print(f"Admin en http://{HOST}:{PORT} (login por sesion, rol admin; CRUD de datos configurables)")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
 
 
