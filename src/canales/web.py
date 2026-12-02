@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1552
-# Última modificación: 20261130
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 
 """Frontend web como BFF (Backend for Frontend), con la biblioteca estándar.
@@ -12,6 +12,16 @@
 El navegador habla SOLO con este servidor (login Basic Auth propio); este reenvía a FastAPI agregando el
 header X-API-Key desde el entorno del servicio. Así la API_KEY nunca llega al browser. Dos vistas:
 `/` (chat de texto) y `/voz` (chat por voz, Etapa A: STT+TTS del navegador con Web Speech API).
+
+**El identificador del hilo vive en `localStorage`, no en `sessionStorage`** (cambiado el
+2026-12-02). Con `sessionStorage` el hilo moría al cerrar el navegador: quien volviera empezaba una
+conversación nueva y concluiría que **la memoria persistente no funciona** — justo la ampliación que
+el revisor va a querer repetir, y que no puede probar reiniciando servicios porque no tiene acceso
+al servidor.
+
+El **historial visible** sigue en `sessionStorage` a propósito: al volver, el chat aparece **vacío**
+y el agente **igual recuerda** la cotización. Esa es la prueba fuerte — demuestra que la memoria
+está en PostgreSQL y no en el navegador.
 Variables: WEB_HOST/WEB_PORT, API_BASE (FastAPI), API_KEY, WEB_USER/WEB_PASS (login; sin PASS no entra
 nadie).
 """
@@ -170,7 +180,7 @@ const chat=document.getElementById("chat"),ruteo=document.getElementById("ruteo"
 const CHAT_VACIO=chat.innerHTML, RUTEO_VACIO=ruteo.innerHTML;
 let historial=[];
 function guardarHist(){try{sessionStorage.setItem("t2_hist_"+USUARIO+"_"+thread,JSON.stringify(historial.slice(-60)));}catch(e){}}
-function iniciarUsuario(u){USUARIO=u||"anon";thread=sessionStorage.getItem("t2_thread_"+USUARIO);if(!thread){thread=crypto.randomUUID();sessionStorage.setItem("t2_thread_"+USUARIO,thread);}historial=[];chat.innerHTML=CHAT_VACIO;ruteo.innerHTML=RUTEO_VACIO;restaurarHist();}
+function iniciarUsuario(u){USUARIO=u||"anon";thread=localStorage.getItem("t2_thread_"+USUARIO);if(!thread){thread=crypto.randomUUID();localStorage.setItem("t2_thread_"+USUARIO,thread);}historial=[];chat.innerHTML=CHAT_VACIO;ruteo.innerHTML=RUTEO_VACIO;restaurarHist();}
 function restaurarHist(){let h=[];try{h=JSON.parse(sessionStorage.getItem("t2_hist_"+USUARIO+"_"+thread)||"[]");}catch(e){h=[];}if(!Array.isArray(h)||!h.length)return;historial=h;let u=null;h.forEach(x=>{if(x.rol==="me")burbuja("me",x.texto);else{burbuja("bot",x.texto,x.nombre,x.d);if(x.d)u=x.d;}});if(u)pintarRuteo(u);}
 let ttsOn=localStorage.getItem("t2_tts")==="1";const ttsBtn=document.getElementById("tts");
 function pintarTts(){ttsBtn.textContent=ttsOn?"🔊":"🔈";ttsBtn.style.opacity=ttsOn?"1":".6";}
@@ -183,7 +193,7 @@ const root=document.documentElement,tbtn=document.getElementById("theme");
 if(localStorage.getItem("t2_theme")==="light")root.setAttribute("data-theme","light");
 function pintarTema(){tbtn.textContent=root.getAttribute("data-theme")==="light"?"☀️":"🌙";}
 tbtn.addEventListener("click",()=>{const l=root.getAttribute("data-theme")!=="light";if(l)root.setAttribute("data-theme","light");else root.removeAttribute("data-theme");localStorage.setItem("t2_theme",l?"light":"dark");pintarTema();});pintarTema();
-document.getElementById("nuevo").addEventListener("click",()=>{thread=crypto.randomUUID();sessionStorage.setItem("t2_thread_"+USUARIO,thread);historial=[];chat.innerHTML=CHAT_VACIO;ruteo.innerHTML=RUTEO_VACIO;document.getElementById("inp").focus();});
+document.getElementById("nuevo").addEventListener("click",()=>{thread=crypto.randomUUID();localStorage.setItem("t2_thread_"+USUARIO,thread);historial=[];chat.innerHTML=CHAT_VACIO;ruteo.innerHTML=RUTEO_VACIO;document.getElementById("inp").focus();});
 document.getElementById("salir").addEventListener("click",()=>{if(confirm("¿Cerrar sesión?"))location.href="/logout";});
 function meta(n){n=(n||"").toLowerCase();
  if(n.includes("cocina")||n.includes("receta")||n.includes("catering"))return{e:"🍲",c:"#fb923c"};

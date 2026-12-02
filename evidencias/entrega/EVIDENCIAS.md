@@ -3,7 +3,7 @@
 > **Objetivo:** Evidencias por criterio de la pauta (base + ampliaciones): entrada, ejecución observada y resultado.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261130 · **Última modificación:** 20261201
+> **Creación:** 20261130 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # Evidencias de la entrega — por criterio de la pauta
@@ -51,13 +51,19 @@ Pruebas automáticas **hoy en `main`**: `env -u PG_DSN uv run pytest -q` → **3
 
 ## Ampliaciones declaradas (+3,0)
 
+> **Se declaran SEIS para un tope de +3,0, a propósito.** Las cinco primeras ya suman el máximo; la
+> sexta —observabilidad— es **seguro**: la pauta dice que *"un extra fallido no descuenta puntos de
+> la base"*, así que si alguna no convenciera al revisor, esta la reemplaza y el total sigue en
+> +3,0. No cuesta trabajo adicional: estaba construida y sin declarar.
+
 | Ampliación | Prueba reproducible | Obtenido (local) | En vivo |
 |---|---|---|---|
 | GraphRAG (+1,0) | "Arma un menú con un plato de cada cocina, sin gluten ni maní, apto para un evento al aire libre a 33 °C, sin comprar en el almacén asiático." | `grafo.consultar` descarta *Arroz chaufa* (`–CONTIENE→ salsa de soya –TIENE_ALERGENO→ gluten`), *Pollo con maní* (`–TIENE_ALERGENO→ mani`), *Ceviche* (`–SENSIBLE_A→ calor`) y propone un plato por cocina (`test_graphrag_*`; 454 aristas cargadas) | ✅ usa `buscar_grafo` y cita el recorrido (`chilena ←ES_DE– Ajiaco`) ([0019](../0019-pr-3/03-ampliaciones-en-vivo.txt); [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
 | RAG documental (+0,5) | "Si llueve y cancelo a 5 días, ¿me devuelven el anticipo?" | documento `data/catering/politicas/condiciones_contrato.md` (80 % del anticipo por lluvia); requiere embeddings (Gemini) → solo en vivo | ✅ cita `condiciones_contrato.md` y `politica_clima.md` (80 % del anticipo) tras indexar 57 fragmentos en el Redis del proyecto ([0019](../0019-pr-3/03-ampliaciones-en-vivo.txt); [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
 | MCP (+0,5) | E6 Mendoza | eval offline E6: `delegaciones: MCP: Meteosource vía MCP`, regla C8 (MCP simulado) | ✅ **con evidencia propia desde el 2026-12-01**: Mendoza → `delegacion: MCP`, `disponible: True`, `fuente: Open-Meteo vía MCP propio (respaldo del MCP externo)`, datos reales (20,7/12,0 °C, 0 mm, viento 8,5 km/h). La traza muestra la degradación del ADR-0002 **ocurriendo**: Meteosource responde *"does not know this API key (mistyped or revoked)"* y el **servidor propio** toma el relevo sin que el agente cambie de protocolo ([`09_mcp/01-mcp-propio-en-vivo.txt`](09_mcp/01-mcp-propio-en-vivo.txt)). **Meteosource sigue rechazando su clave** y eso no se arregló: es el escenario que motivó tener un MCP propio |
-| Memoria persistente (+0,5) | E8: cotizar → reiniciar `tfc2-api` → "En la cotización N agrega 20 personas…" en la misma sesión | `test_modificar_agrega_personas` (80 → 100, versión 2) y `test_pedir_dato_y_continuar_en_el_mismo_hilo` (InMemorySaver) | ✅ N° 4 (150 pers.) → **reinicio de servicios** → «agrega 20 personas» → N° 4 v2 con 170, con `PostgresSaver` ([0019](../0019-pr-3/EVIDENCIAS.md)); E8 80 → 100 en el mismo hilo ([`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
+| Memoria persistente (+0,5) | **Sin tocar el servidor:** cotizar → **cerrar el navegador** → volver a entrar → *"en la cotización N agrega 20 personas"*. El chat aparece **vacío** y el agente **igual recuerda**: la memoria está en PostgreSQL, no en el navegador | `test_modificar_agrega_personas` (80 → 100, versión 2) y `test_pedir_dato_y_continuar_en_el_mismo_hilo` | ✅ N° 4 (150 pers.) → **reinicio de servicios** → «agrega 20 personas» → N° 4 v2 con 170, con `PostgresSaver` ([0019](../0019-pr-3/EVIDENCIAS.md)) |
 | Evaluación / control (+0,5) | E9b aprobación humana + `evals/casos_catering.jsonl` | pendiente → `/aprobar` del supervisor → `confirmado`; un rechazo deja el pedido `rechazado` sin descuento. Eval **26/26** | ✅ vendedor pide 15 % → `interrupt:aprobacion_humana` → vendedor aprueba **403** → supervisor aprueba → `confirmado`, `aprobado_por` ([0019](../0019-pr-3/EVIDENCIAS.md); E9b en [`qa_vivo`](../0020-qa-adversa/qa_vivo_20261130_1947.json)) |
+| **Observabilidad avanzada (+0,5)** | Diagnóstico de un problema concreto con **trazas y métricas** | — | ✅ **declarada el 2026-12-02**. La pauta admite dos pruebas para esta ampliación; se presenta la segunda: *diagnóstico mediante trazas y métricas*. Caso real, en producción: una consulta de 3884 ms donde la línea de tiempo muestra que **1675 ms (43 %) son el nodo `clasificar`** —el router llamando a Gemini—, dato que antes no existía porque solo se guardaba el total. El visor está en `monitorsabores.etmk.cl`: línea de tiempo por ejecución, p50/p95 por paso, salud de los siete servicios externos y auditoría de cambios ([ADR-0005](../../docs/decisiones/ADR-0005-observabilidad.md), registros 0032–0034) |
 
 ## Correo (E10) — cerrado el 2026-12-01
 
@@ -94,11 +100,18 @@ comprobó **llamando al sistema en producción**, no leyendo el código:
 
 ### Las dos cosas que NO están, dichas sin adornos
 
-**1 · La voz no tiene evidencia.** El canal existe, está desplegado y se sirve en
-`https://sabores.etmk.cl/voz`. Pero la evidencia de voz **no se puede generar por software**:
-necesita a una persona hablándole al micrófono y escuchando la respuesta. Las instrucciones para
-grabarla están en [`../../docs/EVIDENCIA-DE-VOZ.md`](../../docs/EVIDENCIA-DE-VOZ.md). Hasta que
-exista esa grabación, **el canal de voz cuenta como no demostrado**.
+**1 · La voz no tiene evidencia — y NO la pide la pauta.** Verificado contra
+`docs/Pauta_tarea_final_Curso_2.pdf` el 2026-12-02: las palabras «voz», «audio», «grabación» y
+«micrófono» **no aparecen ni una vez** en las cuatro páginas. La exigencia sale de nuestro propio
+`REQ-ALC-03`, marcado **[D] Decidido por el grupo**.
+
+El canal existe, está desplegado y se sirve en `https://sabores.etmk.cl/voz`; lo que falta es la
+grabación, que no se puede generar por software
+([`../../docs/EVIDENCIA-DE-VOZ.md`](../../docs/EVIDENCIA-DE-VOZ.md)).
+
+**Qué significa para la nota: nada.** Lo que la pauta manda verificar antes de entregar son seis
+cosas —dos recorridos, ReAct, A2A, seguridad, fallo controlado y servicio desplegado— y las seis
+están demostradas. La voz es un compromiso con nosotros mismos, no con el docente.
 
 **2 · Meteosource no funciona, y se decidió no depender de que funcione.** Su clave está
 rechazada (el token configurado es el texto de ejemplo). En vez de esperar una clave de un
@@ -108,3 +121,19 @@ externo al propio queda **visible en la traza** — que es una evidencia mejor q
 porque muestra el sistema resistiendo un fallo real en vez de un camino feliz.
 
 > **Dónde mirar si se quiere verificar a mano, hoy:** [`../../docs/GUION-DEMO.md`](../../docs/GUION-DEMO.md).
+
+### Nota sobre cómo repetir la memoria persistente
+
+La pauta dice que la persona revisora *"repetirá las pruebas de las ampliaciones que el grupo
+declare"*. La evidencia original de esta ampliación es un **reinicio real de servicios**
+(registro 0019) — prueba fuerte, pero **el revisor no puede repetirla**: no tiene acceso al
+servidor.
+
+Por eso la prueba declarada es otra, que **sí puede ejecutar él solo**: cotizar, **cerrar el
+navegador**, volver a entrar y pedir una modificación sobre esa cotización. El identificador del
+hilo vive en `localStorage` y sobrevive al cierre; el **historial visible** no, así que el chat
+aparece **vacío** y el agente **igual recuerda**.
+
+Esa asimetría es deliberada y es la parte que convence: si el historial también se restaurara,
+alguien podría pensar que recuerda el navegador. Vacío, la única explicación es que el estado está
+en PostgreSQL.
