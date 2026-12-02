@@ -54,7 +54,7 @@ class TablaFalsa:
 def tabla(monkeypatch):
     t = TablaFalsa({"ezequiel": "admin", "gustavo": "user", "fabio": "user", "jose": "user"})
     monkeypatch.setattr(boot, "usuarios", t)
-    for v in ("MONITOR_USER", "MONITOR_PASS", "USUARIOS_ADMIN",
+    for v in ("MONITOR_USER", "MONITOR_PASS", "USUARIOS_ADMIN", "USUARIOS_LECTORES",
               "USUARIO_PRUEBA_VENDEDOR", "CLAVE_PRUEBA_VENDEDOR",
               "USUARIO_PRUEBA_COMPRADOR", "CLAVE_PRUEBA_COMPRADOR"):
         monkeypatch.delenv(v, raising=False)
@@ -147,3 +147,27 @@ def test_simular_no_escribe(tabla, monkeypatch):
     assert "monitor" not in tabla.filas
     assert tabla.filas["gustavo"] == "user"
     assert all(a.startswith("[simulado]") for a in acciones)
+
+
+def test_pone_lectores_sin_tocar_sus_claves(tabla, monkeypatch):
+    """Los profesores: ven el monitor y la administracion, no accionan, y su clave no se toca."""
+    monkeypatch.setenv("USUARIOS_LECTORES", "jose,gustavo")
+    boot.aplicar()
+    assert tabla.filas["jose"] == "lector" and tabla.filas["gustavo"] == "lector"
+    assert tabla.claves["jose"] == "la-suya" and tabla.claves["gustavo"] == "la-suya"
+    assert tabla.filas["fabio"] == "user", "a quien no se listo no se le toca el rol"
+
+
+def test_admin_y_lector_conviven_en_la_misma_corrida(tabla, monkeypatch):
+    monkeypatch.setenv("USUARIOS_ADMIN", "gustavo")
+    monkeypatch.setenv("USUARIOS_LECTORES", "jose")
+    boot.aplicar()
+    assert tabla.filas["gustavo"] == "admin" and tabla.filas["jose"] == "lector"
+
+
+def test_poner_lectores_tambien_es_idempotente(tabla, monkeypatch):
+    monkeypatch.setenv("USUARIOS_LECTORES", "jose")
+    boot.aplicar()
+    acciones = boot.aplicar()
+    assert tabla.filas["jose"] == "lector"
+    assert any("ya es lector" in a for a in acciones)

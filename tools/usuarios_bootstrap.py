@@ -20,7 +20,9 @@ Qué hace, en orden:
 
     1. `MONITOR_USER` con su `MONITOR_PASS` actual -> usuario rol `admin`, sin cambio obligatorio.
     2. `USUARIOS_ADMIN` -> sube a rol `admin` a quienes se listen (no toca sus claves).
-    3. `USUARIO_PRUEBA_VENDEDOR` / `USUARIO_PRUEBA_COMPRADOR` con sus claves -> usuarios de prueba.
+    3. `USUARIOS_LECTORES` -> pone en rol `lector` (ve el monitor y la administracion, sin accionar)
+       a quienes se listen: pensado para los profesores que revisan.
+    4. `USUARIO_PRUEBA_VENDEDOR` / `USUARIO_PRUEBA_COMPRADOR` con sus claves -> usuarios de prueba.
 
 **Nunca cambia la clave de un usuario que ya existe** (usa `usuarios.asegurar()`, no `crear()`) y
 **nunca imprime una clave**: solo dice qué hizo. Si falta una variable, lo salta y lo informa.
@@ -66,18 +68,20 @@ def aplicar(simular: bool = False) -> list[str]:
             usuarios.asegurar(mon, mon_clave, rol="admin", debe_cambiar=0)
         nota(f"'{mon}' creado con rol admin y su clave actual (no se mostro ni se cambio).")
 
-    # 2 · Quienes deben tener los mismos privilegios que el PM.
-    for u in _lista(os.environ.get("USUARIOS_ADMIN", "")):
-        if not usuarios.existe(u):
-            nota(f"'{u}' no existe en la tabla: no se puede subir a admin (crealo primero).")
-            continue
-        actual = next((f["rol"] for f in usuarios.listar() if f["usuario"] == u), "")
-        if actual == "admin":
-            nota(f"'{u}' ya es admin.")
-            continue
-        if not simular:
-            usuarios.cambiar_rol(u, "admin")
-        nota(f"'{u}' pasa de '{actual}' a 'admin' (su clave no se toca).")
+    # 2 y 3 · Roles por lista. Nunca se toca una clave: solo el rol.
+    for var, rol, para_que in (("USUARIOS_ADMIN", "admin", "los mismos privilegios que el PM"),
+                               ("USUARIOS_LECTORES", "lector", "revision: ve y no acciona")):
+        for u in _lista(os.environ.get(var, "")):
+            if not usuarios.existe(u):
+                nota(f"'{u}' no existe en la tabla: no se puede poner en '{rol}' (crealo primero).")
+                continue
+            actual = next((f["rol"] for f in usuarios.listar() if f["usuario"] == u), "")
+            if actual == rol:
+                nota(f"'{u}' ya es {rol}.")
+                continue
+            if not simular:
+                usuarios.cambiar_rol(u, rol)
+            nota(f"'{u}' pasa de '{actual}' a '{rol}' ({para_que}); su clave no se toca.")
 
     # 3 · Usuarios de prueba, para ejercitar la aplicacion sin usar cuentas de personas.
     for var_u, var_c, rol in (("USUARIO_PRUEBA_VENDEDOR", "CLAVE_PRUEBA_VENDEDOR", "user"),

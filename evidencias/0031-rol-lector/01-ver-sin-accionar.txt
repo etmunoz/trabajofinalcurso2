@@ -1,0 +1,53 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0031-rol-lector/01-ver-sin-accionar.txt
+Objetivo: Evidencia del rol de revisión: qué ve y qué se le rechaza, con las pruebas que lo fijan.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+VER SIN ACCIONAR — EL ROL DE REVISIÓN — 2026-12-02
+==================================================
+
+1 · LA MATRIZ DE PERMISOS, QUE AHORA TIENE DOS COLUMNAS POR SITIO
+   rol          chat   monitor          administracion
+   admin        si     ver + accionar   ver + accionar
+   supervisor   si     ver + accionar   -
+   lector       si     ver              ver
+   user         si     -                -
+
+   roles que VEN el monitor        : ('admin', 'supervisor', 'lector')
+   roles que ACCIONAN en el monitor: ('admin', 'supervisor')
+   roles que VEN la administracion : ('admin', 'lector')
+   roles que ACCIONAN en ella      : ('admin',)
+
+2 · LA INTERFAZ NO LE OFRECE LO QUE LE VA A SER RECHAZADO
+   vista de usuarios como lector : 0 formularios POST
+   vista de usuarios como admin  : 1 formularios POST
+
+3 · AUNQUE ARME EL POST A MANO, CON TOKEN CSRF VÁLIDO, NO CAMBIA NADA
+   Lo que frena al lector es el PERMISO, no el token. Las pruebas lo verifican enviando
+   el formulario CON csrf valido:
+
+     monitor         /aprobar  y  /config                      -> 403 "solo lectura"
+     administracion  /usuarios/add, /baja, /rol, /reset,
+                     /destinatarios/add, /config/set           -> 403 "solo lectura"
+
+   Y en los dos casos se comprueba que la tabla quedo IGUAL que antes del intento.
+
+   Unica accion permitida: /logout. Cerrar su propia sesion no es accionar sobre el sistema.
+
+4 · LO QUE UN LECTOR NO VE, A PROPÓSITO
+   /config del monitor (muestra y escribe GOOGLE_API_KEY, API_KEY, SMTP_PASS). Ni el
+   enlace aparece: los nombres de los secretos no le aportan a una revision y es
+   superficie de mas.
+
+5 · PRUEBAS
+   tests/test_monitor_csrf.py           17 pruebas
+   tests/test_admin_usuarios.py         20 pruebas
+   tests/test_usuarios_bootstrap.py     12 pruebas
+   de ellas, del rol nuevo: 22 menciones
+
+   $ env -u PG_DSN uv run pytest -q
+     368 passed, 10 skipped in 36.52s
