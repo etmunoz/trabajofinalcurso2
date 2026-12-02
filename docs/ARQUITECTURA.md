@@ -3,7 +3,7 @@
 > **Objetivo:** Diagrama arquitectónico técnico de la app (vivo) + protocolo de mantención  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261118 1300 · **Última modificación:** 20261201 2044
+> **Creación:** 20261118 1300 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # Arquitectura técnica — Trabajo Final · Curso 2 ("Catering Sabores de Chile")
@@ -183,6 +183,9 @@ tools meteorológicas.
 - **Redis** (`REDIS_URL`): índice RediSearch **`tfc2_catering_rag`** (vector store del RAG documental);
   el Redis del usuario en la VPS (**compartido**), con índice propio para aislar.
 - **Open-Meteo**: geocoding y pronóstico (clima real; sin key). **Primera** fuente de la cadena.
+- **Usuarios de los tres sitios**: una **sola tabla** `usuarios` (PostgreSQL+InMem), con roles
+  `admin` / `supervisor` / `user`; la maquinaria de sesión compartida está en
+  [`src/canales/sesion.py`](../src/canales/sesion.py). Ver [ADR-0004](decisiones/ADR-0004-usuarios-unicos.md).
 - **MET Norway** (`api.met.no`, `METNO_USER_AGENT`): **respaldo** del pronóstico, sin clave. Todo el
   clima pasa por `src/agente_meteorologia/fuentes.py`, que elige la fuente y la deja registrada.
   Ver [ADR-0003](decisiones/ADR-0003-respaldo-de-pronostico.md).

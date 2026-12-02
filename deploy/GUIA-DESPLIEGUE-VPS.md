@@ -110,7 +110,16 @@ sudo systemctl enable --now tfc2-admin
 | Dónde | Quién / qué | Cómo |
 |---|---|---|
 | PostgreSQL | rol **`tfc2`** (dueño de la base `tfc2`) | `CREATE ROLE/DATABASE` del §2; rotar clave en `PG_DSN` |
-| Login del sitio (sesión) | **`ezequiel`** (admin), `gustavo`, `fabio`, `cristobal`, `jose` | `WEB_USUARIOS`/`WEB_ADMIN`/`CLAVE_INICIAL` en `/etc/tfc2.env`; clave inicial única con **cambio obligatorio** al primer ingreso |
+| Login de los **tres** sitios (sesión) | **`ezequiel`**, `gustavo`, `fabio` (admin) · `cristobal`, `jose` (vendedores) · `monitor` (admin) · `vendedor`, `comprador` (prueba) | **Una sola tabla** `usuarios` (ADR-0004). Alta inicial con `WEB_USUARIOS`/`WEB_ADMIN`/`CLAVE_INICIAL`; después se administran en `administrasabores.etmk.cl` → Usuarios. Rol `admin` = los tres sitios; `supervisor` = chat y monitor; `user` = solo el chat |
+
+> **Al desplegar este cambio, antes de reiniciar**, correr una vez en la VPS:
+> `uv run python -m tools.usuarios_bootstrap`. Da de alta al usuario `monitor` **conservando su
+> clave actual** (si no, se pierde el acceso al monitor), sube a `admin` a quienes liste
+> `USUARIOS_ADMIN` y crea los usuarios de prueba. Es **idempotente** y **nunca** cambia la clave de
+> un usuario que ya existe. `--simular` muestra qué haría sin escribir.
+>
+> `MONITOR_USER`/`MONITOR_PASS` ya **no** autentican el monitor: quedan solo para ese alta.
+> `ADMIN_USER`/`ADMIN_PASS` y `SUPERVISOR_USUARIO` quedaron **obsoletas**.
 | Roles del caso | **`vendedor`** (cotiza, ≤10% dcto) y **`supervisor`** (aprueba 10–20% en el monitor) | se asignan en la app (propuesta §1.1); el docente revisor entra como `vendedor` |
 | Monitor | `MONITOR_USER` / `MONITOR_PASS` (Basic Auth) | en `/etc/tfc2.env` |
 | Correo | buzón **`sabores@etmk.cl`** (`SMTP_*`/`MAIL_FROM`) | SMTP local (Postfix) |

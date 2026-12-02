@@ -4,10 +4,20 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1629
-# Última modificación: 20261130 2044
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 
-"""Monitor/backoffice de operación (stdlib http.server, login Basic Auth).
+"""Monitor/backoffice de operación (stdlib http.server, **login por sesión**).
+
+Autentica contra la **única tabla de usuarios** del proyecto (`src/config/usuarios.py`), la misma
+del chat y de la administración: ver `src/canales/sesion.py`. Entran los roles **admin** y
+**supervisor**; `/config`, que escribe secretos, **solo admin**.
+
+Antes usaba Basic Auth con una credencial compartida (`MONITOR_USER`/`MONITOR_PASS`) que además
+servía para la app de administración. El cambio tiene un efecto que importa más que el login:
+**quien aprueba un pedido es el usuario conectado**, no el valor de `SUPERVISOR_USUARIO`, así que
+la aprobación humana queda a nombre de una persona real. Sigue fijada por el servidor, nunca por
+el formulario.
 
 Vistas: `/` (panel: pedidos pendientes con Aprobar/Rechazar → gateway `POST /aprobar`, cotizaciones, registro
 `ejecuciones` del agente principal, estado de la clave Gemini, accesos 200/401, despachos, allowlist, historial) y
@@ -16,7 +26,6 @@ prioridad). Cambiar la GOOGLE_API_KEY requiere reiniciar tfc2-langgraph y tfc2-a
 """
 from __future__ import annotations
 
-import base64
 import hmac
 import html as _html
 import os
@@ -27,15 +36,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from src.config import ajustes, estado
+from src.canales import sesion
+from src.config import ajustes, estado, usuarios
 from src.memoria import bd as memoria
 
 HOST = os.environ.get("MONITOR_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MONITOR_PORT", "8822"))
-USER = os.environ.get("MONITOR_USER", "")
-PASS = os.environ.get("MONITOR_PASS", "")
 API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8820").rstrip("/")
-SUPERVISOR_USUARIO = os.environ.get("SUPERVISOR_USUARIO", "")
+# `Secure` se apaga solo para desarrollo en HTTP local: el navegador descarta una cookie Secure
+# servida sin TLS y nadie podría entrar. En la VPS va detrás del proxy HTTPS, así que queda en 1.
+COOKIE_SEGURA = os.environ.get("COOKIE_SEGURA", "1") != "0"
+SESIONES = sesion.Sesiones("tfc2mon")
 # Basic Auth viaja sola en peticiones cruzadas: todo POST exige este token, que solo ve quien carga el panel.
 # shortcut: un token por proceso (se renueva al reiniciar el monitor), por sesión si llegan varias cuentas.
 CSRF = secrets.token_urlsafe(32)
@@ -87,7 +98,7 @@ def _tabla(cols, filas, claves) -> str:
     return f"<table><tr>{th}</tr>{trs}</table>"
 
 
-def _seccion_catering(aviso: str = "") -> str:
+def _seccion_catering(aviso: str = "", usuario: str = "") -> str:
     """Objetivo: bloques del agente principal: pedidos pendientes (con aprobar/rechazar), cotizaciones y el
     registro `ejecuciones` (qué flujo corrió y cómo terminó). Salida: HTML."""
     from src.agente_catering import registro  # noqa: PLC0415
@@ -106,8 +117,9 @@ def _seccion_catering(aviso: str = "") -> str:
                   f"<input type=hidden name=id value={c['id']}>{_campo_csrf()}"
                   f"<button name=aprobado value=1>Aprobar</button><button name=aprobado value=0>Rechazar</button>"
                   f"</form></td></tr>")
-    firma = (f"<p class=nota>Decide como supervisor <b>{_html.escape(SUPERVISOR_USUARIO)}</b> (SUPERVISOR_USUARIO).</p>"
-             if SUPERVISOR_USUARIO else "<p class=nota>Define <code>SUPERVISOR_USUARIO</code> para aprobar desde el monitor.</p>")
+    # Quien decide es quien está conectado: la aprobación queda a nombre de una persona real.
+    firma = (f"<p class=nota>Decides como <b>{_html.escape(usuario)}</b>, el usuario con el que entraste.</p>"
+             if usuario else "<p class=nota>Inicia sesion para poder aprobar.</p>")
     tabla_pend = firma + (f"<table><tr><th>N°</th><th>Vendedor</th><th>Total</th><th>Desc. %</th><th>Motivo</th><th>Decisión</th></tr>"
                   f"{filas or '<tr><td colspan=6 class=vacio>&mdash; sin pedidos pendientes &mdash;</td></tr>'}</table>")
     return f"""{aviso}
@@ -141,13 +153,13 @@ def _aprobar_via_gateway(idc: str, aprobado: bool, supervisor: str) -> str:
     return f"<div class=aviso>{_html.escape(txt)}</div>"
 
 
-def _pagina_panel(aviso: str = "") -> bytes:
+def _pagina_panel(aviso: str = "", usuario: str = "") -> bytes:
     r = memoria.resumen_accesos()
     dest = memoria.listar_destinatarios(solo_activos=False)
     html = f"""<!doctype html><html lang=es><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Monitor &middot; Sabores de Chile</title>{_ESTILO}</head><body>
 <h1>Monitor de operacion &mdash; Catering Sabores de Chile</h1>
-<p><a href="config">&#9881; Configuracion (claves por web)</a></p>
+<p><a href="config">&#9881; Configuracion (claves por web)</a> &middot; <span class=nota>sesion: <b>{_html.escape(usuario)}</b></span> &middot; <form method=post action="logout" style="display:inline">{_campo_csrf()}<button style="padding:2px 8px;font-size:12px">Salir</button></form></p>
 {_banner_gemini()}
 <div class=cards>
   <div class=card>Accesos<b>{r['total']}</b></div>
@@ -155,7 +167,7 @@ def _pagina_panel(aviso: str = "") -> bytes:
   <div class=card>Rechazados (401)<b class=no>{r['rechazado']}</b></div>
   <div class=card>Destinatarios<b>{len(dest)}</b></div>
 </div>
-{_seccion_catering(aviso)}
+{_seccion_catering(aviso, usuario)}
 <h2>Accesos al gateway (recientes)</h2>
 {_tabla(['Fecha','Metodo','Ruta','Status','API_KEY'], memoria.accesos(40), ['ts','metodo','ruta','status','con_api_key'])}
 <h2>Despachos de correo</h2>
@@ -202,52 +214,92 @@ def _pagina_config(guardado: bool = False) -> bytes:
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _auth_ok(self) -> bool:
-        if not PASS:
-            return False
-        cab = self.headers.get("Authorization", "")
-        if not cab.startswith("Basic "):
-            return False
-        try:
-            u, p = base64.b64decode(cab[6:]).decode().split(":", 1)
-        except Exception:  # noqa: BLE001
-            return False
-        return u == USER and p == PASS
+    server_version = "tfc2"   # no revelar BaseHTTP/Python en la cabecera Server
+    sys_version = ""
 
-    def _login(self):
-        self.send_response(401); self.send_header("WWW-Authenticate", 'Basic realm="Monitor Sabores de Chile"'); self.end_headers()
-
-    def _html(self, code, body):
+    def _html(self, code, body, cookie: str | None = None):
         self.send_response(code); self.send_header("Content-Type", "text/html; charset=utf-8")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
 
+    def _redirect(self, a: str, cookie: str | None = None):
+        self.send_response(303); self.send_header("Location", a)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.send_header("Content-Length", "0"); self.end_headers()
+
+    def _form(self) -> dict:
+        n = int(self.headers.get("Content-Length", "0"))
+        return urllib.parse.parse_qs(self.rfile.read(n).decode()) if n else {}
+
+    def _sesion(self) -> str | None:
+        """Objetivo: usuario conectado con rol suficiente para el monitor, o None.
+        El rol se relee de la tabla en CADA petición: quitarle el permiso a alguien tiene efecto
+        al instante, sin esperar a que caduque su sesión. Salida: str | None."""
+        u = SESIONES.usuario(self.headers)
+        return u if u and sesion.autorizado(u, sesion.ROLES_MONITOR) else None
+
     def do_GET(self):  # noqa: N802
-        if not self._auth_ok():
-            return self._login()
-        if self.path in ("/config", "/config/"):
+        ruta = self.path.split("?")[0].rstrip("/") or "/"
+        if ruta == "/login":
+            return self._html(200, sesion.pagina_login("Ingreso · Monitor", "Monitor de operacion"))
+        u = SESIONES.usuario(self.headers)
+        if not u:
+            return self._redirect("/login")
+        if not sesion.autorizado(u, sesion.ROLES_MONITOR):
+            return self._html(403, sesion.pagina_sin_permiso(u, "el monitor de operacion"))
+        if ruta == "/config":
+            # /config escribe secretos (GOOGLE_API_KEY, API_KEY, SMTP_PASS): solo admin.
+            if not sesion.autorizado(u, sesion.ROLES_ADMIN):
+                return self._html(403, sesion.pagina_sin_permiso(u, "la configuracion de secretos"))
             return self._html(200, _pagina_config())
-        return self._html(200, _pagina_panel())
+        return self._html(200, _pagina_panel(usuario=u))
 
     def do_POST(self):  # noqa: N802
-        if not self._auth_ok():
-            return self._login()
-        n = int(self.headers.get("Content-Length", "0"))
-        datos = urllib.parse.parse_qs(self.rfile.read(n).decode()) if n else {}
+        ruta = self.path.split("?")[0].rstrip("/") or "/"
+        if ruta == "/login":
+            f = self._form()
+            usr = (f.get("usuario", [""])[0]).strip()
+            clave = f.get("clave", [""])[0]
+            if sesion.throttled(usr):
+                return self._html(429, sesion.pagina_login(
+                    "Ingreso · Monitor", "Monitor de operacion", "Demasiados intentos. Espera unos minutos."))
+            if usuarios.verificar(usr, clave):
+                sesion.exito(usr)
+                try:
+                    memoria.registrar_evento(usr, "login_monitor")
+                except Exception:  # noqa: BLE001
+                    pass
+                return self._redirect("/", cookie=SESIONES.set_cookie(SESIONES.nueva(usr), COOKIE_SEGURA))
+            sesion.fallo(usr)
+            return self._html(401, sesion.pagina_login(
+                "Ingreso · Monitor", "Monitor de operacion", "Usuario o clave incorrectos."))
+
+        u = self._sesion()
+        if not u:
+            return self._redirect("/login")
+        datos = self._form()
         if not _csrf_ok(datos):
             return self._html(403, b"<p>Formulario vencido o de otro sitio: recarga el panel e intenta de nuevo.</p>")
-        if self.path in ("/config", "/config/"):
+        if ruta == "/logout":
+            SESIONES.cerrar(self.headers)
+            return self._redirect("/login", cookie=SESIONES.borrar_cookie(COOKIE_SEGURA))
+        if ruta == "/config":
+            if not sesion.autorizado(u, sesion.ROLES_ADMIN):
+                return self._html(403, sesion.pagina_sin_permiso(u, "la configuracion de secretos"))
             for campo, clave in {"google_api_key": "GOOGLE_API_KEY", "api_key": "API_KEY", "smtp_pass": "SMTP_PASS"}.items():
                 val = (datos.get(campo, [""])[0] or "").strip()
                 if val:
                     ajustes.set(clave, val)
             return self._html(200, _pagina_config(guardado=True))
-        if self.path in ("/aprobar", "/aprobar/"):
+        if ruta == "/aprobar":
             idc = datos.get("id", [""])[0]
-            if not SUPERVISOR_USUARIO or not idc.isdigit():
-                return self._html(400, _pagina_panel("<div class=aviso>Falta SUPERVISOR_USUARIO o el N° de pedido.</div>"))
-            # el aprobador lo fija el servidor, nunca el formulario
-            aviso = _aprobar_via_gateway(idc, datos.get("aprobado", ["0"])[0] == "1", SUPERVISOR_USUARIO)
-            return self._html(200, _pagina_panel(aviso))
+            if not idc.isdigit():
+                return self._html(400, _pagina_panel("<div class=aviso>Falta el N° de pedido.</div>", usuario=u))
+            # El aprobador es el usuario CONECTADO, fijado por el servidor: nunca el formulario.
+            aviso = _aprobar_via_gateway(idc, datos.get("aprobado", ["0"])[0] == "1", u)
+            return self._html(200, _pagina_panel(aviso, usuario=u))
         return self._html(404, b"<p>no encontrado</p>")
 
     def log_message(self, *a):
@@ -255,7 +307,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    print(f"Monitor en http://{HOST}:{PORT} (login Basic Auth; / panel y /config)")
+    print(f"Monitor en http://{HOST}:{PORT} (login por sesion con los usuarios del sistema; / panel y /config)")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
 
 

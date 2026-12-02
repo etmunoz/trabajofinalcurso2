@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 2055
-# Última modificación: 20261130
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 
 """Almacén de usuarios del frontend web (login con sesión).
@@ -115,6 +115,58 @@ def resetear_clave(usuario: str, nueva: str) -> bool:
         cur = db.execute("UPDATE usuarios SET salt=%s, hash=%s, debe_cambiar=1, ts=%s WHERE usuario=%s",
                          (salt, _hash(nueva, salt), _ahora(), usuario))
         return cur.rowcount > 0
+
+
+ROLES = ("admin", "supervisor", "user")
+
+
+def existe(usuario: str) -> bool:
+    """Objetivo: decir si el usuario ya está en la tabla.
+    Entradas: usuario (str). Salida: bool."""
+    with almacen.conn(DDL, "usuarios") as db:
+        return db.execute("SELECT 1 AS x FROM usuarios WHERE usuario=%s", (usuario,)).fetchone() is not None
+
+
+def asegurar(usuario: str, clave: str, rol: str = "user", debe_cambiar: int = 0) -> bool:
+    """Objetivo: crear el usuario **sólo si no existe**, sin tocar la clave de uno que ya está.
+
+    Es la diferencia con `crear()`, que hace UPSERT y por lo tanto **reemplaza la clave**. Se usa
+    para dar de alta cuentas desde el entorno (`tools/usuarios_bootstrap.py`) sin arriesgar la
+    clave que alguien ya eligió: correrlo dos veces no cambia nada.
+
+    Entradas: usuario (str), clave (str), rol (str), debe_cambiar (int).
+    Salida: bool — True si lo creó, False si ya existía (y entonces no lo tocó)."""
+    if not usuario or not clave or existe(usuario):
+        return False
+    crear(usuario, clave, rol=rol, debe_cambiar=debe_cambiar)
+    return True
+
+
+def cambiar_rol(usuario: str, rol: str) -> bool:
+    """Objetivo: cambiar el rol de un usuario, sin tocar su clave.
+    Entradas: usuario (str), rol (str) uno de ROLES. Salida: bool — True si cambió algo.
+    Errores: devuelve False ante un rol desconocido, en vez de guardar basura."""
+    if rol not in ROLES:
+        return False
+    with almacen.conn(DDL, "usuarios") as db:
+        cur = db.execute("UPDATE usuarios SET rol=%s, ts=%s WHERE usuario=%s", (rol, _ahora(), usuario))
+        return cur.rowcount > 0
+
+
+def eliminar(usuario: str) -> bool:
+    """Objetivo: dar de baja un usuario. Entradas: usuario (str). Salida: bool — True si existía.
+    Nota: quien llama debe impedir que el último admin se borre a sí mismo (lo hace `admin.py`)."""
+    with almacen.conn(DDL, "usuarios") as db:
+        cur = db.execute("DELETE FROM usuarios WHERE usuario=%s", (usuario,))
+        return cur.rowcount > 0
+
+
+def admins() -> list[str]:
+    """Objetivo: los usuarios con rol admin, para no quedarse sin ninguno.
+    Salida: list[str] — nombres ordenados."""
+    with almacen.conn(DDL, "usuarios") as db:
+        return [x["usuario"] for x in db.execute(
+            "SELECT usuario FROM usuarios WHERE rol=%s ORDER BY usuario", ("admin",)).fetchall()]
 
 
 def listar() -> list[dict]:
