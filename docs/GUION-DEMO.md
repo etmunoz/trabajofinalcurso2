@@ -162,6 +162,27 @@ intención, ruta, herramientas, delegaciones, reglas aplicadas, modelo y duraci�
 
 **Nada es caja negra**: lo que el agente hizo, quedó escrito.
 
+## 9c · La traza: por qué pasó lo que pasó  *(criterio: observabilidad)*
+
+Tomá el `id de ejecución` de cualquier respuesta y abrilo en
+**`monitorsabores.etmk.cl/ejecucion?id=…`**. Sale su **línea de tiempo**: cada nodo y cada
+herramienta con sus milisegundos, en barras, y las llamadas a terceros de esa misma ejecución.
+
+Lo que conviene señalar, porque es el punto:
+
+> *"El total no sirve para mejorar nada. Acá se ve que de los 1900 ms, 1800 fueron `costear_menu`."*
+
+Y las otras tres vistas, en orden de impacto:
+
+- **`/lentitud`** — p50 y **p95** por paso. El promedio esconde la llamada de 9 s entre nueve de
+  400 ms; el p95 no.
+- **`/externos`** — los siete servicios que el sistema **no controla**, con % de error y último
+  error. Ahí se ve el MCP de Meteosource al 100 % de error y el propio cubriéndolo.
+- **`/auditoria`** — quién cambió qué, **incluidos los intentos rechazados**.
+
+Si hay tiempo, lo que más impresiona es `/ejecuciones?estado=error`: **antes esas ejecuciones no
+dejaban ninguna fila**. Ahora se ve en qué nodo se cortaron.
+
 ## 9b · Que el docente lo recorra él mismo  *(criterio: despliegue + observabilidad)*
 
 Hay un rol hecho para esto: **`lector`**. Entra a

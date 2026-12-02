@@ -108,6 +108,10 @@ Pruebas sin red ni secretos: `uv run pytest -q`. Eval versionado: `uv run python
 
 ### Acceso al servicio
 
+- **Observabilidad:** el monitor muestra la **línea de tiempo** de cada ejecución (qué nodo, qué
+  herramienta, cuántos ms, dónde se cortó), la **lentitud** con p50/p95, la **salud de los
+  servicios externos** con historia, y la **auditoría** de quién cambió qué.
+  Ver [ADR-0005](docs/decisiones/ADR-0005-observabilidad.md).
 - **Acceso:** los **tres** sitios usan la **misma tabla de usuarios**, y **ver y accionar son
   permisos distintos**: `admin` (los tres, con acciones) · `supervisor` (chat y monitor, aprueba) ·
   **`lector`** (ve el monitor y la administración **sin accionar**: el rol de revisión, para los

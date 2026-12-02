@@ -37,6 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from dotenv import load_dotenv  # noqa: E402
 
 from src.canales import sesion  # noqa: E402
+from src.observabilidad import traza  # noqa: E402
 from src.config import usuarios  # noqa: E402
 
 load_dotenv()
@@ -456,6 +457,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._redirect("/login", cookie=SESIONES.borrar_cookie(COOKIE_SEGURA))
         # Un lector recorre toda la administración y no ejecuta ninguna acción que cambie datos.
         if not self._puede_accionar(quien):
+            # El intento rechazado también se audita: un revisor que empuja la puerta es
+            # información, no ruido.
+            traza.registrar_auditoria(quien, "administracion", ruta_cruda, "",
+                                      "sin permiso para accionar", "rechazado")
             return self._responder(sesion.pagina_solo_lectura(quien, "la administracion"), 403)
         return self._post_autenticado(quien)
 
@@ -465,9 +470,15 @@ class Handler(BaseHTTPRequestHandler):
         ruta = urllib.parse.urlparse(self.path).path
         f = self._form()
         if not _csrf_ok(f):
+            traza.registrar_auditoria(quien, "administracion", ruta, "", "token CSRF invalido", "rechazado")
             return self._responder(_pagina(
                 "Formulario vencido",
                 "<p>El formulario vencio o viene de otro sitio. Recarga la pagina e intenta de nuevo.</p>"), 403)
+        # Se audita ANTES de ejecutar, con los valores sensibles tapados: si la acción revienta a
+        # mitad de camino, igual queda constancia de que alguien la intentó y con qué.
+        traza.registrar_auditoria(quien, "administracion", ruta,
+                                  f.get("usuario") or f.get("correo") or f.get("clave_cfg")
+                                  or f.get("nombre") or "", traza._sin_secretos(f))
         try:
             if ruta == "/destinatarios/add":
                 from src.memoria import bd  # noqa: PLC0415

@@ -183,6 +183,10 @@ tools meteorológicas.
 - **Redis** (`REDIS_URL`): índice RediSearch **`tfc2_catering_rag`** (vector store del RAG documental);
   el Redis del usuario en la VPS (**compartido**), con índice propio para aislar.
 - **Open-Meteo**: geocoding y pronóstico (clima real; sin key). **Primera** fuente de la cadena.
+- **Observabilidad** (ADR-0005): `src/observabilidad/traza.py` con las tablas `pasos`,
+  `externos` y `auditoria`; el visor son las vistas de `src/canales/vistas_traza.py`, servidas por
+  el monitor en `/ejecuciones`, `/ejecucion`, `/lentitud`, `/externos` y `/auditoria`.
+  Ver [ADR-0005](decisiones/ADR-0005-observabilidad.md).
 - **Usuarios de los tres sitios**: una **sola tabla** `usuarios` (PostgreSQL+InMem), con roles
   `admin` / `supervisor` / `user`; la maquinaria de sesión compartida está en
   [`src/canales/sesion.py`](../src/canales/sesion.py). Ver [ADR-0004](decisiones/ADR-0004-usuarios-unicos.md).
