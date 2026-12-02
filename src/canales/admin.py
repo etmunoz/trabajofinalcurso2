@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128
-# Última modificación: 20261128
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 """Backoffice de **administración** (stdlib http.server, Basic Auth) para editar/borrar/cambiar los
 datos configurables del sistema, vía la **misma capa de datos** que usa la app (así la migración a

@@ -3,7 +3,7 @@
 > **Objetivo:** Plan de la separación aislada para la **Tarea Final · Curso 2** ("Catering Sabores de Chile").
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 · **Última modificación:** 20261201
+> **Creación:** 20261128 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # PLAN — Trabajo Final Curso 2 ("Catering Sabores de Chile")

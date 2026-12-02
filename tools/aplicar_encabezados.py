@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 1746
-# Última modificación: 20261128
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 
 """Inserta/actualiza el encabezado de grupo en los archivos del repo (idempotente).
@@ -251,6 +251,33 @@ def _tiene_encabezado(cuerpo: str, markup: bool) -> bool:
     return fm is not None and any(ln.strip() == INI_HASH for ln in fm[0])
 
 
+HOY = datetime.now().strftime("%Y%m%d")
+
+
+def fecha_al_dia(path: Path) -> bool:
+    """Objetivo: decir si `Última modificación` del encabezado es de HOY.
+
+    Existe porque el chequeo de §4.1 verifica que los 6 campos **estén**, no que la fecha sea
+    cierta — y esa fecha se escribe a mano, así que se queda vieja sola. Pasó: nueve archivos
+    editados el 2026-12-02 declaraban el 2026-11-28 o el 01. Un encabezado que miente sobre su
+    propia fecha es peor que no tenerlo, porque invita a confiar en él.
+
+    Se aplica **solo a lo staged** (modo `--staged`, el del hook `pre-commit`): si el archivo está
+    en el commit, se está modificando hoy.
+
+    Entradas: path (Path). Salida: bool — True si está al día o si no se puede saber."""
+    try:
+        cabecera = "".join(path.read_text(encoding="utf-8").splitlines(keepends=True)[:14])
+    except Exception:  # noqa: BLE001 - binarios u otros ilegibles: no se juzga
+        return True
+    i = cabecera.find("Última modificación:")
+    if i < 0:
+        return True          # la ausencia del campo ya la reporta el chequeo de los 6 campos
+    # Se acepta cualquier formato que empiece con la fecha de hoy ('20261202', '20261202 1430'…).
+    resto = cabecera[i + len("Última modificación:"):].lstrip(" *:")
+    return resto[:8] == HOY
+
+
 def procesar(path: Path, check: bool) -> bool:
     """Objetivo: insertar/actualizar el encabezado de un archivo (o verificarlo con check).
     Entradas: path (Path), check (bool) solo verifica si True.
@@ -477,7 +504,7 @@ def main() -> int:
                   *a_mano, sep="\n  ")
         return 0
     objetivo = _staged() if solo_staged else list(iter_archivos())
-    faltan, n = [], 0
+    faltan, n, viejos = [], 0, []
     for path in objetivo:
         rel = path.relative_to(RAIZ).as_posix()
         if exento(rel):
@@ -486,6 +513,8 @@ def main() -> int:
         n += 1
         if check and not ok:
             faltan.append(rel)
+        elif check and solo_staged and not fecha_al_dia(path):
+            viejos.append(rel)
     if not solo_staged:
         faltan += _notebooks(check)
 
@@ -493,6 +522,12 @@ def main() -> int:
         if faltan:
             print("Encabezado ausente o incompleto (reglas §4.1 pide 6 campos):", *faltan, sep="\n  ")
             print("\n  Arréglalo con:  uv run python tools/aplicar_encabezados.py")
+            return 1
+        if viejos:
+            print(f"`Última modificación` no dice hoy ({HOY}) en archivos de este commit:",
+                  *viejos, sep="\n  ")
+            print("\n  Actualiza esa línea a mano en cada uno. Un encabezado que miente sobre su\n"
+                  "  propia fecha es peor que no tenerlo.")
             return 1
         print(f"OK · {n} archivos con los 6 campos del encabezado"
               f"{' (solo lo staged)' if solo_staged else ''}.")

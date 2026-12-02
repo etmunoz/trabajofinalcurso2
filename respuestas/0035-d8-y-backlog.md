@@ -152,6 +152,28 @@ que no dependa de una:
 > **rotá `GOOGLE_API_KEY`** en Google AI Studio y actualizala en el `.env` del Mac y en
 > `/etc/tfc2.env`. No es urgente —nadie más vio esa terminal— pero es lo correcto.
 
+## 6c · La fecha del encabezado, que mentía en nueve archivos
+
+El PM lo vio leyendo el documento: `MEJORAS_FUTURAS.md` decía *"Última modificación: 20261201"*
+después de que yo lo editara el 02. Revisados todos los archivos tocados hoy: **nueve** declaraban
+el 28-nov o el 01-dic.
+
+**No fue descuido aislado: nada lo verificaba.** El chequeo de §4.1 valida que los **6 campos
+estén**, no que la fecha sea cierta — y esa fecha se escribe a mano. Las reglas lo tenían anotado
+como hueco conocido (*"nada sella la fecha… puede mentir"*), y así se quedó.
+
+Cerrado: `tools/aplicar_encabezados.py --check --staged` —el modo del hook `pre-commit`— ahora
+**frena el commit si un archivo del commit no dice hoy**. Va solo en `--staged`, no en el barrido
+completo: si el archivo está en el commit se está modificando hoy, y ahí la regla es exacta; sobre
+la bitácora cerrada sería absurda.
+
+Lo primero que cazó fue **el propio archivo de la herramienta**, cuya fecha yo acababa de dejar
+vieja al editarlo. Y verificado al revés: con una fecha vieja a propósito en `PLAN.md`, el chequeo
+la reporta y bloquea.
+
+> Un encabezado que miente sobre su propia fecha es **peor** que no tenerlo, porque invita a
+> confiar en él.
+
 ## 6b · Nivel de estado (reglas §7)
 
 **3/3** para D8 y para el backlog: el `.env` está verificado (`backend` y base comprobados) y la

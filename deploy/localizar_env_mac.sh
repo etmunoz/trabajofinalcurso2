@@ -5,7 +5,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128 1900
-# Última modificación: 20261128 1900
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 #
 # El .env del clon vino de tarea_2_curso_2 y apunta TODO a ese proyecto (puertos ocupados, PG_DSN a la

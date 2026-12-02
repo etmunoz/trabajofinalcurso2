@@ -3,7 +3,7 @@
 > **Objetivo:** Decisión de arquitectura — memoria de corto plazo del agente de la capa FastAPI (checkpointer)  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261119 1030 · **Última modificación:** 20261201
+> **Creación:** 20261119 1030 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # ADR-0001 · Memoria de corto plazo del agente de la capa FastAPI (checkpointer)

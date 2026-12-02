@@ -3,7 +3,7 @@
 > **Objetivo:** Trabajo Final · Curso 2 ("Catering Sabores de Chile") — qué es, arquitectura, cómo correr local y probar  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261110 1514 · **Última modificación:** 20261130 2044
+> **Creación:** 20261110 1514 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # Trabajo Final · Curso 2 — "Catering Sabores de Chile"

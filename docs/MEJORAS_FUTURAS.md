@@ -3,7 +3,7 @@
 > **Objetivo:** Backlog de mejoras y decisiones pendientes (ampliaciones de la pauta + dudas abiertas)  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261118 1320 · **Última modificación:** 20261201
+> **Creación:** 20261118 1320 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # Mejoras futuras (backlog)
