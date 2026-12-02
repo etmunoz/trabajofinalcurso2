@@ -41,6 +41,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
 
+from src.observabilidad import traza
 from src.agente_catering import extraccion, prompts, registro, reglas
 from src.agente_catering import herramientas as H
 from src.coordinador import guardrails
@@ -238,12 +239,19 @@ def construir(modelos=None, checkpointer=None):
             args = dict(call.get("args") or {})
             if nombre in H.CON_ESTADO:
                 args["state"] = {"react": react + nuevos, "evento": e.get("evento", {})}
+            t_h = time.perf_counter()
             try:
                 salida = str(t.invoke(args)) if t else f"ERROR: herramienta desconocida «{nombre}»"
             except Exception as ex:  # noqa: BLE001 - el error vuelve al modelo como texto
                 salida = f"ERROR: {type(ex).__name__}: {str(ex)[:200]}"
+            ms = (time.perf_counter() - t_h) * 1000
             if salida.startswith("ERROR"):
                 fallos[nombre] = fallos.get(nombre, 0) + 1
+                # El error de la herramienta queda en la traza, no solo en el texto que ve el
+                # modelo: `fallos` vivía en el estado y nunca se guardaba.
+                traza.registrar(e.get("id_ejecucion", ""), nombre, "herramienta", ms, "error", salida[:400])
+            else:
+                traza.registrar(e.get("id_ejecucion", ""), nombre, "herramienta", ms)
             if nombre == "consultar_clima_evento":
                 d = H.json_o_none(salida)
                 if d:
@@ -363,7 +371,10 @@ def construir(modelos=None, checkpointer=None):
                 "cotizacion": {"id": idc, "total": cot["total"], "estado": desenlace}}
 
     def registrar_ejecucion(e: Estado) -> dict:
-        idx = registro.nuevo_id_ejecucion()
+        # El id lo pone el gateway antes de invocar, para que la fila exista desde el principio y
+        # los pasos puedan colgarse de ella. Si falta (p. ej. una invocación directa en pruebas),
+        # se genera acá.
+        idx = e.get("id_ejecucion") or registro.nuevo_id_ejecucion()
         react = e.get("react", [])
         tools = [m.name for m in react if isinstance(m, ToolMessage)]
         tools += [r.split(":", 1)[1] for r in e.get("ruta", []) if r.startswith("completado:")]
@@ -377,7 +388,12 @@ def construir(modelos=None, checkpointer=None):
             "delegaciones": [f"{d.get('delegacion')}: {d.get('fuente')}" for d in e.get("delegaciones", [])],
             "reglas_clima": reglas_clima, "modelo_usado": e.get("modelo_usado", ""),
             "desenlace": (e.get("desenlace") or "ok") + (f" ({e['parada']})" if e.get("parada") else ""),
-            "duracion_ms": int((time.time() - e.get("t0", time.time())) * 1000), "pregunta": e.get("pregunta", "")[:500]})
+            "duracion_ms": int((time.time() - e.get("t0", time.time())) * 1000),
+            "pregunta": e.get("pregunta", "")[:500], "estado": "terminada"})
+        # El contador de pasos NO se cierra acá: este nodo todavía tiene que anotarse a sí mismo,
+        # y después corre `guardia_salida`. Cerrarlo aquí reiniciaba el orden en 1, los dos últimos
+        # pasos chocaban con la clave primaria y se perdían en silencio (lo cazó una prueba de
+        # integración). Lo cierra el gateway, que es el dueño del ciclo de vida.
         return {"id_ejecucion": idx, "ruta": e["ruta"] + ["registrar_ejecucion"]}
 
     def guardia_salida(e: Estado) -> dict:
@@ -406,9 +422,12 @@ def construir(modelos=None, checkpointer=None):
         return fin_react(e) if e.get("parada") else "react_modelo"
 
     g = StateGraph(Estado)
+    # Cada nodo va envuelto: anota su paso en la traza con cuánto tardó y, si lanza, con el error
+    # —y vuelve a lanzar, para no cambiar el comportamiento del grafo—. Un solo lugar, en vez de
+    # instrumentar doce nodos a mano.
     for n in (guardia_entrada, clasificar, respuesta_limite, extraer_datos, validar_limites, react_modelo,
               herramientas, armar_cotizacion, responder_consulta, flujo_pedido, registrar_ejecucion, guardia_salida):
-        g.add_node(n.__name__, n)
+        g.add_node(n.__name__, traza.cronometrar(n))
     g.add_edge(START, "guardia_entrada")
     g.add_conditional_edges("guardia_entrada", tras_entrada, {"ok": "clasificar", "bloqueado": "registrar_ejecucion"})
     g.add_conditional_edges("clasificar", tras_router)

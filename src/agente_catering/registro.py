@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 """Tablas `cotizaciones` (borrador → pendiente_aprobacion → confirmado/rechazado) y `ejecuciones`
 (qué flujo corrió y cómo terminó: pauta, criterio Despliegue). Usa `src/config/almacen.conn`
@@ -24,7 +24,17 @@ DDL = [
     "version INTEGER DEFAULT 1, ts TEXT)",
     "CREATE TABLE IF NOT EXISTS ejecuciones (id TEXT PRIMARY KEY, ts TEXT, usuario TEXT, rol TEXT, "
     "hilo TEXT, intencion TEXT, ruta TEXT, herramientas TEXT, delegaciones TEXT, reglas_clima TEXT, "
-    "modelo_usado TEXT, desenlace TEXT, duracion_ms INTEGER, pregunta TEXT)",
+    "modelo_usado TEXT, desenlace TEXT, duracion_ms INTEGER, pregunta TEXT, "
+    "estado TEXT DEFAULT 'terminada', error TEXT, ts_fin TEXT)",
+]
+# Columnas añadidas el 2026-12-02 para que una ejecución que NO termina deje rastro. La tabla ya
+# tiene datos en producción, así que el CREATE de arriba no las agrega: eso lo hace esta migración.
+# Va por `almacen.migrar`, no por el DDL de `conn()`, porque ahí un ALTER que no aplica mandaría el
+# almacén entero a InMem en silencio (ver el docstring de `migrar`).
+MIGRACIONES = [
+    "ALTER TABLE ejecuciones ADD COLUMN IF NOT EXISTS estado TEXT DEFAULT 'terminada'",
+    "ALTER TABLE ejecuciones ADD COLUMN IF NOT EXISTS error TEXT",
+    "ALTER TABLE ejecuciones ADD COLUMN IF NOT EXISTS ts_fin TEXT",
 ]
 _FIRMA = "catering_v1"
 
@@ -34,6 +44,7 @@ def _ahora() -> str:
 
 
 def _db():
+    almacen.migrar(MIGRACIONES, _FIRMA)
     return almacen.conn(DDL, _FIRMA)
 
 
@@ -44,20 +55,82 @@ def nuevo_id_ejecucion() -> str:
     return datetime.now(ZoneInfo("America/Santiago")).strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:12]
 
 
-def registrar_ejecucion(fila: dict) -> str:
-    """Objetivo: guardar una ejecución. Entrada: dict con las columnas de `ejecuciones` (listas como
-    listas). Salida: el id. No lanza: si la BD falla, el flujo igual responde (se pierde solo el registro)."""
-    f = {k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v) for k, v in fila.items()}
-    f.setdefault("ts", _ahora())
-    cols = ["id", "ts", "usuario", "rol", "hilo", "intencion", "ruta", "herramientas", "delegaciones",
-            "reglas_clima", "modelo_usado", "desenlace", "duracion_ms", "pregunta"]
+_COLS = ("id", "ts", "usuario", "rol", "hilo", "intencion", "ruta", "herramientas", "delegaciones",
+         "reglas_clima", "modelo_usado", "desenlace", "duracion_ms", "pregunta", "estado", "error",
+         "ts_fin")
+
+
+def abrir_ejecucion(id_: str, usuario: str, rol: str, hilo: str, pregunta: str) -> str:
+    """Objetivo: dejar constancia de que una ejecución **empezó**, antes de que corra nada.
+
+    Es lo que hace visible una ejecución que se cae o se queda pegada: hasta ahora la fila se
+    escribía en un nodo del **final** del grafo, así que una excepción en medio no dejaba ninguna
+    fila y justo esas son las que hay que investigar.
+
+    Queda en `estado='en_curso'`; `registrar_ejecucion` la completa al terminar y `marcar_error` la
+    cierra si algo lanzó. Entradas: id_, usuario, rol, hilo, pregunta. Salida: str — el id.
+    Errores: no lanza. Perder el registro no puede costar la respuesta."""
     try:
         with _db() as db:
-            db.execute(f"INSERT INTO ejecuciones ({','.join(cols)}) VALUES ({','.join(['%s'] * len(cols))})",
+            db.execute("INSERT INTO ejecuciones (id, ts, usuario, rol, hilo, pregunta, estado, "
+                       "desenlace, ruta) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                       "ON CONFLICT (id) DO NOTHING",
+                       (id_, _ahora(), usuario, rol, hilo, (pregunta or "")[:500], "en_curso",
+                        "en_curso", json.dumps([], ensure_ascii=False)))
+    except Exception as e:  # noqa: BLE001
+        print(f"[catering] no se pudo abrir la ejecución ({type(e).__name__})")
+    return id_
+
+
+def registrar_ejecucion(fila: dict) -> str:
+    """Objetivo: guardar una ejecución terminada. Si ya se había **abierto** (lo normal), completa
+    esa misma fila en vez de insertar otra.
+    Entrada: dict con las columnas de `ejecuciones` (listas como listas).
+    Salida: el id. No lanza: si la BD falla, el flujo igual responde (se pierde solo el registro)."""
+    f = {k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v) for k, v in fila.items()}
+    f.setdefault("ts", _ahora())
+    f.setdefault("estado", "terminada")
+    f.setdefault("ts_fin", _ahora())
+    cols = [c for c in _COLS if c in f]
+    actualiza = ", ".join(f"{c}=excluded.{c}" for c in cols if c != "id")
+    try:
+        with _db() as db:
+            db.execute(f"INSERT INTO ejecuciones ({','.join(cols)}) "
+                       f"VALUES ({','.join(['%s'] * len(cols))}) "
+                       f"ON CONFLICT (id) DO UPDATE SET {actualiza}",
                        tuple(f.get(c) for c in cols))
     except Exception as e:  # noqa: BLE001
         print(f"[catering] no se pudo registrar la ejecución ({type(e).__name__})")
     return f["id"]
+
+
+def marcar_error(id_: str, error: str, paso: str = "") -> None:
+    """Objetivo: cerrar una ejecución que **lanzó**, para que no quede como «en curso» para siempre.
+    Entradas: id_ (str), error (str) tipo y mensaje, paso (str) dónde se cortó, si se sabe.
+    Salida: None. Errores: no lanza."""
+    try:
+        with _db() as db:
+            db.execute("UPDATE ejecuciones SET estado=%s, desenlace=%s, error=%s, ts_fin=%s WHERE id=%s",
+                       ("error", f"error en {paso}" if paso else "error", (error or "")[:500],
+                        _ahora(), id_))
+    except Exception as e:  # noqa: BLE001
+        print(f"[catering] no se pudo marcar el error de la ejecución ({type(e).__name__})")
+
+
+def en_curso(minutos: int = 10) -> list[dict]:
+    """Objetivo: las ejecuciones que **nunca cerraron**: se pegaron, o el proceso murió en medio.
+    Son invisibles de otra forma, y son las que explican un "se quedó cargando".
+    Entradas: minutos (int) desde cuándo se considera colgada. Salida: list[dict]."""
+    from datetime import timedelta  # noqa: PLC0415
+
+    corte = (datetime.now(ZoneInfo("America/Santiago")) - timedelta(minutes=minutos)).isoformat(timespec="seconds")
+    try:
+        with _db() as db:
+            filas = db.execute("SELECT * FROM ejecuciones WHERE estado=%s AND ts < %s ORDER BY ts DESC",
+                               ("en_curso", corte)).fetchall()
+        return [_decod(dict(x), ("ruta", "herramientas", "delegaciones", "reglas_clima")) for x in filas]
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def _decod(fila: dict, campos: tuple[str, ...]) -> dict:

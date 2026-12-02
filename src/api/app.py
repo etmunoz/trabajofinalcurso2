@@ -123,6 +123,7 @@ def consulta(c: Consulta, x_usuario: str | None = Header(default=None, alias="X-
     Salida: {sesion, respuesta, id_ejecucion, intencion, desenlace, ruta, elegido, motivo, origen}."""
     from langchain_core.messages import HumanMessage  # noqa: PLC0415
 
+    from src.agente_catering import registro  # noqa: PLC0415
     from src.agente_catering.graph import obtener_grafo  # noqa: PLC0415
     from src.config import usuarios  # noqa: PLC0415
     from src.memoria import bd as memoria  # noqa: PLC0415
@@ -138,15 +139,31 @@ def consulta(c: Consulta, x_usuario: str | None = Header(default=None, alias="X-
         memoria.guardar_mensaje(hilo, "usuario", c.pregunta)
     except Exception:  # noqa: BLE001
         pass
+    # El id se crea ACÁ, antes de invocar, y la fila de `ejecuciones` se abre en `en_curso`. Así:
+    # (1) los pasos de la traza pueden colgarse de ella desde el primer nodo, y (2) si el grafo
+    # lanza, hay una fila que decir dónde se cortó. Antes el id nacía en un nodo del final, así que
+    # una excepción en medio no dejaba ningún rastro.
+    idx = registro.nuevo_id_ejecucion()
+    registro.abrir_ejecucion(idx, usuario, rol, hilo, c.pregunta)
     try:
         res = obtener_grafo().invoke(
-            {"messages": [HumanMessage(content=c.pregunta)], "usuario": usuario, "rol": rol, "hilo": hilo},
+            {"messages": [HumanMessage(content=c.pregunta)], "usuario": usuario, "rol": rol,
+             "hilo": hilo, "id_ejecucion": idx},
             {"configurable": {"thread_id": hilo}, "recursion_limit": 40})
     except Exception as e:  # noqa: BLE001 - el grafo ya degrada internamente; esto es el último muro
+        from src.observabilidad import traza  # noqa: PLC0415
+
+        ultimo = next((p["nombre"] for p in reversed(traza.pasos_de(idx))), "")
+        registro.marcar_error(idx, f"{type(e).__name__}: {e}", ultimo)
+        traza.cerrar(idx)
         print(f"[gateway] error en agente_catering: {type(e).__name__}: {e}")
         return {"sesion": sesion, "error": "interno", "elegido": None, "motivo": None, "origen": "error",
-                "ruta": [], "id_ejecucion": None, "intencion": None, "desenlace": "error",
-                "respuesta": "Ocurrió un error procesando la consulta. Intenta nuevamente."}
+                "ruta": [], "id_ejecucion": idx, "intencion": None, "desenlace": "error",
+                "respuesta": "Ocurrió un error procesando la consulta. Intenta nuevamente. "
+                             f"🧾 id de ejecución: {idx}"}
+    from src.observabilidad import traza as _traza  # noqa: PLC0415
+
+    _traza.cerrar(idx)   # el ciclo de vida de la ejecución termina acá, no dentro de un nodo
     if "respaldo" not in (res.get("modelo_usado") or "") and "ninguno" not in (res.get("modelo_usado") or ""):
         estado.set_gemini(True, "ok")
     respuesta = res.get("respuesta") or ""
