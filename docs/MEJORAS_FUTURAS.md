@@ -23,11 +23,17 @@
 > | Una sola fuente de clima | ✅ dos fuentes | ADR-0003 |
 > | Credencial compartida entre monitor y administración | ✅ una tabla de usuarios con roles | ADR-0004 |
 > | Sin forma de saber qué está lento ni dónde se pega | ✅ traza, salud externa, visor y auditoría | ADR-0005 |
+> | **Canal de voz** sin evidencia grabada | ✅ cuatro grabaciones, con fotogramas y transcripciones | registro 0039 |
+> | Cuatro defectos del canal de voz (Markdown hablado, «dólares», id recitado, «Pirque Y») | ✅ arreglados, desplegados y en servicio | PR #24, registro 0039 |
 >
-> **Lo que sigue realmente abierto es corto:** la **reserva de observabilidad** (+0,5, nunca
-> prometida para la nota), los **manuales del núcleo**, la **seguridad formal** (modelo de amenaza y
-> matriz de autorización — los controles existen y están probados; falta el documento), la **poda
-> automática** de la traza y los ítems de §A/§D que siguen marcados como tales.
+> **Lo que sigue realmente abierto es corto:** los **manuales del núcleo**, la **seguridad formal**
+> (modelo de amenaza y matriz de autorización — los controles existen y están probados; falta el
+> documento), la **poda automática** de la traza (`traza.podar()` existe; **nadie la llama**), el
+> **ruteo a `modificar`** de §D.4 y los ítems de §A/§D que siguen marcados como tales.
+>
+> *(La observabilidad salió de esta lista el 2026-12-02: dejó de ser una reserva y es la sexta
+> ampliación declarada — ver §B. Estaba cerrada ahí y abierta acá, que es justo lo que este
+> documento no debe hacer.)*
 >
 > **Si un ítem dice "evaluar si…", escribe la evaluación cuando la hagas.** Dejarlo como pregunta
 > hace que meses después nadie sepa si es un hueco o una decisión.
@@ -63,7 +69,7 @@ actualizar [`ARQUITECTURA.md`](ARQUITECTURA.md) en el mismo commit (reglas §10)
 
 El aislamiento respecto de `tarea_2_curso_2` está completo: `langgraph.json` y `src/fichas.py` con los
 **4** agentes conservados, el default de `A2A_GRAFOS_LOCALES` en `src/coordinador/catalogo.py` corregido,
-y la suite en verde (`pytest -q` → **191 passed, 10 skipped** el 2026-11-28; hoy va en **310**).
+y la suite en verde (`pytest -q` → **191 passed, 10 skipped** el 2026-11-28; hoy va en **462**).
 
 Lo que queda de esta línea, menor:
 
