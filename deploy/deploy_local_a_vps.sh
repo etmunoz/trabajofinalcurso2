@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile" (aislado de t2c2-* y recetario-*).
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128 1509
-# Última modificación: 20261128 1609
+# Última modificación: 20261202 1609
 # --8<-- fin-encabezado-grupo
 #!/usr/bin/env bash
 # Despliega el codigo del repo local a la VPS (web6). NO sube secretos (.env), BD ni la bitacora.
@@ -19,6 +19,8 @@ rsync -az \
   --exclude "CREDENCIALES.txt" --exclude "CLAVE-COORDINADOR.txt" \
   --exclude "prompts_ejecutados" --exclude "respuestas" --exclude "evidencias" \
   --exclude ".langgraph_api" --exclude ".pytest_cache" \
+  --exclude "work" --exclude "pruebas_de_voz" \
+  --exclude "*.mov" --exclude "*.mp4" --exclude "*.m4a" --exclude "*.wav" \
   -e "ssh -o BatchMode=yes" "$RAIZ/" "$DEST"
 echo "OK · codigo desplegado a la VPS."
 echo "Reinicia los servicios afectados, por ejemplo:"
