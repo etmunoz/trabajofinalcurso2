@@ -1,0 +1,25 @@
+# Prueba_04_CotizacionExitosa.mov · duracion 02:17 · idioma es · modelo medium
+
+[00:00] 3 de diciembre 100 personas en la comuna de Pirque y al aire libre
+[00:07] Codización número 28, V1, punto centrado borrador evento, 2026-12-03, punto centrado
+[00:28] Pirke y punto centrado 100 personas, punto centrado al aire libre menú, punto centrado
+[00:33] empanadas del pino chilena fondo 90 mil 167 dólares punto tentado pastel de
+[00:39] choclo chilena fondo 224 mil 400 dólares punto
+[00:43] tentado leche asada chilena postre 44 mil 333 dólares subtotales
+[00:49] chilena 358 mil 900 dólares logística punto tentado
+[00:55] gartones por 7 315 mil dólares punto tentado barriga por 10
+[00:59] ciento cincuenta mil dólares punto centrado traslado por uno sesenta mil
+[01:03] dólares punto centrado todo por cien doscientos cincuenta mil dólares de
+[01:07] tres punto centrado está tion río por uno ochenta mil dólares de tres
+[01:12] condición climática fuente agente meteorología vía a dos a nublado
+[01:16] diecisiete punto ocho treinta y uno punto un grado telsius lluvia cero
+[01:21] punto cero milímetros cero por ciento de tres calor treinta y uno punto un
+[01:25] grado Celsius. Solvo de vestibles por 1,5 y platos sensibles al calor solo con estación
+[01:31] refrigerada. Alérgenos, gluten, huevo, lácteos total un millón doscientos trece mil novecientos
+[01:37] dólares punto centrado por persona doce mil ciento treinta y nueve dólares nota del
+[01:41] asistente. Se seleccionó un menú chileno tradicional de tres tiempos, verificando que
+[01:46] cumpliera con todas las restricciones del evento. Luego se consultó el pronóstico
+[01:51] meteorológico para la comuna, aplicando la regla de calor extremo C3 para incorporar
+[01:56] tolgo y estación de frío. Finalmente, se calculó la logística completa incluyendo
+[02:01] garzones, varilla, traslado y los elementos adicionales requeridos por el clima.
+[02:06] Recibo. Fin de ejecución. 20.261.202.003215BD0B4F1BC949

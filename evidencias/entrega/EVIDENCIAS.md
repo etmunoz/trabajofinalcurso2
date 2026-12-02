@@ -27,10 +27,12 @@ Hay dos niveles y se distinguen siempre:
   Batería adversa: `tools/qa_adversa.py` (23 casos, registro 0020).
 - **Estado al 2026-12-01 (lo que un auditor ve si entra hoy)** — el camino MCP quedó **operativo
   por el servidor propio** (ADR-0002), el **correo** quedó verificado de punta a punta y el
-  pronóstico tiene **dos fuentes** (ADR-0003). Lo que sigue **sin evidencia** es **uno solo**: el
-  canal de **voz**. Está dicho sin rodeos al final, en §Estado operativo.
+  pronóstico tiene **dos fuentes** (ADR-0003). El canal de **voz**, que era lo último sin
+  evidencia, quedó grabado el 2026-12-02 ([0039](../0039-canal-de-voz/EVIDENCIAS.md)). Lo que
+  sigue sin funcionar es **uno solo**: el MCP de Meteosource, por su clave. Está dicho sin rodeos
+  al final, en §Estado operativo.
 
-Pruebas automáticas **hoy en `main`**: `env -u PG_DSN uv run pytest -q` → **310 passed, 10 skipped**
+Pruebas automáticas **hoy en `main`**: `env -u PG_DSN uv run pytest -q` → **462 passed, 10 skipped**
 · eval versionado offline → **26/26** ([`11_control_eval/`](11_control_eval/)). La suite corre en
 **GitHub Actions** en cada PR (jobs «Pruebas (offline)» y «Escaneo de secretos»), y un hook
 `pre-push` la corre antes de cada push.
@@ -95,25 +97,29 @@ comprobó **llamando al sistema en producción**, no leyendo el código:
 | **Memoria persistente** (PostgreSQL) | ✅ **operativo** | N° 4 → reinicio → v2 ([0019](../0019-pr-3/EVIDENCIAS.md)); no se re-verifica porque exige escribir datos |
 | Aprobación humana + eval | ✅ **operativo** · eval **26/26** | [0019](../0019-pr-3/EVIDENCIAS.md) + [`11_control_eval/`](11_control_eval/) |
 | **Correo** a la allowlist (E10) | ✅ **operativo y recibido** | [`../0023-cierre/01-correo-e10.txt`](../0023-cierre/01-correo-e10.txt) |
-| **Canal de voz** (`/voz`) | ⚠️ **desplegado y servido, SIN evidencia grabada** | — |
+| **Canal de voz** (`/voz`) | ✅ **operativo, con cuatro grabaciones** | [0039](../0039-canal-de-voz/EVIDENCIAS.md) — fotogramas y transcripciones |
 | **MCP de Meteosource** | ❌ **no entrega datos**: su clave está rechazada | traza en [`09_mcp/01-mcp-propio-en-vivo.txt`](09_mcp/01-mcp-propio-en-vivo.txt) |
 
-### Las dos cosas que NO están, dichas sin adornos
+### La voz, que era lo que faltaba, ya está grabada
 
-**1 · La voz no tiene evidencia — y NO la pide la pauta.** Verificado contra
-`docs/Pauta_tarea_final_Curso_2.pdf` el 2026-12-02: las palabras «voz», «audio», «grabación» y
-«micrófono» **no aparecen ni una vez** en las cuatro páginas. La exigencia sale de nuestro propio
-`REQ-ALC-03`, marcado **[D] Decidido por el grupo**.
+Gustavo Reyes grabó **cuatro sesiones** el 2026-12-02 hablándole al sistema en producción
+([0039](../0039-canal-de-voz/EVIDENCIAS.md)). Conviene saber dos cosas sobre esa evidencia.
 
-El canal existe, está desplegado y se sirve en `https://sabores.etmk.cl/voz`; lo que falta es la
-grabación, que no se puede generar por software
-([`../../docs/EVIDENCIA-DE-VOZ.md`](../../docs/EVIDENCIA-DE-VOZ.md)).
+**La pauta nunca la pidió.** Verificado contra `docs/Pauta_tarea_final_Curso_2.pdf` el 2026-12-02:
+las palabras «voz», «audio», «grabación» y «micrófono» **no aparecen ni una vez** en las cuatro
+páginas. La exigencia sale de nuestro propio `REQ-ALC-03`, marcado **[D] Decidido por el grupo**.
+Era un compromiso con nosotros mismos, no con el docente.
 
-**Qué significa para la nota: nada.** Lo que la pauta manda verificar antes de entregar son seis
-cosas —dos recorridos, ReAct, A2A, seguridad, fallo controlado y servicio desplegado— y las seis
-están demostradas. La voz es un compromiso con nosotros mismos, no con el docente.
+**Y sirvió para más que cumplirlo.** Las grabaciones destaparon **cuatro defectos** que ninguna
+prueba automática veía, porque las tres primeras son de lo que el usuario *oye* y la cuarta solo
+aparece cuando se dicta sin puntuación: el Markdown se mostraba y se leía crudo, el «$» se
+pronunciaba «dólares», el id de ejecución se recitaba dígito por dígito, y la comuna quedaba
+escrita «Pirque Y» porque el extractor se comía la conjunción. Los cuatro están arreglados y con
+prueba de regresión. Esa es la lección: **una evidencia que no se mira no es una evidencia.**
 
-**2 · Meteosource no funciona, y se decidió no depender de que funcione.** Su clave está
+### La única cosa que NO funciona, dicha sin adornos
+
+**Meteosource no funciona, y se decidió no depender de que funcione.** Su clave está
 rechazada (el token configurado es el texto de ejemplo). En vez de esperar una clave de un
 tercero, se construyó un **servidor MCP propio** (ADR-0002) que habla el mismo protocolo sin
 credencial ajena. Resultado: **la ampliación de MCP está demostrada**, y la degradación del MCP

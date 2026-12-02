@@ -440,11 +440,26 @@ def _notebooks(check: bool) -> list[str]:
     return faltan
 
 
+def _del_repositorio() -> set[Path] | None:
+    """Objetivo: los archivos que git considera parte del repositorio —versionados o nuevos sin
+    ignorar—, para no exigirle encabezado a lo que `.gitignore` ya excluye. Recorrer el disco a
+    secas hacía que `--check` reclamara por material en bruto de `work/`, que nunca se commitea.
+    Entradas: ninguna. Salida: set[Path] absolutos, o None si esto no es un repositorio git."""
+    r = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+                       capture_output=True, text=True, cwd=RAIZ)
+    if r.returncode != 0:
+        return None            # sin git no se puede saber qué se ignora: se revisa todo
+    return {RAIZ / rel for rel in r.stdout.split("\0") if rel}
+
+
 def iter_archivos():
     """Objetivo: iterar los archivos del repo que admiten encabezado de almohadilla/markup.
     Entradas: ninguna. Salida: generador de Path."""
+    del_repo = _del_repositorio()
     for path in sorted(RAIZ.rglob("*")):
         if not path.is_file() or any(d in path.parts for d in EXCLUIR_DIR):
+            continue
+        if del_repo is not None and path not in del_repo:
             continue
         if path.name in EXCLUIR_NOMBRE or path.suffix.lower() in EXCLUIR_EXT:
             continue
