@@ -64,6 +64,10 @@ DDL = [
     # `AUTOINCREMENT` se escriben distinto en PostgreSQL y SQLite, y este módulo corre en los dos.
     "CREATE TABLE IF NOT EXISTS externos (id TEXT PRIMARY KEY, ts TEXT, servicio TEXT, "
     "operacion TEXT, ms INTEGER, resultado TEXT, codigo TEXT, detalle TEXT, id_ejecucion TEXT)",
+    # Quién cambió qué, en el monitor y en la administración. Hasta ahora esas dos apps hacían CRUD
+    # de usuarios, allowlist, catálogo y secretos sin dejar rastro de quién lo había hecho.
+    "CREATE TABLE IF NOT EXISTS auditoria (id TEXT PRIMARY KEY, ts TEXT, usuario TEXT, sitio TEXT, "
+    "accion TEXT, objeto TEXT, detalle TEXT, resultado TEXT)",
 ]
 
 # Servicios que el sistema no controla. Se nombran acá para que el visor no dependa de lo que
@@ -123,6 +127,55 @@ def registrar(id_ejecucion: str, nombre: str, tipo: str, ms: int,
                         (detalle or "")[:MAX_DETALLE], _ahora()))
     except Exception:  # noqa: BLE001 - la traza es un medio, no el fin
         pass
+
+
+# --- auditoría: quién cambió qué ----------------------------------------------------------------
+# Campos de formulario cuyo VALOR nunca se guarda. La auditoría dice que alguien cambió la clave de
+# alguien; decir cuál la convertiría en el peor lugar del sistema.
+_NO_GUARDAR = ("clave", "pass", "nueva", "valor", "token", "secret", "key")
+
+
+def _sin_secretos(datos: dict) -> str:
+    """Objetivo: resumir un formulario para la auditoría, tapando los valores sensibles.
+    Entradas: datos (dict) el formulario. Salida: str — 'campo=valor' separados por coma."""
+    partes = []
+    for k, v in (datos or {}).items():
+        if k == "csrf":
+            continue
+        oculto = any(m in k.lower() for m in _NO_GUARDAR)
+        partes.append(f"{k}=(oculto)" if oculto else f"{k}={str(v)[:60]}")
+    return ", ".join(partes)
+
+
+def registrar_auditoria(usuario: str, sitio: str, accion: str, objeto: str = "",
+                        detalle: str = "", resultado: str = "ok") -> None:
+    """Objetivo: anotar una acción que **cambia datos**, con quién la hizo.
+    Entradas: usuario (str) quién; sitio ('administracion'|'monitor'); accion (str) la ruta o el
+    verbo; objeto (str) sobre qué; detalle (str) **sin secretos**; resultado ('ok'|'rechazado').
+    Salida: None. Errores: no lanza."""
+    try:
+        with almacen.conn(DDL, _FIRMA) as db:
+            db.execute("INSERT INTO auditoria (id, ts, usuario, sitio, accion, objeto, detalle, "
+                       "resultado) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                       (uuid.uuid4().hex, _ahora(), usuario, sitio, accion, str(objeto)[:120],
+                        (detalle or "")[:MAX_DETALLE], resultado))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def auditoria(n: int = 60, usuario: str = "") -> list[dict]:
+    """Objetivo: el historial de cambios, lo más reciente primero.
+    Entradas: n (int); usuario (str) filtro opcional. Salida: list[dict]."""
+    try:
+        with almacen.conn(DDL, _FIRMA) as db:
+            if usuario:
+                cur = db.execute("SELECT * FROM auditoria WHERE usuario=%s ORDER BY ts DESC LIMIT %s",
+                                 (usuario, int(n)))
+            else:
+                cur = db.execute("SELECT * FROM auditoria ORDER BY ts DESC LIMIT %s", (int(n),))
+            return [dict(x) for x in cur.fetchall()]
+    except Exception:  # noqa: BLE001
+        return []
 
 
 # --- servicios externos -------------------------------------------------------------------------
@@ -319,6 +372,8 @@ def podar(dias: int = 14) -> int:
     borradas = 0
     try:
         with almacen.conn(DDL, _FIRMA) as db:
+            # `auditoria` queda fuera a propósito: el detalle de una ejecución de hace un mes ya
+            # no sirve para mejorar nada, pero "quién cambió la allowlist" no caduca.
             for tabla in ("pasos", "externos"):
                 cur = db.execute(f"DELETE FROM {tabla} WHERE ts < %s", (limite,))  # noqa: S608
                 if cur.rowcount and cur.rowcount > 0:

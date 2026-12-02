@@ -37,6 +37,8 @@ import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from src.canales import sesion
+from src.canales import vistas_traza as vistas
+from src.observabilidad import traza
 from src.config import ajustes, estado, usuarios
 from src.memoria import bd as memoria
 
@@ -168,14 +170,34 @@ def _aprobar_via_gateway(idc: str, aprobado: bool, supervisor: str) -> str:
     return f"<div class=aviso>{_html.escape(txt)}</div>"
 
 
+def _pagina_obs(titulo: str, cuerpo: str, usuario: str = "", puede_accionar: bool = True) -> bytes:
+    """Objetivo: enmarcar una vista de observabilidad con el encabezado y el estilo del monitor, en
+    vez de tener dos plantillas que mantener.
+    Entradas: titulo (str), cuerpo (str) HTML de la vista, usuario (str), puede_accionar (bool).
+    Salida: bytes — la página."""
+    marca = "" if puede_accionar else " <span class=nota style='padding:2px 8px'>solo lectura</span>"
+    return (f"<!doctype html><html lang=es><head><meta charset=utf-8>"
+            f"<meta name=viewport content='width=device-width,initial-scale=1'>"
+            f"<title>{_html.escape(titulo)} &middot; Monitor</title>{_ESTILO}{vistas.ESTILO}</head><body>"
+            f"<h1>{_html.escape(titulo)} &mdash; Catering Sabores de Chile</h1>"
+            f'<p><a href=".">&larr; Panel</a> &middot; <a href="ejecuciones">Ejecuciones</a>'
+            f' &middot; <a href="lentitud">Lentitud</a> &middot; <a href="externos">Externos</a>'
+            f' &middot; <a href="auditoria">Auditoría</a> &middot; '
+            f'<span class=sub>sesion: <b>{_html.escape(usuario)}</b></span>{marca}</p>'
+            f"<main>{cuerpo}</main>"
+            f'<p class=foot>Observabilidad del agente &middot; la traza se poda sola; la auditoría no.</p>'
+            f"</body></html>").encode()
+
+
 def _pagina_panel(aviso: str = "", usuario: str = "", puede_accionar: bool = True) -> bytes:
     r = memoria.resumen_accesos()
     dest = memoria.listar_destinatarios(solo_activos=False)
     html = f"""<!doctype html><html lang=es><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>Monitor &middot; Sabores de Chile</title>{_ESTILO}</head><body>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Monitor &middot; Sabores de Chile</title>{_ESTILO}{vistas.ESTILO}</head><body>
 <h1>Monitor de operacion &mdash; Catering Sabores de Chile</h1>
 <p>{'<a href="config">&#9881; Configuracion (claves por web)</a> &middot; ' if puede_accionar else ''}<span class=nota>sesion: <b>{_html.escape(usuario)}</b>{'' if puede_accionar else ' (solo lectura)'}</span> &middot; <form method=post action="logout" style="display:inline">{_campo_csrf()}<button style="padding:2px 8px;font-size:12px">Salir</button></form></p>
 {_banner_gemini()}
+{vistas.resumen()}
 <div class=cards>
   <div class=card>Accesos<b>{r['total']}</b></div>
   <div class=card>Permitidos<b class=ok>{r['permitido']}</b></div>
@@ -272,7 +294,24 @@ class Handler(BaseHTTPRequestHandler):
             if not sesion.autorizado(u, sesion.ROLES_ADMIN):
                 return self._html(403, sesion.pagina_sin_permiso(u, "la configuracion de secretos"))
             return self._html(200, _pagina_config())
-        return self._html(200, _pagina_panel(usuario=u, puede_accionar=_puede_accionar(u)))
+
+        # Vistas de observabilidad (fase 4). Son de LECTURA, así que las ve también un `lector`:
+        # investigar una ejecución es justo lo que un revisor necesita poder hacer.
+        obs = _pagina_obs
+        puede = _puede_accionar(u)
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        if ruta == "/ejecuciones":
+            return self._html(200, obs("Ejecuciones", vistas.ejecuciones((q.get("estado") or [""])[0]), u, puede))
+        if ruta == "/ejecucion":
+            idx = (q.get("id") or [""])[0]
+            return self._html(200, obs("Traza de la ejecución", vistas.ejecucion(idx), u, puede))
+        if ruta == "/lentitud":
+            return self._html(200, obs("Lentitud", vistas.lentitud(), u, puede))
+        if ruta == "/externos":
+            return self._html(200, obs("Servicios externos", vistas.externos((q.get("servicio") or [""])[0]), u, puede))
+        if ruta == "/auditoria":
+            return self._html(200, obs("Auditoría", vistas.auditoria(), u, puede))
+        return self._html(200, _pagina_panel(usuario=u, puede_accionar=puede))
 
     def do_POST(self):  # noqa: N802
         ruta = self.path.split("?")[0].rstrip("/") or "/"
@@ -305,6 +344,7 @@ class Handler(BaseHTTPRequestHandler):
         datos = self._form()
         # Salir es la única acción que un lector puede hacer: es su propia sesión.
         if ruta != "/logout" and not _puede_accionar(u):
+            traza.registrar_auditoria(u, "monitor", ruta, "", "sin permiso para accionar", "rechazado")
             return self._html(403, sesion.pagina_solo_lectura(u, "el monitor"))
         if not _csrf_ok(datos):
             return self._html(403, b"<p>Formulario vencido o de otro sitio: recarga el panel e intenta de nuevo.</p>")
@@ -318,13 +358,18 @@ class Handler(BaseHTTPRequestHandler):
                 val = (datos.get(campo, [""])[0] or "").strip()
                 if val:
                     ajustes.set(clave, val)
+                    # Queda QUÉ secreto se cambió y quién. Nunca el valor.
+                    traza.registrar_auditoria(u, "monitor", "/config", clave, "secreto reemplazado")
             return self._html(200, _pagina_config(guardado=True))
         if ruta == "/aprobar":
             idc = datos.get("id", [""])[0]
             if not idc.isdigit():
                 return self._html(400, _pagina_panel("<div class=aviso>Falta el N° de pedido.</div>", usuario=u))
             # El aprobador es el usuario CONECTADO, fijado por el servidor: nunca el formulario.
-            aviso = _aprobar_via_gateway(idc, datos.get("aprobado", ["0"])[0] == "1", u)
+            aprobado = datos.get("aprobado", ["0"])[0] == "1"
+            aviso = _aprobar_via_gateway(idc, aprobado, u)
+            traza.registrar_auditoria(u, "monitor", "/aprobar", f"cotizacion {idc}",
+                                      "aprobado" if aprobado else "rechazado")
             return self._html(200, _pagina_panel(aviso, usuario=u))
         return self._html(404, b"<p>no encontrado</p>")
 
