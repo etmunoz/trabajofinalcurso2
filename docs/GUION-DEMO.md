@@ -162,6 +162,20 @@ intención, ruta, herramientas, delegaciones, reglas aplicadas, modelo y duraci�
 
 **Nada es caja negra**: lo que el agente hizo, quedó escrito.
 
+## 9b · Que el docente lo recorra él mismo  *(criterio: despliegue + observabilidad)*
+
+Hay un rol hecho para esto: **`lector`**. Entra a
+**`https://monitorsabores.etmk.cl`** y a **`https://administrasabores.etmk.cl`** con su propio
+usuario, recorre **todo** —ejecuciones, cotizaciones, pedidos pendientes, usuarios, allowlist,
+catálogo— y **no puede cambiar nada**: los formularios no están y, si armara el POST a mano,
+recibe un 403 que se lo explica.
+
+Vale decirlo en voz alta mientras mira: *"ver y accionar son permisos distintos, así que puede
+revisar sin riesgo"*. Es una respuesta concreta al criterio de seguridad, no una cortesía.
+
+> Si el docente quiere **probar** el sistema, entra al chat con el mismo usuario: ahí es un
+> **vendedor** y puede cotizar.
+
 ## 10 · El canal de voz  *(criterio: canales)*
 
 Entra a **`https://sabores.etmk.cl/voz`** con **Chrome o Edge** (Firefox **no** implementa

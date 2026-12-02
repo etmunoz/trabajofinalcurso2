@@ -65,7 +65,8 @@ def _csrf_ok(f: dict) -> bool:
 _SECRETO = ("key", "pass", "token", "secret", "dsn", "clave")
 # Qué significa cada rol en el dominio del catering (PROPUESTA §1.1). `rol_de()` lo resuelve así:
 # admin y supervisor -> supervisor; cualquier otro -> vendedor (mínimo privilegio).
-_DOMINIO = {"admin": "supervisor + administracion", "supervisor": "supervisor", "user": "vendedor"}
+_DOMINIO = {"admin": "supervisor + administracion", "supervisor": "supervisor",
+            "lector": "revision: ve, no acciona", "user": "vendedor"}
 
 
 def _es_secreto(clave: str) -> bool:
@@ -98,11 +99,12 @@ button.danger{background:#b4343d}
 .hint{color:#9aa3b6;font-size:12.5px}
 </style>"""
 
-def _nav(quien: str = "") -> str:
+def _nav(quien: str = "", solo_lectura: bool = False) -> str:
     """Objetivo: barra de navegación, con quién está conectado y el botón de salir.
     Entradas: quien (str) usuario conectado. Salida: str — el HTML."""
+    marca = ' <b>(solo lectura)</b>' if solo_lectura else ""
     salir = (f'<form class=inline method=post action="/logout" style="margin-left:auto">{_campo_csrf()}'
-             f'<span class=hint>sesion: <b>{html.escape(quien)}</b></span> '
+             f'<span class=hint>sesion: <b>{html.escape(quien)}</b>{marca}</span> '
              f'<button>Salir</button></form>') if quien else ""
     return ('<nav style="display:flex;align-items:center;gap:10px"><a href="/">Inicio</a>'
             '<a href="/destinatarios">Allowlist</a><a href="/usuarios">Usuarios</a>'
@@ -110,12 +112,16 @@ def _nav(quien: str = "") -> str:
             '<a href="/catalogo">Catálogo</a>' + salir + '</nav>')
 
 
-def _pagina(titulo: str, cuerpo: str, msg: str = "", quien: str = "") -> bytes:
+def _pagina(titulo: str, cuerpo: str, msg: str = "", quien: str = "", solo_lectura: bool = False) -> bytes:
     aviso = f'<div class="msg">{html.escape(msg)}</div>' if msg else ""
+    if solo_lectura:
+        aviso += ('<div class="msg" style="background:#1d2740;border-color:#2b3550">Permiso de '
+                  '<b>solo lectura</b>: puedes recorrer todo, y los formularios no estan disponibles. '
+                  'Es el permiso de revision, no un error.</div>')
     doc = (f"<!doctype html><html lang=es><head><meta charset=utf-8>"
            f"<meta name=viewport content='width=device-width,initial-scale=1'>"
            f"<title>Administración · Sabores de Chile</title>{_ESTILO}</head><body>"
-           f"<header><h1>Administración · Catering Sabores de Chile</h1></header>{_nav(quien)}"
+           f"<header><h1>Administración · Catering Sabores de Chile</h1></header>{_nav(quien, solo_lectura)}"
            f"<main>{aviso}<h2>{html.escape(titulo)}</h2>{cuerpo}</main></body></html>")
     return doc.encode("utf-8")
 
@@ -150,7 +156,7 @@ def _vista_destinatarios() -> str:
             f"<table><tr><th>Correo</th><th>Nombre</th><th>Activo</th><th>Acción</th></tr>{tr}</table>")
 
 
-def _vista_usuarios(yo: str = "") -> str:
+def _vista_usuarios(yo: str = "", solo_lectura: bool = False) -> str:
     """Objetivo: módulo de administración de usuarios: alta, rol, reset de clave y baja.
     Entradas: yo (str) el admin conectado, para no dejarlo borrarse a sí mismo.
     Salida: str — el HTML."""
@@ -166,13 +172,17 @@ def _vista_usuarios(yo: str = "") -> str:
         opciones = "".join(
             f"<option value={r}{' selected' if r == rol else ''}>{r} ({_DOMINIO[r]})</option>"
             for r in usuarios.ROLES)
-        if ultimo_admin:
+        if solo_lectura:
+            celda_rol = html.escape(rol)
+        elif ultimo_admin:
             celda_rol = f"{html.escape(rol)} <span class=hint>· unico admin</span>"
         else:
             celda_rol = (f"<form class=inline method=post action='/usuarios/rol'>{_campo_csrf()}"
                          f"<input type=hidden name=usuario value='{html.escape(nombre)}'>"
                          f"<select name=rol>{opciones}</select><button>Cambiar</button></form>")
-        if yo_mismo or ultimo_admin:
+        if solo_lectura:
+            celda_baja = "<span class=hint>solo lectura</span>"
+        elif yo_mismo or ultimo_admin:
             motivo = "es tu propia cuenta" if yo_mismo else "es el unico admin"
             celda_baja = f"<span class=hint>no se puede dar de baja: {motivo}</span>"
         else:
@@ -180,26 +190,34 @@ def _vista_usuarios(yo: str = "") -> str:
                           f"onsubmit=\"return confirm('Dar de baja a {html.escape(nombre)}?')\">"
                           f"{_campo_csrf()}<input type=hidden name=usuario value='{html.escape(nombre)}'>"
                           f"<button class=danger>Dar de baja</button></form>")
-        tr += (f"<tr><td>{html.escape(nombre)}{' <span class=hint>(tu)</span>' if yo_mismo else ''}</td>"
+        if solo_lectura:
+            celda_reset = "<td><span class=hint>solo lectura</span></td>"
+        else:
+            celda_reset = (f"<td><form class=inline method=post action='/usuarios/reset'>{_campo_csrf()}"
+                           f"<input type=hidden name=usuario value='{html.escape(nombre)}'>"
+                           f"<input name=clave type=password placeholder='nueva clave' required>"
+                           f"<button>Resetear</button></form></td>")
+        yo_marca = " <span class=hint>(tu)</span>" if yo_mismo else ""
+        tr += (f"<tr><td>{html.escape(nombre)}{yo_marca}</td>"
                f"<td>{celda_rol}</td>"
                f"<td>{'si' if u.get('debe_cambiar') else 'no'}</td>"
                f"<td>{html.escape(str(u.get('ts') or ''))[:16]}</td>"
-               f"<td><form class=inline method=post action='/usuarios/reset'>{_campo_csrf()}"
-               f"<input type=hidden name=usuario value='{html.escape(nombre)}'>"
-               f"<input name=clave type=password placeholder='nueva clave' required>"
-               f"<button>Resetear</button></form></td>"
+               f"{celda_reset}"
                f"<td>{celda_baja}</td></tr>")
 
     opciones_alta = "".join(f"<option value={r}>{r} ({_DOMINIO[r]})</option>" for r in usuarios.ROLES)
-    return (f"<form class=row method=post action='/usuarios/add'>{_campo_csrf()}"
-            f"<input name=usuario placeholder='usuario' required>"
-            f"<input name=clave type=password placeholder='clave inicial' required>"
-            f"<select name=rol>{opciones_alta}</select>"
-            f"<button>Crear usuario</button></form>"
-            f"<p class=hint>Un usuario nuevo entra con esa clave y <b>debe cambiarla</b> en su primer"
+    alta = "" if solo_lectura else (
+        f"<form class=row method=post action='/usuarios/add'>{_campo_csrf()}"
+        f"<input name=usuario placeholder='usuario' required>"
+        f"<input name=clave type=password placeholder='clave inicial' required>"
+        f"<select name=rol>{opciones_alta}</select>"
+        f"<button>Crear usuario</button></form>")
+    return (alta
+            + f"<p class=hint>Un usuario nuevo entra con esa clave y <b>debe cambiarla</b> en su primer"
             f" ingreso. La misma cuenta sirve para los tres sitios; lo que cambia es el rol:</p>"
-            f"<p class=hint><b>admin</b>: chat, monitor y esta administracion &middot; "
-            f"<b>supervisor</b>: chat y monitor (puede aprobar) &middot; "
+            f"<p class=hint><b>admin</b>: chat, monitor y administracion, con acciones &middot; "
+            f"<b>supervisor</b>: chat y monitor, puede aprobar &middot; "
+            f"<b>lector</b>: ve el monitor y la administracion, <b>sin accionar</b> (revision) &middot; "
             f"<b>user</b>: solo el chat, como vendedor.</p>"
             f"<p class=hint>Resetear deja la clave indicada y obliga a cambiarla en el proximo ingreso."
             f" No existe forma de ver una clave: se guardan con PBKDF2 y salt por usuario.</p>"
@@ -355,10 +373,16 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _admin(self) -> str | None:
-        """Objetivo: el admin conectado, o None. El rol se relee de la tabla en cada petición, así
-        que degradar a alguien le corta el acceso al instante. Salida: str | None."""
+        """Objetivo: el usuario conectado que puede VER la administración, o None. El rol se relee
+        de la tabla en cada petición, así que degradar a alguien le corta el acceso al instante.
+        Salida: str | None."""
         u = SESIONES.usuario(self.headers)
-        return u if u and sesion.autorizado(u, sesion.ROLES_ADMIN) else None
+        return u if u and sesion.autorizado(u, sesion.ROLES_VER_ADMIN) else None
+
+    def _puede_accionar(self, usuario: str) -> bool:
+        """Objetivo: decir si el usuario puede CAMBIAR datos, no solo mirarlos.
+        Entradas: usuario (str). Salida: bool."""
+        return sesion.autorizado(usuario, sesion.ROLES_ACTUAR_ADMIN)
 
     def _form(self) -> dict:
         n = int(self.headers.get("Content-Length", "0") or 0)
@@ -375,30 +399,31 @@ class Handler(BaseHTTPRequestHandler):
             return self._redirect("/login")
         if sesion.debe_estrenar_clave(quien):
             return self._responder(sesion.pagina_estrena_tu_clave(quien), 403)
-        if not sesion.autorizado(quien, sesion.ROLES_ADMIN):
+        if not sesion.autorizado(quien, sesion.ROLES_VER_ADMIN):
             return self._responder(sesion.pagina_sin_permiso(quien, "la administracion del sistema"), 403)
+        solo_lectura = not self._puede_accionar(quien)
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
         msg = (q.get("msg") or [""])[0]
         ruta = u.path
         try:
             if ruta == "/":
-                return self._responder(_pagina("Inicio", _vista_inicio(), msg, quien=quien))
+                return self._responder(_pagina("Inicio", _vista_inicio(), msg, quien=quien, solo_lectura=solo_lectura))
             if ruta == "/destinatarios":
-                return self._responder(_pagina("Allowlist de correo", _vista_destinatarios(), msg, quien=quien))
+                return self._responder(_pagina("Allowlist de correo", _vista_destinatarios(), msg, quien=quien, solo_lectura=solo_lectura))
             if ruta == "/usuarios":
-                return self._responder(_pagina("Usuarios", _vista_usuarios(quien), msg, quien=quien))
+                return self._responder(_pagina("Usuarios", _vista_usuarios(quien, solo_lectura), msg, quien=quien, solo_lectura=solo_lectura))
             if ruta == "/config":
-                return self._responder(_pagina("Configuración", _vista_config(), msg, quien=quien))
+                return self._responder(_pagina("Configuración", _vista_config(), msg, quien=quien, solo_lectura=solo_lectura))
             if ruta == "/perfiles":
                 usuario = (q.get("usuario") or [""])[0]
                 cuerpo = _vista_perfiles() + (_vista_perfil(usuario) if usuario else "")
-                return self._responder(_pagina("Perfiles", cuerpo, msg, quien=quien))
+                return self._responder(_pagina("Perfiles", cuerpo, msg, quien=quien, solo_lectura=solo_lectura))
             if ruta == "/catalogo":
-                return self._responder(_pagina("Catálogo (editable)", _vista_catalogo(), msg, quien=quien))
+                return self._responder(_pagina("Catálogo (editable)", _vista_catalogo(), msg, quien=quien, solo_lectura=solo_lectura))
             if ruta == "/catalogo/receta":
                 nombre = (q.get("nombre") or [""])[0]
-                return self._responder(_pagina(f"Receta: {nombre}", _vista_receta(nombre), msg, quien=quien))
+                return self._responder(_pagina(f"Receta: {nombre}", _vista_receta(nombre), msg, quien=quien, solo_lectura=solo_lectura))
         except Exception as e:  # noqa: BLE001
             return self._responder(_pagina("Error", f"<p class=hint>{html.escape(type(e).__name__)}: {html.escape(str(e))}</p>", quien=quien), 500)
         return self._responder(_pagina("No encontrado", "<p>Ruta no encontrada.</p>"), 404)
@@ -429,6 +454,9 @@ class Handler(BaseHTTPRequestHandler):
         if ruta_cruda == "/logout":
             SESIONES.cerrar(self.headers)
             return self._redirect("/login", cookie=SESIONES.borrar_cookie(COOKIE_SEGURA))
+        # Un lector recorre toda la administración y no ejecuta ninguna acción que cambie datos.
+        if not self._puede_accionar(quien):
+            return self._responder(sesion.pagina_solo_lectura(quien, "la administracion"), 403)
         return self._post_autenticado(quien)
 
     def _post_autenticado(self, quien: str):  # noqa: N802

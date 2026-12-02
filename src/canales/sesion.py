@@ -22,11 +22,17 @@ y quitar acceso**, y cada acción queda asociada a una persona.
 uno con su propio diccionario en memoria y su propia cookie. Lo compartido son las **credenciales
 y los roles**, no el estado de la sesión. Entrar al monitor no te deja dentro de la administración.
 
-**Qué puede hacer cada rol** (`usuarios.rol`):
+**Qué puede hacer cada rol** (`usuarios.rol`). **Ver y accionar son permisos distintos**: un
+revisor tiene que poder recorrer el sistema para comprobar que funciona, sin riesgo de cambiarlo.
 
-    admin       -> los tres sitios, incluida la administración y la configuración
-    supervisor  -> el chat y el monitor (puede aprobar); NO la administración
-    user        -> solo el chat (es `vendedor` en el dominio del catering)
+    rol         chat   monitor          administracion
+    admin       si     ver + accionar   ver + accionar
+    supervisor  si     ver + accionar   no
+    lector      si     ver              ver            <- profesores: miran, no accionan
+    user        si     no               no
+
+`lector` es `vendedor` en el dominio del catering: puede cotizar en el chat para probar el
+sistema, pero no aprueba pedidos ni toca datos.
 """
 from __future__ import annotations
 
@@ -118,8 +124,17 @@ class Sesiones:
 
 
 # --- autorización -------------------------------------------------------------------------------
-ROLES_MONITOR = ("admin", "supervisor")
-ROLES_ADMIN = ("admin",)
+# Ver y accionar se separan a propósito: así un revisor recorre el sistema sin poder cambiarlo, y
+# no hay que elegir entre "no le muestro nada" y "le doy todo".
+ROLES_VER_MONITOR = ("admin", "supervisor", "lector")
+ROLES_ACTUAR_MONITOR = ("admin", "supervisor")
+ROLES_VER_ADMIN = ("admin", "lector")
+ROLES_ACTUAR_ADMIN = ("admin",)
+
+# Nombres anteriores, conservados para no romper lo que los importe: son los de ACCIONAR, que es
+# lo que significaban cuando ver y accionar eran lo mismo.
+ROLES_MONITOR = ROLES_ACTUAR_MONITOR
+ROLES_ADMIN = ROLES_ACTUAR_ADMIN
 
 
 def autorizado(usuario: str, roles: tuple[str, ...]) -> bool:
@@ -190,6 +205,20 @@ def pagina_estrena_tu_clave(usuario: str, sitio_chat: str = "https://sabores.etm
             '<div class=sub>No es un tramite: mientras la clave sea compartida, cualquiera que la '
             'conozca podria entrar como tu.</div>'
             '</div></body></html>').encode()
+
+
+def pagina_solo_lectura(usuario: str, donde: str) -> bytes:
+    """Objetivo: explicarle a un revisor por qué se le rechazó una acción, sin que parezca un error
+    del sistema: su permiso es ver, y eso es deliberado.
+    Entradas: usuario (str), donde (str) el sitio. Salida: bytes — el HTML."""
+    return ("<!doctype html><html lang=es><head><meta charset=utf-8><title>Solo lectura</title>"
+            + ESTILO + '</head><body><div class=card><h2>Permiso de solo lectura</h2>'
+            f'<div class=sub>Tu usuario <b>{html.escape(usuario)}</b> puede <b>recorrer</b> '
+            f'{html.escape(donde)} completo, pero no ejecutar acciones que cambien datos.</div>'
+            '<div class=sub>No es un error: es el permiso con el que se te dio acceso, para que '
+            'puedas revisar el sistema sin riesgo de modificarlo.</div>'
+            '<div class=sub><a href="/">Volver</a></div>'
+            "</div></body></html>").encode()
 
 
 def pagina_sin_permiso(usuario: str, que: str) -> bytes:

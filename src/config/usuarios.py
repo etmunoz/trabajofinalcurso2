@@ -92,6 +92,7 @@ def rol_de(usuario: str) -> str:
         return "vendedor"
     with almacen.conn(DDL, "usuarios") as db:
         r = db.execute("SELECT rol FROM usuarios WHERE usuario=%s", (usuario,)).fetchone()
+    # 'lector' cae a 'vendedor' por mínimo privilegio: mira, prueba el chat, y no aprueba nada.
     return "supervisor" if r and r["rol"] in ("supervisor", "admin") else "vendedor"
 
 
@@ -117,7 +118,10 @@ def resetear_clave(usuario: str, nueva: str) -> bool:
         return cur.rowcount > 0
 
 
-ROLES = ("admin", "supervisor", "user")
+# 'lector' es el rol de REVISIÓN: entra a mirar el monitor y la administración, y no puede
+# accionar nada en ellos. En el dominio del catering sigue siendo 'vendedor' (ver `rol_de`), así
+# que puede cotizar en el chat para probar el sistema, pero no aprueba ni cambia datos.
+ROLES = ("admin", "supervisor", "lector", "user")
 
 
 def existe(usuario: str) -> bool:

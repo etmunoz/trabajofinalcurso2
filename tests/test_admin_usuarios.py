@@ -33,7 +33,7 @@ from src.canales import admin, sesion
 class TablaFalsa:
     """Doble en memoria de `src.config.usuarios`, con la misma superficie que usa la app."""
 
-    ROLES = ("admin", "supervisor", "user")
+    ROLES = ("admin", "supervisor", "lector", "user")
 
     def __init__(self, filas):
         self.filas = dict(filas)          # usuario -> rol
@@ -77,7 +77,8 @@ class TablaFalsa:
 
 @pytest.fixture
 def servidor(monkeypatch):
-    tabla = TablaFalsa({"jefa": "admin", "otroadmin": "admin", "super": "supervisor", "vende": "user"})
+    tabla = TablaFalsa({"jefa": "admin", "otroadmin": "admin", "super": "supervisor",
+                        "profe": "lector", "vende": "user"})
     monkeypatch.setattr(admin, "COOKIE_SEGURA", False)
     monkeypatch.setattr(admin, "SESIONES", sesion.Sesiones("tfc2adm"))
     monkeypatch.setattr(admin, "usuarios", tabla)
@@ -263,3 +264,54 @@ def test_resetear_la_clave_corta_la_sesion_viva(servidor):
     tabla.cambiar["jefa"] = 1
     code, cuerpo, _ = _pedir(base + "/usuarios", cookie=ck)
     assert code == 403 and "Estrena tu clave" in cuerpo
+
+
+# --- el rol de revisión: ver sin accionar -------------------------------------------------------
+def test_un_lector_ve_la_administracion(servidor):
+    """Los profesores tienen que poder recorrer la administracion para ver qué se construyó:
+    usuarios, allowlist, catálogo. Antes la única opción era darles permiso de cambiarlo todo."""
+    base, _ = servidor
+    ck = _entrar(base, "profe")
+    code, cuerpo, _ = _pedir(base + "/usuarios", cookie=ck)
+    assert code == 200
+    assert "solo lectura" in cuerpo.lower()
+
+
+def test_un_lector_ve_la_tabla_pero_no_sus_formularios(servidor):
+    """Que los formularios no esten es parte del permiso, no decoracion."""
+    base, _ = servidor
+    cuerpo = _pedir(base + "/usuarios", cookie=_entrar(base, "profe"))[1]
+    assert "vende" in cuerpo, "ve los usuarios"
+    assert "method=post action='/usuarios/add'" not in cuerpo
+    assert "method=post action='/usuarios/baja'" not in cuerpo
+    assert "method=post action='/usuarios/rol'" not in cuerpo
+
+
+@pytest.mark.parametrize(("ruta", "datos"), [
+    ("/usuarios/add", {"usuario": "colado", "clave": "123456", "rol": "admin"}),
+    ("/usuarios/baja", {"usuario": "vende"}),
+    ("/usuarios/rol", {"usuario": "vende", "rol": "admin"}),
+    ("/usuarios/reset", {"usuario": "vende", "clave": "123456"}),
+    ("/destinatarios/add", {"correo": "x@y.cl", "nombre": "x"}),
+    ("/config/set", {"clave": "API_KEY", "valor": "robada"}),
+])
+def test_un_lector_no_cambia_nada_aunque_mande_el_formulario(servidor, ruta, datos):
+    """Con token CSRF válido: lo que lo frena es el PERMISO, no el token. Un revisor curioso que
+    arme el POST a mano tampoco cambia nada."""
+    base, tabla = servidor
+    antes = tabla.listar()
+    code, cuerpo, _ = _accion(base, ruta, datos, _entrar(base, "profe"))
+    assert code == 403 and "solo lectura" in cuerpo.lower()
+    assert tabla.listar() == antes
+
+
+def test_un_lector_si_puede_salir(servidor):
+    base, _ = servidor
+    assert _accion(base, "/logout", {}, _entrar(base, "profe"))[0] == 303
+
+
+def test_un_user_comun_sigue_sin_ver_la_administracion(servidor):
+    """El rol de revision es un permiso nuevo, no una puerta abierta para todos."""
+    base, _ = servidor
+    code, cuerpo, _ = _pedir(base + "/usuarios", cookie=_entrar(base, "vende"))
+    assert code == 403 and "Sin permiso" in cuerpo
