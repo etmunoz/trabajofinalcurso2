@@ -108,6 +108,9 @@ Pruebas sin red ni secretos: `uv run pytest -q`. Eval versionado: `uv run python
 
 ### Acceso al servicio
 
+- **Dónde se hace cada cosa:** el **monitor** solo **observa**; la **administración** es donde se
+  **acciona** — incluida la **aprobación de pedidos** (`/aprobaciones`, que un `supervisor` puede
+  usar sin tener el resto) y la **rotación de secretos** (`/config`).
 - **Observabilidad:** el monitor muestra la **línea de tiempo** de cada ejecución (qué nodo, qué
   herramienta, cuántos ms, dónde se cortó), la **lentitud** con p50/p95, la **salud de los
   servicios externos** con historia, y la **auditoría** de quién cambió qué.

@@ -25,11 +25,14 @@ y los roles**, no el estado de la sesión. Entrar al monitor no te deja dentro d
 **Qué puede hacer cada rol** (`usuarios.rol`). **Ver y accionar son permisos distintos**: un
 revisor tiene que poder recorrer el sistema para comprobar que funciona, sin riesgo de cambiarlo.
 
-    rol         chat   monitor          administracion
-    admin       si     ver + accionar   ver + accionar
-    supervisor  si     ver + accionar   no
-    lector      si     ver              ver            <- profesores: miran, no accionan
-    user        si     no               no
+    rol         chat   monitor   administracion
+    admin       si     ver       ver + accionar + aprobar
+    supervisor  si     ver       SOLO /aprobaciones
+    lector      si     ver       ver                        <- profesores: miran, no accionan
+    user        si     no        no
+
+El monitor pasó a ser **solo de observación** (ADR-0005): aprobar es una acción sobre datos y vive
+en la administración. Un supervisor entra ahí **únicamente** a `/aprobaciones`.
 
 `lector` es `vendedor` en el dominio del catering: puede cotizar en el chat para probar el
 sistema, pero no aprueba pedidos ni toca datos.
@@ -130,6 +133,11 @@ ROLES_VER_MONITOR = ("admin", "supervisor", "lector")
 ROLES_ACTUAR_MONITOR = ("admin", "supervisor")
 ROLES_VER_ADMIN = ("admin", "lector")
 ROLES_ACTUAR_ADMIN = ("admin",)
+# Aprobar un pedido vive en la administración (es una acción sobre datos, no observación), pero no
+# es un permiso de administrador: la propuesta §1.1 dice que aprobar descuentos del 10–20 % es lo
+# propio del SUPERVISOR. Por eso tiene su propio rol, y por eso un supervisor entra a esa página
+# sin que eso le abra el resto de la administración.
+ROLES_APROBAR = ("admin", "supervisor")
 
 # Nombres anteriores, conservados para no romper lo que los importe: son los de ACCIONAR, que es
 # lo que significaban cuando ver y accionar eran lo mismo.

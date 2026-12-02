@@ -15,11 +15,14 @@ del chat y de la administración: ver `src/canales/sesion.py`. Entran los roles 
 
 Antes usaba Basic Auth con una credencial compartida (`MONITOR_USER`/`MONITOR_PASS`) que además
 servía para la app de administración. El cambio tiene un efecto que importa más que el login:
-**quien aprueba un pedido es el usuario conectado**, no el valor de `SUPERVISOR_USUARIO`, así que
-la aprobación humana queda a nombre de una persona real. Sigue fijada por el servidor, nunca por
-el formulario.
+**aprobar se fue a la administración** (`/aprobaciones`). El monitor **observa**: muestra qué
+pedidos esperan decisión y no los decide. Mezclar las dos cosas es lo que hacía que mirar y cambiar
+fueran el mismo permiso.
 
-Vistas: `/` (panel: pedidos pendientes con Aprobar/Rechazar → gateway `POST /aprobar`, cotizaciones, registro
+Quien aprueba sigue siendo el **usuario conectado**, fijado por el servidor y nunca por el
+formulario — ahora en la administración (ADR-0004, `ROLES_APROBAR`).
+
+Vistas: `/` (panel: pedidos pendientes **solo para mirar** —se deciden en la administración—, cotizaciones, registro
 `ejecuciones` del agente principal, estado de la clave Gemini, accesos 200/401, despachos, allowlist, historial) y
 `/config` (ingreso ALTERNATIVO de secretos por web: GOOGLE_API_KEY, API_KEY, SMTP_PASS; el .env tiene
 prioridad). Cambiar la GOOGLE_API_KEY requiere reiniciar tfc2-langgraph y tfc2-api para aplicar.
@@ -119,26 +122,18 @@ def _seccion_catering(aviso: str = "", usuario: str = "", puede_accionar: bool =
         return f"<div class=aviso>Registro del catering no disponible ({_html.escape(type(e).__name__)}).</div>"
     filas = ""
     for c in pend:
-        # Un lector ve el pedido pendiente y su motivo —que es lo que hay que revisar— pero no los
-        # botones: aprobar cambia el estado de un pedido real.
-        decision = (f"<form method=post action=aprobar style='display:flex;gap:6px'>"
-                    f"<input type=hidden name=id value={c['id']}>{_campo_csrf()}"
-                    f"<button name=aprobado value=1>Aprobar</button>"
-                    f"<button name=aprobado value=0>Rechazar</button></form>"
-                    if puede_accionar else "<span class=nota>solo lectura</span>")
+        # Sin botones: el monitor OBSERVA. Decidir cambia un pedido real y vive en la
+        # administración (/aprobaciones), que es donde están las acciones.
         filas += (f"<tr><td>{c['id']}</td><td>{_html.escape(str(c['usuario']))}</td><td>{c['total']}</td>"
-                  f"<td>{c['descuento']}</td><td>{_html.escape(str(c['motivo'] or ''))}</td>"
-                  f"<td>{decision}</td></tr>")
+                  f"<td>{c['descuento']}</td><td>{_html.escape(str(c['motivo'] or ''))}</td></tr>")
     # Quien decide es quien está conectado: la aprobación queda a nombre de una persona real.
-    if not puede_accionar:
-        firma = (f"<p class=nota>Entraste como <b>{_html.escape(usuario)}</b>, con permiso de "
-                 f"<b>solo lectura</b>: puedes recorrer todo el monitor, y no aprobar ni cambiar nada.</p>")
-    elif usuario:
-        firma = f"<p class=nota>Decides como <b>{_html.escape(usuario)}</b>, el usuario con el que entraste.</p>"
-    else:
-        firma = "<p class=nota>Inicia sesion para poder aprobar.</p>"
-    tabla_pend = firma + (f"<table><tr><th>N°</th><th>Vendedor</th><th>Total</th><th>Desc. %</th><th>Motivo</th><th>Decisión</th></tr>"
-                  f"{filas or '<tr><td colspan=6 class=vacio>&mdash; sin pedidos pendientes &mdash;</td></tr>'}</table>")
+    # El monitor es de OBSERVACION: muestra qué espera decisión, y manda a decidir donde
+    # corresponde. Antes el botón de aprobar vivía acá, lo que mezclaba mirar con cambiar.
+    firma = ('<p class=nota>Estos pedidos esperan decisión humana. Se aprueban o rechazan en la '
+             '<b>administración</b> &rarr; <a href="https://administrasabores.etmk.cl/aprobaciones">'
+             'Aprobaciones</a>; el monitor solo observa.</p>')
+    tabla_pend = firma + (f"<table><tr><th>N°</th><th>Vendedor</th><th>Total</th><th>Desc. %</th><th>Motivo</th></tr>"
+                  f"{filas or '<tr><td colspan=5 class=vacio>&mdash; sin pedidos pendientes &mdash;</td></tr>'}</table>")
     return f"""{aviso}
 <h2>Pedidos pendientes de aprobación (control humano)</h2>
 {tabla_pend}
@@ -146,28 +141,6 @@ def _seccion_catering(aviso: str = "", usuario: str = "", puede_accionar: bool =
 {_tabla(['N°','Usuario','Total','Desc. %','Estado','Motivo','Aprobado por','Versión','Fecha'], cots, ['id','usuario','total','descuento','estado','motivo','aprobado_por','version','ts'])}
 <h2>Ejecuciones del agente principal (registro)</h2>
 {_tabla(['id_ejecucion','Fecha','Usuario','Rol','Intención','Desenlace','Herramientas','Delegaciones','Reglas clima','Modelo','ms','Ruta'], ejec, ['id','ts','usuario','rol','intencion','desenlace','herramientas','delegaciones','reglas_clima','modelo_usado','duracion_ms','ruta'])}"""
-
-
-def _aprobar_via_gateway(idc: str, aprobado: bool, supervisor: str) -> str:
-    """Objetivo: enviar la decisión humana al gateway (`POST /aprobar`, X-API-Key + X-Usuario supervisor).
-    Salida: aviso HTML con el resultado."""
-    import json  # noqa: PLC0415
-    import urllib.error  # noqa: PLC0415
-    import urllib.request  # noqa: PLC0415
-
-    req = urllib.request.Request(f"{API_BASE}/aprobar", method="POST",
-                                 data=json.dumps({"id_cotizacion": int(idc), "aprobado": aprobado}).encode(),
-                                 headers={"Content-Type": "application/json", "X-API-Key": os.environ.get("API_KEY", ""),
-                                          "X-Usuario": supervisor})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            d = json.loads(r.read().decode() or "{}")
-        txt = f"Pedido {idc}: {d.get('estado') or d.get('error')}"
-    except urllib.error.HTTPError as e:
-        txt = f"Pedido {idc}: rechazado por el gateway ({e.code}: {e.read().decode()[:120]})"
-    except Exception as e:  # noqa: BLE001
-        txt = f"Pedido {idc}: gateway no disponible ({type(e).__name__})"
-    return f"<div class=aviso>{_html.escape(txt)}</div>"
 
 
 def _pagina_obs(titulo: str, cuerpo: str, usuario: str = "", puede_accionar: bool = True) -> bytes:
@@ -195,7 +168,7 @@ def _pagina_panel(aviso: str = "", usuario: str = "", puede_accionar: bool = Tru
     html = f"""<!doctype html><html lang=es><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Monitor &middot; Sabores de Chile</title>{_ESTILO}{vistas.ESTILO}</head><body>
 <h1>Monitor de operacion &mdash; Catering Sabores de Chile</h1>
-<p>{'<a href="config">&#9881; Configuracion (claves por web)</a> &middot; ' if puede_accionar else ''}<span class=nota>sesion: <b>{_html.escape(usuario)}</b>{'' if puede_accionar else ' (solo lectura)'}</span> &middot; <form method=post action="logout" style="display:inline">{_campo_csrf()}<button style="padding:2px 8px;font-size:12px">Salir</button></form></p>
+<p>{'<a href="https://administrasabores.etmk.cl/config">&#9881; Rotar claves (en administracion)</a> &middot; ' if puede_accionar else ''}<span class=nota>sesion: <b>{_html.escape(usuario)}</b>{'' if puede_accionar else ' (solo lectura)'}</span> &middot; <form method=post action="logout" style="display:inline">{_campo_csrf()}<button style="padding:2px 8px;font-size:12px">Salir</button></form></p>
 {_banner_gemini()}
 {vistas.resumen()}
 <div class=cards>
@@ -289,11 +262,11 @@ class Handler(BaseHTTPRequestHandler):
         if not sesion.autorizado(u, sesion.ROLES_VER_MONITOR):
             return self._html(403, sesion.pagina_sin_permiso(u, "el monitor de operacion"))
         if ruta == "/config":
-            # /config muestra y escribe secretos (GOOGLE_API_KEY, API_KEY, SMTP_PASS): solo admin.
-            # Un lector no la ve: los nombres de los secretos no le aportan nada y es superficie.
-            if not sesion.autorizado(u, sesion.ROLES_ADMIN):
-                return self._html(403, sesion.pagina_sin_permiso(u, "la configuracion de secretos"))
-            return self._html(200, _pagina_config())
+            # Escribir secretos se fue a la administración, por lo mismo que aprobar: el monitor
+            # OBSERVA. Con esto el monitor deja de tener una sola acción que cambie datos.
+            return self._html(410, b"<p>La configuracion de secretos se movio a la administracion: "
+                                   b"<a href='https://administrasabores.etmk.cl/config'>"
+                                   b"administrasabores.etmk.cl/config</a></p>")
 
         # Vistas de observabilidad (fase 4). Son de LECTURA, así que las ve también un `lector`:
         # investigar una ejecución es justo lo que un revisor necesita poder hacer.
@@ -352,25 +325,14 @@ class Handler(BaseHTTPRequestHandler):
             SESIONES.cerrar(self.headers)
             return self._redirect("/login", cookie=SESIONES.borrar_cookie(COOKIE_SEGURA))
         if ruta == "/config":
-            if not sesion.autorizado(u, sesion.ROLES_ADMIN):
-                return self._html(403, sesion.pagina_sin_permiso(u, "la configuracion de secretos"))
-            for campo, clave in {"google_api_key": "GOOGLE_API_KEY", "api_key": "API_KEY", "smtp_pass": "SMTP_PASS"}.items():
-                val = (datos.get(campo, [""])[0] or "").strip()
-                if val:
-                    ajustes.set(clave, val)
-                    # Queda QUÉ secreto se cambió y quién. Nunca el valor.
-                    traza.registrar_auditoria(u, "monitor", "/config", clave, "secreto reemplazado")
-            return self._html(200, _pagina_config(guardado=True))
+            return self._html(410, b"<p>La configuracion de secretos se movio a la administracion.</p>")
+        # /aprobar se fue a la administración (/aprobaciones): el monitor no ejecuta acciones
+        # sobre pedidos. Se responde con el porqué en vez de un 404 mudo, para quien tenga el
+        # formulario viejo cargado en una pestaña.
         if ruta == "/aprobar":
-            idc = datos.get("id", [""])[0]
-            if not idc.isdigit():
-                return self._html(400, _pagina_panel("<div class=aviso>Falta el N° de pedido.</div>", usuario=u))
-            # El aprobador es el usuario CONECTADO, fijado por el servidor: nunca el formulario.
-            aprobado = datos.get("aprobado", ["0"])[0] == "1"
-            aviso = _aprobar_via_gateway(idc, aprobado, u)
-            traza.registrar_auditoria(u, "monitor", "/aprobar", f"cotizacion {idc}",
-                                      "aprobado" if aprobado else "rechazado")
-            return self._html(200, _pagina_panel(aviso, usuario=u))
+            return self._html(410, b"<p>Aprobar se movio a la administracion: "
+                                   b"<a href='https://administrasabores.etmk.cl/aprobaciones'>"
+                                   b"administrasabores.etmk.cl/aprobaciones</a></p>")
         return self._html(404, b"<p>no encontrado</p>")
 
     def log_message(self, *a):
