@@ -1,0 +1,63 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0033-salud-externa/01-salud.txt
+Objetivo: Evidencia de la salud de servicios externos: qué se registra y cómo se resume.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+SALUD DE LOS SERVICIOS EXTERNOS — FASE 3 — 2026-12-02
+=====================================================
+
+1 · LOS SIETE TERCEROS DE LOS QUE DEPENDE EL SISTEMA
+   gemini           el modelo: router, ReAct y embeddings del RAG
+   open-meteo       clima, primera fuente
+   met.no           clima, respaldo (ADR-0003)
+   a2a              el especialista de clima de Chile
+   mcp-meteosource  MCP de Meteosource (clave rechazada)
+   mcp-propio       MCP propio sobre Open-Meteo (ADR-0002)
+   smtp             despacho de la cotizacion
+   redis            indice del RAG documental
+
+2 · LA CAÍDA DE OPEN-METEO Y EL RELEVO, COMO QUEDAN REGISTRADOS
+   fuente elegida: met.no
+   
+     servicio      operacion    ms  resultado  codigo  ejecucion
+     met.no        pronostico    0  ok         -       20261202-091500-demo
+     open-meteo    pronostico    0  error      503     20261202-091500-demo
+
+3 · EL RESUMEN QUE CONTESTA «QUÉ SERVICIO NO FUNCIONA»
+     servicio          llam  err   %err   p50    p95   ultimo error
+     mcp-meteosource      3    3  100.0   300    300   does not know this API key
+     gemini              10    1   10.0   420   9100   ResourceExhausted: cuota agotada
+     mcp-propio           3    0    0.0   240    240   -
+     open-meteo           6    0    0.0   180    180   -
+     redis                1    0    0.0    35     35   -
+
+4 · DÓNDE SE ENGANCHÓ, Y POR QUÉ AHÍ
+   fuentes.pronostico()   el PUNTO UNICO del clima (ADR-0003): una sola envoltura
+                          cubre las cinco llamadas de clima del sistema.
+   clima.consultar_clima  el punto unico de la delegacion: A2A, MCP externo y MCP propio.
+   graph.invocar()        los dos modelos POR SEPARADO: asi se ve si el respaldo se esta
+                          usando seguido, que es el sintoma de que el principal falla.
+   correo.enviar()        el SMTP.
+   rag.buscar()           solo con backend redis: con el local no hay tercero que culpar.
+
+5 · DOS COSAS QUE NO SON OBVIAS
+   · Un 200 INUTIL cuenta como error. Open-Meteo respondiendo sin dias, o el MCP sin
+     traer el dia pedido, no lanzan — y para el sistema son caidas. Si no se contaran,
+     la salud diria 0 % de error mientras nadie recibe pronostico.
+   · La llamada queda ATADA a la ejecucion (ContextVar), asi se puede decir "esta
+     cotizacion tardo 9 s porque Gemini tardo 8" en vez de tener dos historias sueltas.
+
+6 · EL BUG QUE CAZÓ UNA PRUEBA
+   El resumen ordena por `ts` para saber el ULTIMO error de cada servicio, y la marca de
+   tiempo tenia milisegundos: dos llamadas en el mismo milisegundo empataban, el orden lo
+   decidia el motor y "el ultimo error" podia ser el primero. Se rompio el empate con
+   microsegundos, y hay regresion que exige 50 marcas distintas y crecientes.
+
+7 · SUITE
+   $ env -u PG_DSN uv run pytest -q
+     406 passed, 10 skipped in 37.27s
+   tests/test_salud_externa.py · 11 pruebas

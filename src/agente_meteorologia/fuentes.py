@@ -25,6 +25,7 @@ propaga el error de la primera: quien llama ya sabe tratarlo (y responde C7, sin
 from __future__ import annotations
 
 from src.agente_meteorologia import metno, openmeteo
+from src.observabilidad import traza
 
 OPEN_METEO = "open-meteo"
 MET_NORWAY = "met.no"
@@ -37,14 +38,20 @@ def pronostico(lat: float, lon: float, dias: int = 7) -> dict:
     Errores: si ninguna responde, propaga la excepción de la PRIMERA, que es la que explica el
     fallo del camino normal; la del respaldo se adjunta como causa encadenada."""
     try:
-        d = openmeteo.pronostico(lat, lon, dias=dias)
+        with traza.externo(traza.OPEN_METEO, "pronostico"):
+            d = openmeteo.pronostico(lat, lon, dias=dias)
         if d.get("dias"):
             return {**d, "fuente": OPEN_METEO}
+        # Responder 200 con cero días es un fallo silencioso: queda anotado como error, porque
+        # para el sistema lo es.
         fallo: Exception = RuntimeError("Open-Meteo respondió sin días")
+        traza.registrar_externo(traza.OPEN_METEO, "pronostico", 0, "error", "200", str(fallo))
     except Exception as e:  # noqa: BLE001 - se intenta el respaldo antes de rendirse
         fallo = e
 
     try:
-        return {**metno.pronostico(lat, lon, dias=dias), "fuente": MET_NORWAY}
+        with traza.externo(traza.MET_NORWAY, "pronostico"):
+            d = metno.pronostico(lat, lon, dias=dias)
+        return {**d, "fuente": MET_NORWAY}
     except Exception as e:  # noqa: BLE001
         raise fallo from e
