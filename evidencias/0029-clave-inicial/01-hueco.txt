@@ -1,0 +1,58 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0029-clave-inicial/01-hueco.txt
+Objetivo: Evidencia del hueco de la clave inicial en el monitor y la administración, y su cierre.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+LA CLAVE INICIAL ABRÍA EL MONITOR Y LA ADMINISTRACIÓN — 2026-12-02
+==================================================================
+
+1 · CÓMO APARECIÓ
+   No lo encontró una prueba: apareció al LEER la tabla despues de correr el alta de
+   usuarios en produccion. La linea que lo delato:
+
+       ezequiel     admin       debe cambiar la clave
+
+   "debe cambiar la clave" significa que la cuenta sigue con CLAVE_INICIAL, que es UNA
+   SOLA para los cinco usuarios y esta en /etc/tfc2.env. El chat (sabores.etmk.cl)
+   obliga a cambiarla antes de dejar entrar. El monitor y la administracion, con el
+   login unificado del ADR-0004, solo verificaban clave + rol: NO esa obligacion.
+
+2 · ALCANCE REAL (medido, no supuesto)
+   Estado de la tabla en produccion al momento del hallazgo:
+     comprador    user        CLAVE INICIAL COMPARTIDA
+     cristobal    user        CLAVE INICIAL COMPARTIDA
+     ezequiel     admin       CLAVE INICIAL COMPARTIDA  <== expuesta
+     fabio        admin       clave propia
+     gustavo      admin       clave propia
+     jose         user        CLAVE INICIAL COMPARTIDA
+     monitor      admin       clave propia
+     vendedor     user        CLAVE INICIAL COMPARTIDA
+
+   Una sola cuenta estaba expuesta: ezequiel (admin + clave compartida). Las otras con
+   clave inicial son rol 'user', y el rol ya las rechaza del monitor y de la
+   administracion. Es decir: el dano posible era que alguien con la clave inicial
+   entrara como ADMIN a hacer CRUD de usuarios, allowlist y catalogo.
+
+3 · VENTANA DE EXPOSICIÓN
+   Se aviso al PM ANTES de reiniciar, pero el reinicio ya estaba en marcha. Mitigacion
+   inmediata indicada: entrar al chat como ezequiel y estrenar la clave (30 segundos),
+   que cierra el unico caso expuesto sin esperar un despliegue.
+
+4 · EL ARREGLO DE FONDO
+   `sesion.autorizado()` ahora exige, ademas del rol, que la cuenta YA haya estrenado su
+   clave. Y como se relee de la tabla en cada peticion:
+     · la clave inicial no abre sesion (se responde donde cambiarla, no un 403 mudo);
+     · resetearle la clave a alguien corta su sesion VIVA en la siguiente peticion.
+
+5 · PRUEBAS QUE LO FIJAN
+   · test_la_clave_inicial_compartida_no_abre_el_monitor
+   · test_resetear_la_clave_corta_el_acceso_de_una_sesion_viva
+   · test_la_clave_inicial_compartida_no_abre_la_administracion
+   · test_resetear_la_clave_corta_la_sesion_viva
+
+   $ env -u PG_DSN uv run pytest -q
+   346 passed, 10 skipped in 27.46s

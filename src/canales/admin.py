@@ -373,6 +373,8 @@ class Handler(BaseHTTPRequestHandler):
         quien = SESIONES.usuario(self.headers)
         if not quien:
             return self._redirect("/login")
+        if sesion.debe_estrenar_clave(quien):
+            return self._responder(sesion.pagina_estrena_tu_clave(quien), 403)
         if not sesion.autorizado(quien, sesion.ROLES_ADMIN):
             return self._responder(sesion.pagina_sin_permiso(quien, "la administracion del sistema"), 403)
         u = urllib.parse.urlparse(self.path)
@@ -410,6 +412,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._responder(sesion.pagina_login(
                     "Ingreso · Administracion", "Administracion del sistema",
                     "Demasiados intentos. Espera unos minutos."), 429)
+            if usuarios.verificar(usr, f.get("clave") or "") and sesion.debe_estrenar_clave(usr):
+                # Clave correcta pero INICIAL (compartida): al chat, que es donde se cambia.
+                sesion.exito(usr)
+                return self._responder(sesion.pagina_estrena_tu_clave(usr), 403)
             if usuarios.verificar(usr, f.get("clave") or ""):
                 sesion.exito(usr)
                 return self._redirect("/", cookie=SESIONES.set_cookie(SESIONES.nueva(usr), COOKIE_SEGURA))

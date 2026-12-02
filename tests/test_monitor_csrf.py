@@ -27,6 +27,8 @@ from src.canales import monitor, sesion
 
 # Roles de prueba: la tabla real no se toca. El monitor relee el rol en cada petición.
 TABLA = {"jefa": "admin", "super": "supervisor", "vende": "user"}
+# Quién sigue con la clave INICIAL (la misma para todo el grupo, escrita en /etc/tfc2.env).
+SIN_ESTRENAR = {"nuevita"}
 
 
 @pytest.fixture
@@ -34,9 +36,11 @@ def servidor(monkeypatch):
     llamadas = []
     monkeypatch.setattr(monitor, "COOKIE_SEGURA", False)      # el test habla HTTP, no HTTPS
     monkeypatch.setattr(monitor, "SESIONES", sesion.Sesiones("tfc2mon"))
-    monkeypatch.setattr(monitor.usuarios, "verificar", lambda u, c: c == "clave-ok" and u in TABLA)
+    tabla = {**TABLA, "nuevita": "admin"}
+    monkeypatch.setattr(monitor.usuarios, "verificar", lambda u, c: c == "clave-ok" and u in tabla)
     monkeypatch.setattr(sesion.usuarios, "listar",
-                        lambda: [{"usuario": u, "rol": r} for u, r in TABLA.items()])
+                        lambda: [{"usuario": u, "rol": r, "debe_cambiar": 1 if u in SIN_ESTRENAR else 0}
+                                 for u, r in tabla.items()])
     monkeypatch.setattr(monitor, "_pagina_panel", lambda aviso="", usuario="": f"panel {aviso}".encode())
     monkeypatch.setattr(monitor, "_pagina_config", lambda guardado=False: b"config")
     monkeypatch.setattr(monitor, "_aprobar_via_gateway",
@@ -170,3 +174,26 @@ def test_salir_cierra_la_sesion(servidor):
     ck = _entrar(base, "jefa")
     assert _pedir(base + "/logout", {"csrf": monitor.CSRF}, cookie=ck)[0] == 303
     assert _pedir(base + "/", cookie=ck)[0] == 303, "la cookie ya no sirve"
+
+
+def test_la_clave_inicial_compartida_no_abre_el_monitor(servidor):
+    """El hueco que apareció al desplegar: `nuevita` es admin y su clave es CORRECTA, pero es la
+    INICIAL, que es la misma para todo el grupo y vive en /etc/tfc2.env. El chat obliga a cambiarla
+    antes de dejar entrar; acá no hay pantalla de cambio, así que la puerta se cierra y se dice
+    dónde cambiarla. Si no, quien conozca esa clave entra como el admin que no la estrenó."""
+    base, _ = servidor
+    code, cuerpo, ck = _pedir(f"{base}/login", {"usuario": "nuevita", "clave": "clave-ok"})
+    assert code == 403 and "Estrena tu clave" in cuerpo
+    assert not (ck or "").startswith("tfc2mon="), "no se entrega cookie de sesion"
+
+
+def test_resetear_la_clave_corta_el_acceso_de_una_sesion_viva(servidor, monkeypatch):
+    """Si un admin resetea la clave de alguien, su sesión abierta deja de servir en la siguiente
+    peticion: `debe_cambiar` se relee de la tabla, igual que el rol."""
+    base, _ = servidor
+    ck = _entrar(base, "jefa")
+    assert _pedir(base + "/", cookie=ck)[0] == 200
+    monkeypatch.setattr(sesion.usuarios, "listar",
+                        lambda: [{"usuario": "jefa", "rol": "admin", "debe_cambiar": 1}])
+    code, cuerpo, _ = _pedir(base + "/", cookie=ck)
+    assert code == 403 and "Estrena tu clave" in cuerpo
