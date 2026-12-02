@@ -36,7 +36,7 @@ horarios en `America/Santiago`.
 > por capacidad está en [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md)
 > §Estado operativo.
 >
-> Medido hoy en `main`: `env -u PG_DSN uv run pytest -q` → **310 passed, 10 skipped**; eval
+> Medido hoy en `main`: `env -u PG_DSN uv run pytest -q` → **462 passed, 10 skipped**; eval
 > versionado offline → **26/26**. La suite corre en **GitHub Actions** en cada PR y en un hook
 > `pre-push`.
 

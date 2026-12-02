@@ -3,7 +3,7 @@
 > **Objetivo:** Registro de la adopción del estándar de ingeniería (brecha, hallazgos, secuencia).
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 1730 · **Última modificación:** 20261201
+> **Creación:** 20261128 1730 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # Adopción del manual de ingeniería — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -31,7 +31,7 @@ escritorio, librería/CLI, "sin aplicación desplegable" (sí se despliega).
 | Documentación | parcial | `docs/`: `APRENDIZAJES.md`, `ARQUITECTURA.md`, `MEJORAS_FUTURAS.md`, `decisiones/ADR-0001`, `PROPUESTA.txt`, `Pauta_...pdf`. Hoja de ruta **sí** (`ROADMAP.md`). Sin `historicos/`. **Binario versionado** en `docs/` (`Pauta_...pdf`). `README.md` enlaza docs pero **sin un índice único** de documentación. |
 | Manuales | falta | De los 8 del núcleo (usuario, administrador, técnico, integración, despliegue, seguridad, riesgos, resolución de problemas) existe equivalente solo de **despliegue** (`deploy/GUIA-DESPLIEGUE-VPS.md`) y parcial de **técnico** (`docs/ARQUITECTURA.md`). |
 | Higiene | parcial | `.gitignore` saneado (ignora `.env`, `*.sqlite` con excepción del catálogo, `logs/`, credenciales). **Sin `core.hooksPath`** (no hay hooks pre-commit/pre-push). **Sin `ingenieria.rutas-prohibidas`** declarada. Secretos (`.env`, `CREDENCIALES.txt`) presentes localmente y **correctamente gitignored**. Hay scripts heredados de tarea_2 sin consumidor claro en este proyecto (`tools/coordinador_web.py`, `evidencia_robustez.py`, `empaquetar_entrega.py`). |
-| Calidad / verificación | parcial | Suite `pytest`: **191 passed, 10 skipped** (corre **sin red**; los skip requieren `GOOGLE_API_KEY`). Una sola suite. **Sin linter/type-check/análisis de seguridad bloqueantes** ni CI configurado. |
+| Calidad / verificación | parcial | Suite `pytest`: **462 passed, 10 skipped** (corre **sin red**; los skip requieren `GOOGLE_API_KEY`). Una sola suite. **CI configurado** desde el 2026-11-30: GitHub Actions corre «Pruebas (offline)» y «Escaneo de secretos» en cada PR, y un hook `pre-push` corre la suite antes de cada push. Lo que sigue faltando es **linter / type-check / análisis de seguridad bloqueantes**. |
 | Seguridad | falta | **Sin modelo de amenaza** ni `manual_riesgos.md` con estados. Multiusuario con roles (vendedor/supervisor, planificados) **sin matriz de autorización escrita**. Usa LLM: **no está declarado formalmente qué puede disparar el modelo** (hay guardrails en código). |
 
 ## Hallazgos, por severidad
