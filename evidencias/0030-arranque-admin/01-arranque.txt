@@ -1,0 +1,52 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0030-arranque-admin/01-arranque.txt
+Objetivo: Evidencia del fallo de arranque de tfc2-admin y de las pruebas que lo cubren.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+LA APP DE ADMINISTRACIÓN NO ARRANCABA — 2026-12-02
+==================================================
+
+1 · CÓMO SE VIO
+   Verificando el despliegue del registro 0029:
+
+     tfc2-web       active     Wed 2026-12-02 10:53:44 UTC
+     tfc2-monitor   active     Wed 2026-12-02 11:05:22 UTC
+     tfc2-admin     activating Wed 2026-12-02 11:05:40 UTC   <== en bucle
+
+     https://sabores.etmk.cl              302   (manda al login: bien)
+     https://monitorsabores.etmk.cl       303   (manda al login: bien)
+     https://administrasabores.etmk.cl    503   <== caido
+
+   systemctl status: ExecStart ... (code=exited, status=1/FAILURE), auto-restart.
+
+2 · LA CAUSA, REPRODUCIDA EN EL MODO EXACTO DEL SERVICIO
+   $ .venv/bin/python src/canales/admin.py
+     File ".../src/canales/admin.py", line 529, in main
+       if not (USER and PASS):
+               ^^^^
+     NameError: name 'USER' is not defined
+
+   Al unificar el login se quitaron las constantes USER/PASS y quedo la comprobacion
+   dentro de main(). Importar el modulo funcionaba; solo falla al EJECUTAR main().
+
+3 · POR QUÉ LA SUITE NO LO VIO
+   La suite estaba en 346 passed. Las pruebas de los canales instancian el Handler
+   directamente —correcto para probar rutas, roles y CSRF— asi que NINGUNA llamaba a
+   main(), que es lo que systemd ejecuta. El hueco no estaba en la logica sino en el
+   arranque, y nada lo miraba.
+
+4 · LA PRUEBA QUE FALTABA
+   tests/test_arranque_servicios.py · 3 pruebas
+     llama a main() de admin y de monitor con ThreadingHTTPServer sustituido, de modo que
+     se ejecuta todo lo anterior a serve_forever(). Verifica tambien que escuchen en
+     127.0.0.1 (reglas §9) y que el admin avise si la tabla no tiene ningun admin.
+
+5 · DESPUÉS DEL ARREGLO
+   $ .venv/bin/python src/canales/admin.py   (local, puerto alterno)
+     arranca y queda sirviendo
+   $ env -u PG_DSN uv run pytest -q
+     350 passed, 10 skipped in 29.07s
