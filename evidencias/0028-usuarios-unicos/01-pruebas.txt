@@ -1,0 +1,55 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0028-usuarios-unicos/01-pruebas.txt
+Objetivo: Evidencia de la unificación de usuarios: qué cubre cada prueba y el estado de la suite.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+USUARIOS ÚNICOS PARA LOS TRES SITIOS — PRUEBAS — 2026-12-02
+===========================================================
+
+1 · SUITE ANTES Y DESPUÉS
+   antes (main):  310 passed, 10 skipped
+   despues:       342 passed, 10 skipped in 27.02s
+
+2 · LO QUE CUBRE CADA ARCHIVO NUEVO O REESCRITO
+   tests/test_monitor_csrf.py           11 pruebas
+   tests/test_admin_usuarios.py         13 pruebas
+   tests/test_usuarios_bootstrap.py     9 pruebas
+
+3 · LAS TRES PRUEBAS QUE MÁS IMPORTAN  (y por qué)
+   test_no_toca_la_clave_de_un_usuario_que_ya_existe
+     La restriccion del PM era "no debes cambiar claves", y el script corre sobre la
+     tabla de PRODUCCION. usuarios.crear() hace UPSERT: sin la guarda, dar de alta un
+     nombre que ya existe le cambia la clave a su dueño.
+
+   test_el_ultimo_admin_no_se_puede_degradar_ni_borrar
+     Quedarse sin ningun admin deja la administracion inaccesible por web, sin vuelta
+     atras salvo corriendo el script a mano en el servidor.
+
+   test_un_post_sin_token_no_ejecuta_nada  (4 casos)
+     La app de administracion NO tenia CSRF: con Basic Auth ya hacia falta, y con cookie
+     de sesion el navegador la adjunta sola en una peticion de otro sitio. Hace CRUD de
+     usuarios, de la allowlist del correo y del catalogo.
+
+4 · DETALLES QUE LAS PRUEBAS FIJAN
+   · un vendedor (user) se autentica bien en el monitor y recibe 403: autenticado no es
+     autorizado.
+   · /config (que escribe GOOGLE_API_KEY, API_KEY, SMTP_PASS) es solo de admin: un
+     supervisor recibe 403 y no se guarda nada.
+   · degradar a alguien le corta el acceso EN LA SIGUIENTE PETICION: el rol se relee de
+     la tabla, no se confia en la cookie.
+   · el aprobador es el usuario CONECTADO: dos supervisores distintos dejan dos firmas
+     distintas. Antes las dos decian SUPERVISOR_USUARIO.
+   · ninguna accion del script revela una clave (se verifica buscando el secreto en la
+     salida).
+
+5 · FORMULARIOS CON TOKEN CSRF EN LA ADMINISTRACIÓN
+   19 usos de _campo_csrf() en src/canales/admin.py
+   formularios POST sin token: 16 (debe ser 0)
+
+6 · NINGÚN SECRETO VERSIONADO
+   .env en el commit: 0 (debe ser 0; esta en .gitignore)
+   claves de prueba: viven solo en el .env local y en /etc/tfc2.env de la VPS
