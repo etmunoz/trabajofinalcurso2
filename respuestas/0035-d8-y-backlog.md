@@ -101,10 +101,27 @@ DROP TABLE IF EXISTS pasos, externos, auditoria, ejecuciones, cotizaciones, _pin
 Ninguna es de `tarea_2` ni su código las consulta. **No se ejecutó**: es la base de otro proyecto
 (Anexo D). Si el PM prefiere no tocar nada, quedan inertes y no molestan a nadie.
 
-**Lo que solo el PM puede decidir:** si `recetas`/`ingredientes`/`receta_items` de esa base son de
-`tarea_2` o son el catálogo de este proyecto cargado ahí por error el 2026-11-28. Si fueran de
-`tarea_2` y este proyecto las sobrescribió, eso **sí** sería pérdida de datos ajenos — y se vería
-en su aplicación, no acá.
+**Verificado, ya no hay nada que decidir sobre el contenido.** El PM pidió revisarlo en vez de
+preguntar, y la respuesta es conclusiva: `recetas`/`ingredientes`/`receta_items` **son de este
+proyecto**.
+
+```
+semilla de src/catalogo/datos.py  ->  chilena 20 · peruana 10 · china 10  = 40
+tabla recetas en t2c2             ->  chilena 20 · peruana 10 · china 10  = 40
+```
+
+Coincidencia exacta, con **nuestro** esquema: `sensible_calor` existe solo para la regla **C4** de
+este proyecto, y `tarea_2` tenía únicamente `agente_cocinachilena`, no tres cocinas. Y la prueba
+más fuerte: si `tarea_2` hubiera tenido su propia tabla `recetas`, nuestro
+`CREATE TABLE IF NOT EXISTS` no la habría cambiado y los `INSERT` habrían fallado por columnas
+inexistentes. Que el esquema sea el nuestro significa que **la tabla la creamos nosotros**.
+
+**Cero datos ajenos tocados.** Lo de ellos —`accesos`, `conversaciones`, `despachos`, `perfiles`,
+10 filas del 2026-11-28— quedó intacto.
+
+**Decisión del PM (2026-12-02):** *"lo revisaremos al final. No quiero correr riesgos ahora."* La
+limpieza queda como pendiente **con dueño y fecha** en `MEJORAS_FUTURAS` §D.2b, que es justo la
+convención que este mismo registro establece.
 
 **Pendiente menor:** crear la base local para desarrollo, si se quiere PostgreSQL en el Mac:
 `createdb -h 127.0.0.1 tfc2 && psql -h 127.0.0.1 -d postgres -c 'CREATE ROLE tfc2 LOGIN;'`. Sin

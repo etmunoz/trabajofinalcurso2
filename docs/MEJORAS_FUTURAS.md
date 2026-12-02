@@ -159,9 +159,31 @@ Lo que queda acá es **mejora, no deuda de la entrega**:
 
 ### D.2 · 📌 REGLA permanente — no se "completa" nunca
 
-- **PostgreSQL y Redis son instancias compartidas de producción: no se reconfiguran.** Lo único que
-  se hace es **usar el rol/base `tfc2`** y el índice `tfc2_catering_rag`, y **no tocar nada ajeno**.
+- **PostgreSQL y Redis son instancias compartidas: somos inquilinos, no administradores.**
+
+  No es falta de permisos: es una regla que nos pusimos, porque esas dos instancias sirven a varios
+  proyectos a la vez. Lo que **no** se toca es la **configuración del servidor**:
+
+  | No se toca | Por qué |
+  |---|---|
+  | `postgresql.conf`, `pg_hba.conf` | un ajuste de memoria o de autenticación para nosotros se lo come también `tarea_2` y `recetario` |
+  | instalar o quitar extensiones | caso real: el Redis de la VPS no tiene RediSearch, y la respuesta fue **usar otro Redis**, no instalarle el módulo |
+  | `DROP DATABASE`, `DROP ROLE`, limpiezas globales | el que más duele |
+  | reiniciar o actualizar el motor | se lleva por delante a los otros proyectos |
+
+  Lo que **sí** hacemos, y alcanza: crear y usar **nuestro rol y nuestra base** (`tfc2`/`tfc2`),
+  **nuestro índice** (`tfc2_catering_rag`), y `CREATE TABLE` / consultas / escrituras **dentro de
+  nuestra base**. Levantamos nuestras paredes dentro del departamento que nos tocó; no cambiamos la
+  instalación eléctrica del edificio.
+
   No es una tarea del backlog: es [reglas §3.1 y Anexo D](reglas/reglas_desarrollo.md).
+
+  > **Sobre aislar por esquema en vez de por base** (lo preguntó el PM): el aislamiento por **rol y
+  > base propios** es **más fuerte** que por esquema, y es lo que pide el Anexo D. Y lo que falló el
+  > 2026-12-02 **ningún esquema lo habría evitado**: el `PG_DSN` apuntaba a la **otra base**, así que
+  > habríamos aterrizado igual en su `public`. La barrera que sirve es comprobar a qué almacén estás
+  > conectado antes de correr algo. Los esquemas tendrían sentido solo si alguna vez hubiera que
+  > compartir **una** base entre proyectos; hoy no es el caso.
 
   **Se rompió una vez, y conviene que quede escrito:** el `.env` del Mac apuntaba al rol y la base
   **`t2c2`** (duda D8, abierta desde el 2026-11-28), así que las corridas locales de este proyecto
@@ -172,6 +194,40 @@ Lo que queda acá es **mejora, no deuda de la entrega**:
   **Lo que lo habría evitado:** comprobar `almacen.backend()` y a qué base apunta **antes** de
   cualquier corrida local. Un `PG_DSN` heredado no avisa: simplemente funciona, contra la base
   equivocada.
+
+### D.2b · ⬜ PENDIENTE · limpiar la basura que dejamos en la base de `tarea_2`
+
+- **Dueño: el PM. Cuándo: al final de la entrega** (decidido el 2026-12-02: *"lo revisaremos al
+  final, no quiero correr riesgos ahora"*).
+
+  Mientras D8 estuvo abierta, este proyecto creó **doce tablas propias** dentro de la base `t2c2`.
+  Está **verificado** —no queda nada que decidir sobre el contenido— que **las doce son nuestras** y
+  que **ningún dato de `tarea_2` se tocó**:
+
+  | Tablas | Filas | Cuándo |
+  |---|---|---|
+  | `pasos`, `externos`, `auditoria`, `ejecuciones` | 364 | 2026-12-02 |
+  | `recetas`, `ingredientes`, `receta_items` | 348 | 2026-11-28 |
+  | `cotizaciones`, `config`, `usuarios`, `eventos`, `_ping` | 0 | — |
+
+  La prueba de que el catálogo es nuestro: la semilla de `src/catalogo/datos.py` tiene
+  **chilena 20 · peruana 10 · china 10** y la tabla en `t2c2` tiene exactamente eso, con nuestro
+  esquema (`sensible_calor` existe solo para la regla **C4** de este proyecto). `tarea_2` tenía solo
+  `agente_cocinachilena`. Y si hubiera tenido su propia tabla `recetas`, nuestro
+  `CREATE TABLE IF NOT EXISTS` no la habría cambiado y los `INSERT` habrían fallado.
+
+  **Intactas, y son de ellos:** `accesos` (2), `conversaciones` (4), `despachos` (3), `perfiles` (1),
+  todas del 2026-11-28.
+
+  La sentencia, para cuando se decida correrla:
+
+  ```sql
+  DROP TABLE IF EXISTS pasos, externos, auditoria, ejecuciones, cotizaciones,
+                       recetas, ingredientes, receta_items, config, usuarios, eventos, _ping;
+  ```
+
+  **No se ejecutó**: es la base de otro proyecto y el Anexo D manda preguntar antes (reglas §8).
+  Si se deja así, son tablas inertes que el código de `tarea_2` nunca consulta.
 
 ### D.3 · ⬜ PENDIENTE, opcional y sin demanda hoy
 
