@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 """Extracción por reglas (sin LLM) de fecha, comuna, personas, aire libre, horario, platos y
 restricciones; y de id de cotización, descuento y correo para confirmar.
@@ -65,11 +65,17 @@ _NO_LUGAR = {"el", "la", "los", "las", "un", "una", "mi", "su", "tu", "nuestro",
              "cocina", "menu", "total", "pesos", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
              "agosto", "septiembre", "octubre", "noviembre", "diciembre", "lugar", "evento", "honor"}
 _TRAS_LUGAR = r"(?=[,.;]|\s+(?:el|para|al|con|de|del|y|a las|por|cocina|menu)\b|\s*$)"
+# La segunda palabra de un lugar nunca es un conector. Sin esta condición, «en la comuna de pirque
+# **y** al aire libre» se leía como el lugar «pirque y»: la captura de dos palabras se comía la
+# conjunción y la comuna quedaba escrita así en la cotización. Se vio en una grabación del canal de
+# voz (evidencias/0039-canal-de-voz), donde dictar sin coma es lo normal: nadie dicta puntuación.
+_NO_CONECTOR = r"(?!(?:y|e|o|u|al|a|para|con|por)\b)"
 
 
 def _lugar_desconocido(t: str) -> str | None:
     """Objetivo: el lugar tras «en …» cuando no es una comuna conocida (Tokio, Narnia). Salida: str o None."""
-    for m in re.finditer(rf"\ben (?:la comuna de |la ciudad de )?([a-z]+(?: [a-z]+)?){_TRAS_LUGAR}", t):
+    for m in re.finditer(
+            rf"\ben (?:la comuna de |la ciudad de )?([a-z]+(?: {_NO_CONECTOR}[a-z]+)?){_TRAS_LUGAR}", t):
         if m.group(1).split()[0] not in _NO_LUGAR:
             return m.group(1)
     return None

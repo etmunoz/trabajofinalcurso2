@@ -41,3 +41,15 @@ langgraph.local.json
 
 # Credenciales de acceso al sitio en vivo (entrega al evaluador por vía privada; NUNCA al repo)
 CREDENCIALES.txt
+
+# Carpeta de trabajo: material en bruto que se revisa y no se entrega (videos de ensayo del canal
+# de voz, descargas, pruebas). Son decenas de MB de binario; al repositorio va la conclusión
+# —transcripción o nota en la bitácora—, no el archivo original.
+work/
+
+# Video y audio en bruto, en cualquier ruta. Un solo ensayo del canal de voz pesa más que todo el
+# código del proyecto; si hay que mostrar una grabación va por vía aparte, no por git.
+*.mov
+*.mp4
+*.m4a
+*.wav

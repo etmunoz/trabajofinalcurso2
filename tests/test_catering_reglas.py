@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 """Reglas puras: mismas entradas → mismos ajustes, cada uno citando su regla (PROPUESTA §4)."""
 from datetime import date
@@ -159,6 +159,22 @@ def test_lugar_desconocido_se_bloquea_por_l3(texto, lugar):
     ev = extraccion.extraer_evento(texto, [], HOY_QA)
     assert ev["comuna"] == lugar
     assert any(m.startswith("L3:") for m in reglas.validar_limites(ev, HOY_QA)["motivos"])
+
+
+@pytest.mark.parametrize(("texto", "comuna"), [
+    # Dictado por voz: nadie dicta la coma. «en la comuna de pirque Y al aire libre» dejaba la
+    # conjunción pegada al nombre y la cotización salía con la comuna «Pirque Y» impresa. Se vio en
+    # una grabación real del canal (evidencias/0039-canal-de-voz).
+    ("3 de diciembre 100 personas en la comuna de pirque y al aire libre", "pirque"),
+    ("Cotiza para 40 personas el 03/12/2026 en Narnia y al aire libre.", "narnia"),
+    # La coma ya funcionaba: queda fijado que se sigue comportando igual.
+    ("100 personas en la comuna de Pirque, al aire libre, el 03/12/2026.", "pirque"),
+    # Un lugar de dos palabras de verdad no se parte por el arreglo.
+    ("Cotiza para 50 personas el 03/12/2026 en Puerto Montt al aire libre.", "puerto montt"),
+])
+def test_la_conjuncion_no_se_pega_al_nombre_del_lugar(texto, comuna):
+    """REGRESIÓN. La captura de dos palabras no puede terminar en un conector."""
+    assert extraccion.extraer_evento(texto, [], HOY_QA)["comuna"] == comuna
 
 
 @pytest.mark.parametrize("texto", [

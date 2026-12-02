@@ -8,13 +8,19 @@
 
 # Cómo grabar la evidencia del canal de voz
 
+> **Ya está hecha.** Gustavo Reyes grabó cuatro sesiones el 2026-12-02; los fotogramas y las
+> transcripciones están en
+> [`evidencias/0039-canal-de-voz/`](../evidencias/0039-canal-de-voz/EVIDENCIAS.md). Estas
+> instrucciones se quedan acá porque sirven para **repetir** la grabación —si hay que rehacerla
+> después de los arreglos, o si otro integrante quiere grabar la suya.
+
 > **Antes que nada: esto NO lo pide la pauta.** Verificado contra
 > `docs/Pauta_tarea_final_Curso_2.pdf` el 2026-12-02 — las palabras «voz», «audio», «grabación» y
 > «micrófono» no aparecen ni una vez. La exigencia sale de **nuestra propia propuesta**
 > (`REQ-ALC-03`). Si la grabación no sale, **no cuesta nota**.
 >
-> Vale hacerla igual: el canal funciona, se ve bien, y es lo único de la propuesta que queda sin
-> demostrar. Pero háganla sin apuro y sin angustia.
+> Valió hacerla igual, y por una razón que no esperábamos: las cuatro grabaciones destaparon
+> **cuatro defectos** que ninguna prueba automática veía. Háganla sin apuro y sin angustia.
 
 **Por qué hace falta una persona.** Todo lo demás se puede comprobar ejecutando código. Esto no: el
 canal de voz usa el **micrófono y los parlantes del navegador**, así que la única evidencia posible
