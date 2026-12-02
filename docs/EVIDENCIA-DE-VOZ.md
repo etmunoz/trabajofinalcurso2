@@ -3,15 +3,22 @@
 > **Objetivo:** Instrucciones para grabar la evidencia del canal de voz, paso a paso y por sistema operativo.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261201 · **Última modificación:** 20261201
+> **Creación:** 20261201 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # Cómo grabar la evidencia del canal de voz
 
-**Por qué hace falta una persona.** Todo lo demás de la entrega se puede comprobar ejecutando
-código. Esto no: el canal de voz usa el **micrófono y los parlantes del navegador**, así que la
-única evidencia posible es alguien hablándole al sistema y el sistema contestándole en voz alta.
-Es lo último que queda sin evidencia ([`../evidencias/entrega/estado_operativo_20261201.txt`](../evidencias/entrega/estado_operativo_20261201.txt)).
+> **Antes que nada: esto NO lo pide la pauta.** Verificado contra
+> `docs/Pauta_tarea_final_Curso_2.pdf` el 2026-12-02 — las palabras «voz», «audio», «grabación» y
+> «micrófono» no aparecen ni una vez. La exigencia sale de **nuestra propia propuesta**
+> (`REQ-ALC-03`). Si la grabación no sale, **no cuesta nota**.
+>
+> Vale hacerla igual: el canal funciona, se ve bien, y es lo único de la propuesta que queda sin
+> demostrar. Pero háganla sin apuro y sin angustia.
+
+**Por qué hace falta una persona.** Todo lo demás se puede comprobar ejecutando código. Esto no: el
+canal de voz usa el **micrófono y los parlantes del navegador**, así que la única evidencia posible
+es alguien hablándole al sistema y el sistema contestándole en voz alta.
 
 **Lo tiene que hacer una sola persona del grupo.** No hace falta que graben los tres.
 

@@ -27,10 +27,12 @@ horarios en `America/Santiago`.
 > | 8 · Evidencias por criterio | ✅ [`evidencias/entrega/`](evidencias/entrega/), con QA en vivo — **salvo la voz** |
 > | — · Correo a la allowlist (E10) | ✅ **operativo**: enviado **y recibido** en la bandeja |
 > | — · Dos fuentes de pronóstico (ADR-0003) | ✅ **en servicio** desde el 2026-12-01 15:02 UTC |
-> | — · **Canal de voz** | ⚠️ **desplegado y servido, SIN evidencia grabada** → [`docs/EVIDENCIA-DE-VOZ.md`](docs/EVIDENCIA-DE-VOZ.md) |
+> | — · Observabilidad avanzada (6ª ampliación) | ✅ **operativa y declarada** (ADR-0005) |
+> | — · Canal de voz | ⚠️ desplegado y servido, sin grabación — **y la pauta no la pide**: sale de nuestro `REQ-ALC-03` ([`docs/EVIDENCIA-DE-VOZ.md`](docs/EVIDENCIA-DE-VOZ.md)) |
 >
-> **Lo único sin demostrar es la voz**, y no se puede demostrar por software: necesita a una
-> persona hablándole al micrófono. Todo lo demás está verificado en vivo. El detalle capacidad
+> **Los seis criterios de la pauta están demostrados**, y se declaran **seis ampliaciones** para un
+> tope de +3,0 (la sexta es seguro: un extra fallido no descuenta). Lo único sin demostrar es la
+> **voz**, que **la pauta no pide** — sale de nuestra propia propuesta. El detalle capacidad
 > por capacidad está en [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md)
 > §Estado operativo.
 >

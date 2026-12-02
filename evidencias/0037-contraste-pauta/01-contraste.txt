@@ -1,0 +1,77 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0037-contraste-pauta/01-contraste.txt
+Objetivo: Contraste criterio por criterio entre la pauta del docente y lo que el sistema tiene.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+CONTRASTE CON LA PAUTA — 2026-12-02
+===================================
+Fuente: docs/Pauta_tarea_final_Curso_2.pdf, 4 paginas, leidas completas.
+Hasta hoy se trabajaba con lo que NUESTROS documentos decian que pedia la pauta.
+
+1 · BASE OBLIGATORIA (3,0 -> nota 4,0)
+   criterio                              pts   estado
+   Agente principal: enrutamiento        0,5   OK  dos recorridos distintos, verificados en vivo
+   Agente principal: ReAct con parada    0,5   OK  paradas P1-P4 explicitas, visibles en la ruta
+   Delegacion A2A                        0,5   OK  encargo, respuesta y uso; ademas MCP para Mendoza
+   Seguridad                             0,5   OK  401 sin clave; accion no autorizada bloqueada
+   Resiliencia                           0,5   OK  fallo PROVOCADO de verdad (servicio detenido)
+   Despliegue + registro                 0,5   OK  id_ejecucion -> fila del registro; ahora con traza
+                                         ----
+                                         3,0   base completa
+
+2 · AMPLIACIONES (tope +3,0)
+   La pauta lista SEIS. Se declaran SEIS, aunque cinco ya llegan al tope:
+   "un extra fallido no descuenta puntos de la base", asi que la sexta es SEGURO.
+
+   GraphRAG                       +1,0   OK
+   RAG documental                 +0,5   OK
+   MCP                            +0,5   OK  por el servidor propio (ADR-0002)
+   Memoria persistente            +0,5   OK  con prueba NUEVA que el revisor puede repetir
+   Evaluacion o control           +0,5   OK  aprobacion humana + 26 casos versionados
+   Observabilidad avanzada        +0,5   OK  DECLARADA HOY: estaba construida y sin declarar
+                                  ----
+                                  +3,5 -> se acredita +3,0 (tope)
+
+   NO se implementa: "Flujo adicional A2A con n8n" (+1,0). No hace falta: ya esta el tope.
+
+3 · EL ERROR QUE ENCONTRO LA LECTURA
+   Se venia diciendo que la pauta exige el canal de VOZ. Busqueda en las 4 paginas:
+      "voz" -> 0 apariciones
+      "audio" -> 0 apariciones
+      "grabac" -> 0 apariciones
+      "micr" -> 0 apariciones
+      "speech" -> 0 apariciones
+
+   CERO. La exigencia sale de REQ-ALC-03, marcado [D] Decidido POR EL GRUPO.
+   Consecuencia: la grabacion de voz pasa de bloqueante a deseable. No cuesta nota.
+
+4 · UN RIESGO DE REPRODUCIBILIDAD QUE LA PAUTA DEJA VER
+   La pauta: "la persona revisora REPETIRA las pruebas de las ampliaciones que el
+   grupo declare".
+
+   La memoria persistente estaba documentada como: cotizar -> REINICIAR tfc2-api ->
+   modificar. El revisor no puede reiniciar servicios: no tiene acceso al servidor.
+   Habria intentado repetirla y no habria podido.
+
+   Peor: el identificador del hilo vivia en sessionStorage, que muere al cerrar el
+   navegador. Un revisor que cerrara y volviera habria empezado un hilo nuevo y
+   concluido que LA MEMORIA NO FUNCIONA.
+
+   Arreglado: el hilo pasa a localStorage y sobrevive al cierre. El historial visible
+   NO, a proposito — asi el chat aparece vacio y el agente igual recuerda, que es la
+   prueba fuerte: si el historial tambien volviera, se podria pensar que recuerda el
+   navegador.
+
+5 · LO QUE LA PAUTA PIDE Y NO SE HABIA MIRADO
+   "Ficha minima para reproducirlo" (6 secciones)  -> estan las 6 en el README
+   "No incluyan claves en el repositorio"          -> cumplido, y el hook lo fuerza
+   "Credenciales de prueba ... por correo directo
+    a los profesores"                              -> cuentas cristobal y jose creadas
+
+6 · SUITE
+   $ env -u PG_DSN uv run pytest -q
+     444 passed, 10 skipped in 49.13s

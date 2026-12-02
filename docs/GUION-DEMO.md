@@ -96,15 +96,23 @@ está `confirmado`, con `aprobado_por`.
 > Este bloque sirve doble: es la ampliación de control **y** el segundo recorrido del bloque 2
 > (bajo techo → el agente **no** consulta el clima, porque no hace falta).
 
-## 6 · Memoria que sobrevive al reinicio  *(ampliación: memoria persistente)*
+## 6 · Memoria que sobrevive  *(ampliación: memoria persistente)*
 
-Cotiza algo, y **con el docente mirando** pide que se reinicie el servicio
-(`sudo systemctl restart tfc2-api`). Sin recargar la sesión del chat:
+**Lo que el docente puede hacer él mismo**, sin tocar el servidor:
 
-> «Agrega 20 personas a esa cotización.»
+1. Pide una cotización y anota su número.
+2. **Cierra el navegador** por completo.
+3. Vuelve a entrar a `sabores.etmk.cl` con su usuario.
+4. El chat aparece **vacío**. Dile igual: *"en la cotización N agrega 20 personas"*.
 
-Responde con la **v2**, conservando fecha y comuna, sin volver a preguntar nada. El hilo vive en
-PostgreSQL, no en memoria.
+Responde con la **versión 2** de esa cotización, sin volver a preguntar fecha ni lugar.
+
+> Señalá el chat vacío: **esa es la prueba**. Si el historial también se restaurara, podría pensarse
+> que recuerda el navegador. Vacío, la única explicación es que el estado está en PostgreSQL —el
+> hilo vive en `localStorage` y el historial no, a propósito.
+
+**Y si hay tiempo, la versión fuerte** (necesita tu sudo): reinicia `tfc2-api` entre el paso 2 y el
+3. El hilo sobrevive igual, porque el checkpointer es `PostgresSaver` y no memoria del proceso.
 
 ## 7 · Las dos búsquedas  *(ampliaciones: RAG y GraphRAG)*
 

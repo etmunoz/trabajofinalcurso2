@@ -86,7 +86,13 @@ Lo que queda acá es **mejora, no deuda de la entrega**:
 
 - **Temporada** en el grafo (Ingrediente –DISPONIBLE_EN→ Temporada): no se modeló porque ningún flujo la usa.
 - **Bebestibles × 1,5 (C3)**: hoy es un aviso de texto; no ajusta cantidades en el costeo.
-- **⬜ RESERVA observabilidad (+0,5)**: comparar router por palabras clave vs LLM con las mismas 26
+- **✅ CERRADA · observabilidad (+0,5)**: ya no es reserva — está **construida, desplegada y
+  declarada** como sexta ampliación (ADR-0005, registros 0032–0034). La pauta admite dos pruebas y
+  se presenta la del *diagnóstico con trazas y métricas*: una consulta de 3884 ms donde se ve que
+  **1675 ms son el nodo `clasificar`**.
+
+  Lo que queda de la idea original, ahora como mejora y **con datos para hacerla**: comparar router
+  por palabras clave vs LLM con las mismas 26
   entradas, midiendo `duracion_ms` y `modelo_usado` de `ejecuciones`.
 - **Parseo Meteosource**: el formato de `get_forecast` se lee de forma tolerante
   (`clima._recorrer_dias`). **No se pudo verificar nunca en vivo** y probablemente no se pueda: su
