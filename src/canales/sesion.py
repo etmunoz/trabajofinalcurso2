@@ -154,10 +154,12 @@ def autorizado(usuario: str, roles: tuple[str, ...]) -> bool:
         return False
     for fila in usuarios.listar():
         if fila["usuario"] == usuario:
-            # `debe_cambiar` abierto significa que la cuenta sigue con la clave inicial, que es
-            # ÚNICA para todos y vive en /etc/tfc2.env. El chat obliga a cambiarla antes de dejar
-            # entrar; acá no hay pantalla de cambio, así que la puerta se cierra. Si no, cualquiera
-            # que conozca esa clave entraría a la administración como el admin que no la estrenó.
+            # `debe_cambiar` abierto significa que la clave de la cuenta la eligió otra persona:
+            # o es la inicial del grupo (/etc/tfc2.env), o la que un admin puso al crearla o
+            # resetearla. En los dos casos hay alguien más que la conoce. El chat obliga a
+            # cambiarla antes de dejar entrar; acá no hay pantalla de cambio, así que la puerta se
+            # cierra y se explica a dónde ir (`pagina_estrena_tu_clave`). Si no, quien entregó la
+            # clave podría entrar al monitor o a la administración haciéndose pasar por su dueño.
             if fila.get("debe_cambiar"):
                 return False
             return fila["rol"] in roles
@@ -206,12 +208,12 @@ def pagina_estrena_tu_clave(usuario: str, sitio_chat: str = "https://sabores.etm
     Entradas: usuario (str), sitio_chat (str). Salida: bytes — el HTML."""
     return ("<!doctype html><html lang=es><head><meta charset=utf-8><title>Estrena tu clave</title>"
             + ESTILO + '</head><body><div class=card><h2>Primero estrena tu clave</h2>'
-            f'<div class=sub>Tu usuario <b>{html.escape(usuario)}</b> sigue con la <b>clave '
-            'inicial</b>, que es la misma para todo el grupo.</div>'
+            f'<div class=sub>Tu usuario <b>{html.escape(usuario)}</b> todavia usa la <b>clave con '
+            'la que se creo la cuenta</b>: la eligio otra persona, no tu.</div>'
             f'<div class=sub>Entra al chat en <a href="{html.escape(sitio_chat)}">{html.escape(sitio_chat)}</a>, '
             'define tu clave propia, y vuelve aca.</div>'
-            '<div class=sub>No es un tramite: mientras la clave sea compartida, cualquiera que la '
-            'conozca podria entrar como tu.</div>'
+            '<div class=sub>No es un tramite: mientras no la cambies, quien te la entrego puede '
+            'entrar como tu.</div>'
             '</div></body></html>').encode()
 
 
