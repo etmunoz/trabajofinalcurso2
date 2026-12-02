@@ -249,3 +249,26 @@ Lo que queda acá es **mejora, no deuda de la entrega**:
   sin demanda. Si alguna vez se agrega una regla que la necesite, el punto de enganche es
   `src/agente_meteorologia/openmeteo.py` y hay que mirar si **MET Norway** también la entrega, para
   no tener una regla que solo funciona con el primario (ADR-0003).
+
+### D.4 · ⬜ PENDIENTE · el router clasifica `modificar` donde corresponde `cotizar`
+
+**Visto en una grabación real** del canal de voz el 2026-12-02
+([`evidencias/0039-canal-de-voz/`](../evidencias/0039-canal-de-voz/EVIDENCIAS.md), fotograma
+`03-falta-un-dato.jpg`). Se dictó *«3 de diciembre en la comuna de pirque y al aire libre»* —una
+cotización nueva, sin número de cotización previo— y el router respondió:
+
+```
+guardia_entrada → router:modificar → extraer_datos → pedir_dato → ...
+```
+
+**El desenlace fue correcto**: faltaba la cantidad de personas y el agente la pidió. Por eso no se
+arregló junto con los cuatro defectos del PR de voz: no cambia lo que el usuario ve.
+
+**Pero la intención queda mal registrada**, y eso sí importa para dos cosas: las métricas de ruteo
+del monitor dicen `modificar` donde hubo una cotización nueva, y si alguna vez el flujo de
+`modificar` hace algo distinto a `cotizar` antes de pedir el dato, el error dejará de ser inocuo.
+
+**Dónde mirar:** `es_pedido_nuevo()` en `src/agente_catering/extraccion.py` exige *personas + (fecha
+o comuna)*. Acá había fecha y comuna pero **no personas**, así que no calificó como pedido nuevo y
+el router cayó en `modificar`. La hipótesis a verificar es si basta con aceptar *fecha + comuna* sin
+personas cuando tampoco hay número de cotización al que referirse.
