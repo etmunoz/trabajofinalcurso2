@@ -3,7 +3,7 @@
 > **Objetivo:** Guion para mostrar el sistema al docente, con el plan B si una fuente externa está caída.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261201 · **Última modificación:** 20261201
+> **Creación:** 20261201 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # Guion de demo — Catering Sabores de Chile

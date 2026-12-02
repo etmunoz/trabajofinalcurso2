@@ -3,7 +3,7 @@
 > **Objetivo:** Fuente única de verdad del contexto, arquitectura y estándares del repositorio  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261128 1726 · **Última modificación:** 20261130
+> **Creación:** 20261128 1726 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # 📐 Reglas de Desarrollo — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -160,10 +160,20 @@ uv run python tools/aplicar_encabezados.py --check --staged   # solo lo que vas 
 ```
 
 El `pre-commit` corre la variante `--staged` y frena el commit si a un archivo nuevo o modificado le
-falta un campo. 🚧 **Sigue pendiente**: nada *sella* la fecha de `Última modificación` (se escribe a
-mano, y puede mentir). Riesgo conocido del manual central.
+falta un campo **o si su `Última modificación` no dice hoy** (✅ cerrado el 2026-12-02; antes era un
+hueco declarado: la fecha se escribía a mano y se quedaba vieja sola).
 
-**Deuda declarada:** el barrido completo reporta **73 archivos** (medido el 2026-11-30, después del PR #3). La cifra se mueve con cada registro nuevo de bitácora; para recontarla:
+El chequeo de la fecha va **solo** en `--staged`, no en el barrido completo: si un archivo está en
+el commit, se está modificando hoy, y ahí la regla es exacta. En el barrido completo sería absurda
+—la bitácora cerrada no se toca— y bloquearía todo.
+
+> **Por qué se agregó:** nueve archivos editados el 2026-12-02 declaraban el 28-nov o el 01-dic, y
+> lo notó el PM leyendo un documento, no el chequeo. Un encabezado que miente sobre su propia fecha
+> es peor que no tenerlo, porque invita a confiar en él.
+
+**Deuda declarada: ✅ CERRADA el 2026-12-02.** El barrido completo reportaba **73 archivos**
+(2026-11-30) y después **63**; se completaron todos con el modo `--completar`, que solo inserta los
+campos que faltan y saca las fechas de git (PR #11). Para recontar en cualquier momento:
 `uv run python tools/aplicar_encabezados.py --check`. Son la bitácora de los registros ya cerrados y los documentos de `docs/` y `deploy/` escritos antes de
 que el encabezado tuviera 6 campos. **No se reescriben en masa a propósito**: tocar la bitácora de trabajo ya
 cerrado le pondría una fecha de modificación que no ocurrió, y el valor de esos registros es ser fieles

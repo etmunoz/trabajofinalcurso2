@@ -4,11 +4,15 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 1450
-# Última modificación: 20261112 1508
+# Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 
 # entorno y claves
 .env
+# Respaldos del .env: los crea deploy/localizar_env_mac.sh y llevan TODOS los secretos.
+# Sin esta línea, un `git add -A` los stagea y solo el hook pre-commit evita el desastre.
+.env.bak*
+.env.*.bak
 .venv/
 __pycache__/
 *.pyc

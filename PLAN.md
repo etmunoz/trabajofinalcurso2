@@ -3,7 +3,7 @@
 > **Objetivo:** Plan de la separación aislada para la **Tarea Final · Curso 2** ("Catering Sabores de Chile").
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 · **Última modificación:** 20261201
+> **Creación:** 20261128 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # PLAN — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -81,8 +81,9 @@ viajes, reiki) con sus tests/tools/data; `data/*.sqlite` y `data/reiki/`.
 > **Estado:** cumplido. `langgraph.json` y `src/fichas.py` quedaron con los **4** agentes
 > conservados, el default de `A2A_GRAFOS_LOCALES` corregido y la suite en verde
 > (`pytest -q` → 191 passed, 10 skipped **el 2026-11-28**; hoy la suite va en **310**). Lo que sigue abierto de esta línea está en
-> [`docs/MEJORAS_FUTURAS.md`](docs/MEJORAS_FUTURAS.md) §A. **El `.env` LOCAL todavía NO se ajustó
-> (duda D8): sigue con `A2A_BASE=:2025`, los 9 agentes y los puertos 8796/8797/8798.** Cómo localizarlo:
+> [`docs/MEJORAS_FUTURAS.md`](docs/MEJORAS_FUTURAS.md) §A. **El `.env` LOCAL ya se localizó**
+> (duda D8, cerrada el 2026-12-02 con `bash deploy/localizar_env_mac.sh`): `A2A_BASE=:2027`, los 4
+> agentes conservados, puertos `882x` y `PG_DSN` al rol/base `tfc2`. Guía:
 > [`deploy/ENTORNO-LOCAL-MAC.md`](deploy/ENTORNO-LOCAL-MAC.md).
 
 Lo que había que hacer (queda como registro de la decisión):
@@ -182,9 +183,9 @@ Lo que había que hacer (queda como registro de la decisión):
   `tfc2`, índice Redis `tfc2_catering_rag`. ¿Confirmas o prefieres la marca `sabores`?
 - **D7 · Usuarios:** no se copió `usuarios.sqlite` (sin SQLite); las cuentas se **recrean** de
   `WEB_USUARIOS`/`CLAVE_INICIAL`. ¿OK, o quieres migrar los hashes actuales a Postgres?
-- **D8 · `.env` copiado es de tarea_2** (puertos 8796, `PG_DSN`→t2c2, índice reiki, 9 agentes). Hay que
-  **ajustar lo NO-secreto** (puertos→882x, DSN→tfc2, índice→tfc2, `A2A_GRAFOS_LOCALES`→3) **manteniendo
-  los valores secretos**. ¿Confirmas ese ajuste?
+- **D8 · `.env` copiado es de tarea_2** ✅ **RESUELTA el 2026-12-02**: el PM confirmó el ajuste y se
+  aplicó con `bash deploy/localizar_env_mac.sh` — puertos `882x`, DSN y índice a `tfc2`, los 4
+  agentes conservados, secretos intactos. ~~¿Confirmas ese ajuste?~~
 
 ## 10. Secretos
 
