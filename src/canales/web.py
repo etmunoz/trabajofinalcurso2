@@ -69,6 +69,43 @@ WEB_USERS = _parse_usuarios(os.environ.get("WEB_USERS", ""))
 if WEB_USER and WEB_PASS:
     WEB_USERS.setdefault(WEB_USER, WEB_PASS)  # compat: admin de un solo usuario
 
+JS_TEXTO_HABLADO = r"""
+// --- texto para mostrar y texto para decir -------------------------------------------------------
+// Lo que se MUESTRA y lo que se DICE no son lo mismo, y confundirlos costó caro: en las grabaciones
+// del canal de voz (evidencias/0039-canal-de-voz) el sintetizador recitaba el Markdown en voz alta
+// —«asterisco asterisco cocina dos puntos»— y la página de voz, que escribe en texto plano, lo
+// mostraba igual de crudo. Este bloque es el mismo para las dos páginas: va una sola vez.
+function aTextoPlano(md){
+  return (md||"").split(/\r?\n/).map(function(l){
+    return l.replace(/^\s{0,3}#{1,6}\s*/,"")              // ### Titulo
+            .replace(/^\s*[-*+]\s+/,"· ")            // - vineta
+            .replace(/\*\*([^*]+)\*\*/g,"$1")             // **negrita**
+            .replace(/(^|[\s(])\*([^*\n]+)\*/g,"$1$2")    // *cursiva*, sin tocar «2 * 3»
+            .replace(/`([^`]+)`/g,"$1")                   // `codigo`
+            .replace(/\[([^\]]+)\]\([^)]*\)/g,"$1");      // [texto](enlace)
+  }).join("\n");
+}
+// Tres diferencias mas, todas medidas en las grabaciones:
+//  - el «$» lo pronuncia «dolares», y la cotizacion es en pesos chilenos;
+//  - el separador «·» lo lee «punto centrado», ocho veces en una sola cotizacion;
+//  - el id de ejecucion se recitaba digito por digito: once segundos de hexadecimal al final.
+// En pantalla los tres siguen igual; cambia solo lo que se dice.
+function paraVoz(md){
+  return aTextoPlano(md)
+    .split(/\r?\n/)
+    .filter(function(l){ return !/^\s*🧾/.test(l); })   // el id de ejecucion no se dice
+    .map(function(l){ return l.replace(/^\s*·\s*/,""); })  // la vineta de lista no se dice
+    .join("\n")
+    // El monto termina en digito: sin ese cierre, «$250.000, C3» se llevaba la coma y salia
+    // «250.000, pesos C3». Lo cazo la prueba, no una revision a ojo.
+    .replace(/\$\s?(\d(?:[\d.,]*\d)?)/g, function(_m,n){ return n+" pesos"; })
+    .replace(/\s*·\s*/g, ", ")                          // separador dentro de la linea
+    .replace(/\n{3,}/g,"\n\n")
+    .trim();
+}
+"""
+
+
 PAGINA = r"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Catering Sabores de Chile</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -185,6 +222,7 @@ function restaurarHist(){let h=[];try{h=JSON.parse(sessionStorage.getItem("t2_hi
 let ttsOn=localStorage.getItem("t2_tts")==="1";const ttsBtn=document.getElementById("tts");
 function pintarTts(){ttsBtn.textContent=ttsOn?"🔊":"🔈";ttsBtn.style.opacity=ttsOn?"1":".6";}
 ttsBtn.addEventListener("click",()=>{ttsOn=!ttsOn;localStorage.setItem("t2_tts",ttsOn?"1":"0");pintarTts();if(!ttsOn&&window.speechSynthesis)speechSynthesis.cancel();});pintarTts();
+//@TEXTO_HABLADO@
 function hablar(txt){if(!ttsOn||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(txt);u.lang="es-CL";const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("es"));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u);}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const micBtn=document.getElementById("mic");let rec=null,escuchando=false;
 if(SR){rec=new SR();rec.lang="es-CL";rec.interimResults=true;rec.continuous=false;rec.onresult=e=>{let t="";for(const r of e.results)t+=r[0].transcript;document.getElementById("inp").value=t;};rec.onend=()=>{escuchando=false;micBtn.classList.remove("on");};rec.onerror=()=>{escuchando=false;micBtn.classList.remove("on");};}else{micBtn.style.display="none";}
@@ -225,7 +263,7 @@ function pintarRuteo(d){ruteo.innerHTML="";const mt=meta(d.elegido);
  ruteo.appendChild(steps);}
 async function cargarChips(){try{const r=await fetch("api/agentes");if(!r.ok)return;const j=await r.json();const ags=j.agentes||[];document.getElementById("chips").innerHTML=ags.map(a=>{const mt=meta(a.nombre);return "<div class=\"chip\"><span class=\"dot\"></span>"+mt.e+" "+a.nombre+"</div>";}).join("");}catch(e){}}
 document.getElementById("form").addEventListener("submit",async(e)=>{e.preventDefault();const inp=document.getElementById("inp"),btn=document.getElementById("btn");const texto=inp.value.trim();if(!texto)return;inp.value="";btn.disabled=true;burbuja("me",texto);historial.push({rol:"me",texto});typing();
- try{const r=await fetch("api/consulta",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pregunta:texto,sesion:thread})});const d=await r.json();d.pregunta=texto;document.getElementById("typing")?.remove();const resp=d.respuesta||d.detail||d.error||"(sin respuesta)";burbuja("bot",resp,d.elegido,d);historial.push({rol:"bot",texto:resp,nombre:d.elegido,d});guardarHist();pintarRuteo(d);hablar(resp);}catch(err){document.getElementById("typing")?.remove();burbuja("bot","Error de conexión: "+err);historial.push({rol:"bot",texto:"Error de conexión: "+err,nombre:"",d:null});guardarHist();}finally{btn.disabled=false;inp.focus();}});
+ try{const r=await fetch("api/consulta",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pregunta:texto,sesion:thread})});const d=await r.json();d.pregunta=texto;document.getElementById("typing")?.remove();const resp=d.respuesta||d.detail||d.error||"(sin respuesta)";burbuja("bot",resp,d.elegido,d);historial.push({rol:"bot",texto:resp,nombre:d.elegido,d});guardarHist();pintarRuteo(d);hablar(paraVoz(resp));}catch(err){document.getElementById("typing")?.remove();burbuja("bot","Error de conexión: "+err);historial.push({rol:"bot",texto:"Error de conexión: "+err,nombre:"",d:null});guardarHist();}finally{btn.disabled=false;inp.focus();}});
 cargarChips();
 async function onboarding(){let yo={},mc={};try{yo=await (await fetch("api/yo")).json();}catch(e){}iniciarUsuario(yo.usuario||"anon");if(yo.usuario){const sb=document.querySelector("header .sub");if(sb)sb.textContent=sb.textContent+" · "+yo.usuario;}if(yo.admin){const a=document.createElement("a");a.href="/usuarios";a.className="tbtn";a.title="Gestionar usuarios";a.textContent="👤";a.style.textDecoration="none";const h=document.querySelector("header");h.insertBefore(a,document.getElementById("nuevo"));}if(historial.length)return;try{mc=await (await fetch("api/mi-correo")).json();}catch(e){}const ch=chat.querySelector(".empty");if(!ch)return;const saludo="¡Hola"+(yo.usuario?(" "+yo.usuario):"")+"! Soy tu asistente de Catering Sabores de Chile. Pídeme cotizar un evento (cocina chilena, peruana o china), consultar menú y alérgenos, o el clima del día del evento — escribiendo o con el 🎤. A la derecha verás el ruteo, y puedes enviar la cotización por ✉️ correo.";if(mc.correo){ch.innerHTML=saludo+"<br><br>📧 Tu correo registrado: <b>"+mc.correo+"</b>";return;}ch.innerHTML=saludo+"<br><br>📧 Para recibir respuestas por correo, registra tu email:<br><div style=\"margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap\"><input id=\"onbmail\" placeholder=\"tucorreo@ejemplo.com\" style=\"padding:9px 12px;border-radius:10px;border:1px solid var(--panel-brd);background:var(--soft);color:var(--txt)\"><button id=\"onbbtn\" class=\"btn-acc\">Registrar</button></div><div id=\"onbmsg\" style=\"margin-top:8px;font-size:12.5px\"></div>";const bo=document.getElementById("onbbtn");bo.addEventListener("click",async()=>{const correo=document.getElementById("onbmail").value.trim();const mg=document.getElementById("onbmsg");if(!correo||correo.indexOf("@")<0){mg.textContent="Escribe un correo válido.";return;}bo.disabled=true;mg.textContent="Registrando…";try{const r=await fetch("api/registrar-correo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({correo})});const j=await r.json();if(j.ok){mg.innerHTML="✅ ¡Listo! Tu correo <b>"+(j.correo||correo)+"</b> quedó registrado.";cargarCorreo();}else{mg.textContent="❌ "+(j.error||"no se pudo registrar");}}catch(e){mg.textContent="❌ "+e;}finally{bo.disabled=false;}});}
 onboarding();
@@ -272,6 +310,7 @@ PAGINA_VOZ = """<!doctype html><html lang=es><head><meta charset=utf-8>
  }else{setEstado('tu navegador no soporta dictado por voz; escribe la consulta','err');mic.disabled=true;}
  mic.onclick=()=>{if(!rec)return;if(escuchando){rec.stop();return;}
    try{q.value='';rec.start();escuchando=true;mic.classList.add('on');setEstado('escuchando…','on');}catch(_){}};
+//@TEXTO_HABLADO@
  function hablar(txt){if(!leer.checked||!window.speechSynthesis)return;
    const u=new SpeechSynthesisUtterance(txt);u.lang='es-CL';
    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('es'));if(v)u.voice=v;
@@ -282,13 +321,18 @@ PAGINA_VOZ = """<!doctype html><html lang=es><head><meta charset=utf-8>
      const d=await r.json();
      if(!r.ok){setEstado('error','err');resp.textContent='Error: '+(d.detail||d.error||r.status);return;}
      const t=d.respuesta||'(sin respuesta)';
-     resp.textContent=t+(d.ruta?('\\n\\nruta: '+d.ruta.join(' → ')+(d.elegido?(' · '+d.elegido):'')):'');
-     setEstado('listo');hablar(t);
+     resp.textContent=aTextoPlano(t)+(d.ruta?('\\n\\nruta: '+d.ruta.join(' → ')+(d.elegido?(' · '+d.elegido):'')):'');
+     setEstado('listo');hablar(paraVoz(t));
    }catch(err){setEstado('error de red','err');resp.textContent=''+err;}}
  document.getElementById('enviar').onclick=enviar;
  q.addEventListener('keydown',e=>{if(e.key==='Enter')enviar();});
  if(window.speechSynthesis){speechSynthesis.onvoiceschanged=()=>{};}
 </script></body></html>"""
+
+# El mismo bloque en las dos páginas: se escribe una vez y se inyecta, para que no se
+# arreglen por separado y vuelvan a divergir.
+PAGINA = PAGINA.replace("//@TEXTO_HABLADO@", JS_TEXTO_HABLADO)
+PAGINA_VOZ = PAGINA_VOZ.replace("//@TEXTO_HABLADO@", JS_TEXTO_HABLADO)
 
 
 def _proxy(metodo: str, ruta: str, cuerpo: bytes | None = None, usuario: str | None = None):
