@@ -7,13 +7,12 @@
 # Última modificación: 20261202
 # --8<-- fin-encabezado-grupo
 
-"""El monitor ya no usa Basic Auth: entra por **sesión**, con los usuarios de la única tabla del
-proyecto, y solo los roles `admin` y `supervisor`. Sin token CSRF otro sitio podría aprobar pedidos
-o cambiar secretos aprovechando la cookie, así que todo POST lo exige.
+"""El monitor entra por **sesión**, con los usuarios de la única tabla del proyecto.
 
-Y el supervisor que aprueba sale del **usuario conectado**, nunca del formulario: antes salía de
-`SUPERVISOR_USUARIO`, lo que hacía que toda aprobación quedara a nombre de la misma persona sin
-importar quién la hubiera hecho.
+**Aprobar se fue a la administración** (`/aprobaciones`): el monitor **observa**, y las pruebas de
+la decisión viven ahora en `test_admin_usuarios.py`. Acá queda lo que el monitor sí hace: mostrar,
+y proteger lo único que todavía cambia datos desde él —`/config`, que escribe secretos— con sesión,
+rol y token CSRF.
 """
 import threading
 import urllib.error
@@ -44,8 +43,6 @@ def servidor(monkeypatch):
     monkeypatch.setattr(monitor, "_pagina_panel",
                         lambda aviso="", usuario="", puede_accionar=True: f"panel {aviso}".encode())
     monkeypatch.setattr(monitor, "_pagina_config", lambda guardado=False: b"config")
-    monkeypatch.setattr(monitor, "_aprobar_via_gateway",
-                        lambda idc, ok, sup: llamadas.append((idc, ok, sup)) or "ok")
     monkeypatch.setattr(monitor.ajustes, "set", lambda k, v: llamadas.append(("set", k)))
     monkeypatch.setattr(monitor.memoria, "registrar_evento", lambda *a, **k: None)
     srv = ThreadingHTTPServer(("127.0.0.1", 0), monitor.Handler)
@@ -102,19 +99,6 @@ def test_un_vendedor_entra_pero_no_pasa_del_403(servidor):
     assert ck, "la clave es válida: la sesión se abre"
     code, cuerpo, _ = _pedir(base + "/", cookie=ck)
     assert code == 403 and "Sin permiso" in cuerpo
-
-
-def test_la_configuracion_de_secretos_es_solo_de_admin(servidor):
-    """`/config` escribe GOOGLE_API_KEY, API_KEY y SMTP_PASS: un supervisor no debe tocarlas."""
-    base, llamadas = servidor
-    ck = _entrar(base, "super")
-    assert _pedir(base + "/config", cookie=ck)[0] == 403
-    assert _pedir(base + "/config", {"api_key": "robada", "csrf": monitor.CSRF}, cookie=ck)[0] == 403
-    assert llamadas == []
-    ck_admin = _entrar(base, "jefa")
-    assert _pedir(base + "/config", cookie=ck_admin)[0] == 200
-
-
 def test_quitarle_el_rol_corta_el_acceso_sin_esperar_la_sesion(servidor, monkeypatch):
     """El rol se relee en cada petición: degradar a alguien tiene efecto al instante."""
     base, _ = servidor
@@ -123,53 +107,31 @@ def test_quitarle_el_rol_corta_el_acceso_sin_esperar_la_sesion(servidor, monkeyp
     monkeypatch.setattr(sesion.usuarios, "listar",
                         lambda: [{"usuario": "super", "rol": "user"}])
     assert _pedir(base + "/", cookie=ck)[0] == 403
-
-
-# --- CSRF (la intención original de estas pruebas) ----------------------------------------------
-@pytest.mark.parametrize(("ruta", "datos"), [
-    ("/aprobar", {"id": "7", "aprobado": "1"}),
-    ("/aprobar", {"id": "7", "aprobado": "1", "csrf": "adivinado"}),
-    ("/config", {"api_key": "robada"}),
-])
-def test_post_sin_token_valido_es_403_y_no_ejecuta(servidor, ruta, datos):
+def test_aprobar_ya_no_vive_en_el_monitor(servidor):
+    """Quien tenga el formulario viejo cargado recibe un 410 que dice dónde está ahora, no un 404
+    mudo ni —peor— una aprobación ejecutada desde el sitio equivocado."""
     base, llamadas = servidor
-    ck = _entrar(base, "jefa")
-    assert _pedir(base + ruta, datos, cookie=ck)[0] == 403
+    code, cuerpo, _ = _pedir(base + "/aprobar", {"id": "7", "aprobado": "1", "csrf": monitor.CSRF},
+                             cookie=_entrar(base, "jefa"))
+    assert code == 410
+    assert "administrasabores" in cuerpo and "aprobaciones" in cuerpo
     assert llamadas == []
 
 
-def test_aprobador_lo_fija_el_servidor_no_el_formulario(servidor):
-    """Aunque el formulario mande otro nombre, manda el de la sesión."""
-    base, llamadas = servidor
-    ck = _entrar(base, "super")
-    code, _, _ = _pedir(base + "/aprobar",
-                        {"id": "7", "aprobado": "1", "supervisor": "otro", "csrf": monitor.CSRF}, cookie=ck)
-    assert code == 200
-    assert llamadas == [("7", True, "super")]
-
-
-def test_el_aprobador_es_quien_entro_no_una_variable_de_entorno(servidor):
-    """Dos supervisores distintos dejan dos firmas distintas. Antes las dos decían lo mismo."""
-    base, llamadas = servidor
-    _pedir(base + "/aprobar", {"id": "7", "aprobado": "1", "csrf": monitor.CSRF}, cookie=_entrar(base, "super"))
-    _pedir(base + "/aprobar", {"id": "8", "aprobado": "0", "csrf": monitor.CSRF}, cookie=_entrar(base, "jefa"))
-    assert llamadas == [("7", True, "super"), ("8", False, "jefa")]
-
-
-def test_un_pedido_sin_numero_no_aprueba(servidor):
-    base, llamadas = servidor
-    ck = _entrar(base, "super")
-    assert _pedir(base + "/aprobar", {"id": "x", "aprobado": "1", "csrf": monitor.CSRF}, cookie=ck)[0] == 400
-    assert llamadas == []
-
-
-def test_config_con_token_guarda(servidor):
-    base, llamadas = servidor
-    ck = _entrar(base, "jefa")
-    assert _pedir(base + "/config", {"api_key": "nueva", "csrf": monitor.CSRF}, cookie=ck)[0] == 200
-    assert llamadas == [("set", "API_KEY")]
-
-
+def test_el_panel_muestra_los_pendientes_pero_no_los_decide(servidor, monkeypatch):
+    """El monitor observa: la tabla de pendientes sigue, los botones no."""
+    base, _ = servidor
+    monkeypatch.undo()
+    monkeypatch.setattr(monitor.usuarios, "verificar", lambda u, c: c == "clave-ok" and u in TABLA)
+    monkeypatch.setattr(sesion.usuarios, "listar",
+                        lambda: [{"usuario": u, "rol": r, "debe_cambiar": 0} for u, r in TABLA.items()])
+    monkeypatch.setattr(monitor, "COOKIE_SEGURA", False)
+    monkeypatch.setattr(monitor, "SESIONES", sesion.Sesiones("tfc2mon"))
+    monkeypatch.setattr(monitor.memoria, "registrar_evento", lambda *a, **k: None)
+    cuerpo = _pedir(base + "/", cookie=_entrar(base, "jefa"))[1]
+    assert "Pedidos pendientes" in cuerpo
+    assert "action=aprobar" not in cuerpo, "sin formulario de decision"
+    assert "administrasabores.etmk.cl/aprobaciones" in cuerpo, "y dice donde se decide"
 def test_salir_cierra_la_sesion(servidor):
     base, _ = servidor
     ck = _entrar(base, "jefa")
@@ -205,22 +167,6 @@ def test_un_lector_ve_el_monitor(servidor):
     """Los profesores tienen que poder recorrer el monitor para comprobar que el sistema funciona."""
     base, _ = servidor
     assert _pedir(base + "/", cookie=_entrar(base, "profe"))[0] == 200
-
-
-@pytest.mark.parametrize(("ruta", "datos"), [
-    ("/aprobar", {"id": "7", "aprobado": "1"}),
-    ("/config", {"api_key": "nueva"}),
-])
-def test_un_lector_no_puede_accionar_nada(servidor, ruta, datos):
-    """Ve todo y no cambia nada: ni aprueba un pedido ni toca la configuracion. Con token CSRF
-    valido, para que quede claro que lo que lo frena es el PERMISO y no el token."""
-    base, llamadas = servidor
-    ck = _entrar(base, "profe")
-    code, cuerpo, _ = _pedir(base + ruta, {**datos, "csrf": monitor.CSRF}, cookie=ck)
-    assert code == 403 and "solo lectura" in cuerpo.lower()
-    assert llamadas == [], "no se ejecuto ninguna accion"
-
-
 def test_el_panel_de_un_lector_no_trae_botones_de_aprobar(servidor, monkeypatch):
     """Que el boton no este es parte del permiso: no se le ofrece algo que va a ser rechazado."""
     base, _ = servidor
@@ -234,9 +180,8 @@ def test_el_panel_de_un_lector_no_trae_botones_de_aprobar(servidor, monkeypatch)
     cuerpo_lector = _pedir(base + "/", cookie=_entrar(base, "profe"))[1]
     cuerpo_admin = _pedir(base + "/", cookie=_entrar(base, "jefa"))[1]
     assert "solo lectura" in cuerpo_lector.lower()
-    assert "action=aprobar" not in cuerpo_lector
     assert "Configuracion" not in cuerpo_lector, "ni el enlace a los secretos"
-    assert "action=aprobar" in cuerpo_admin or "sin pedidos pendientes" in cuerpo_admin
+    assert "Pedidos pendientes" in cuerpo_admin
 
 
 def test_un_lector_si_puede_salir(servidor):
@@ -245,3 +190,19 @@ def test_un_lector_si_puede_salir(servidor):
     ck = _entrar(base, "profe")
     assert _pedir(base + "/logout", {"csrf": monitor.CSRF}, cookie=ck)[0] == 303
     assert _pedir(base + "/", cookie=ck)[0] == 303
+
+def test_el_monitor_ya_no_escribe_secretos(servidor):
+    """Escribir secretos se fue a la administración, igual que aprobar: con esto el monitor deja de
+    tener **ninguna** acción que cambie datos. Es lo que hace cierto llamarlo «de observación»."""
+    base, llamadas = servidor
+    ck = _entrar(base, "jefa")
+    code, cuerpo, _ = _pedir(base + "/config", cookie=ck)
+    assert code == 410 and "administrasabores" in cuerpo
+    code2, _, _ = _pedir(base + "/config", {"api_key": "robada", "csrf": monitor.CSRF}, cookie=ck)
+    assert code2 == 410
+    assert llamadas == [], "no se guardó nada"
+
+
+def test_un_lector_tampoco_llega_a_config(servidor):
+    base, _ = servidor
+    assert _pedir(base + "/config", cookie=_entrar(base, "profe"))[0] == 410

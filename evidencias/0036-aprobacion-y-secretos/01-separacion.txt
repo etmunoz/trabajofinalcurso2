@@ -1,0 +1,77 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0036-aprobacion-y-secretos/01-separacion.txt
+Objetivo: Evidencia de que el monitor quedó sin acciones y del enmascarado de credenciales.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+EL MONITOR OBSERVA, LA ADMINISTRACIÓN ACCIONA — 2026-12-02
+==========================================================
+
+1 · LA FUGA QUE APARECIÓ EN LA CAPTURA DEL PM
+   La pantalla de configuracion decia "los valores sensibles se muestran enmascarados"
+   y mostraba:
+
+     REDIS_URL   redis://default:2e6DLAB7...@nut-milk-xenic-58289.db.redis.io:10484
+
+   Causa: se enmascaraba por NOMBRE de clave ("key", "pass", "token", "dsn", "clave") y
+   REDIS_URL no contiene ninguna. Pero su VALOR lleva la contrasena embebida.
+
+   Ahora se mira tambien el valor: cualquier URL con credenciales se oculta.
+
+     clave             valor de ejemplo                          se muestra como
+     REDIS_URL         redis://default:2e6DLAB7cTRITfg@nut-milk  ••• (55 car.)
+     PG_DSN            postgresql://tfc2:secreta@localhost:5432  ••• (45 car.)
+     CUALQUIER_COSA    amqp://u:p@host:5672/                     ••• (21 car.)
+     API_BASE          http://127.0.0.1:8820                     http://127.0.0.1:8820
+     REDIS_INDEX       tfc2_catering_rag                         tfc2_catering_rag
+
+2 · EL MONITOR SE QUEDÓ SIN NINGUNA ACCIÓN
+   antes:  /aprobar  (decidia un pedido real)   y  /config  (escribia secretos)
+   ahora:  las dos responden 410 diciendo donde estan, en vez de un 404 mudo, para
+           quien tenga el formulario viejo cargado en una pestana.
+
+   Con eso, "el monitor observa" deja de ser una intencion y pasa a ser cierto: el
+   permiso de VER y el de CAMBIAR ya no conviven en el mismo sitio.
+
+3 · PERO APROBAR NO ES UN PERMISO DE ADMINISTRADOR
+   La propuesta 1.1 dice que aprobar descuentos del 10-20 % es lo propio del SUPERVISOR.
+   Mudarlo tal cual lo habria dejado fuera, porque un supervisor no entra a la
+   administracion. Por eso aprobar tiene su propio rol:
+     ROLES_VER_ADMIN     ('admin', 'lector')
+     ROLES_ACTUAR_ADMIN  ('admin',)
+     ROLES_APROBAR       ('admin', 'supervisor')   <- aprobar es del supervisor
+
+     rol          /aprobaciones   resto de la administracion
+     admin        decide          acciona
+     supervisor   decide          NO
+     lector       ve              ve
+     user         no              NO
+
+4 · ROTAR UN SECRETO SIN ENTRAR AL SERVIDOR
+   La administracion ofrece los cuatro secretos conocidos, cada uno con QUE AFECTA y si
+   hay que reiniciar. El valor nunca se muestra, ni mientras se escribe (type=password).
+
+     GOOGLE_API_KEY   Clave de Gemini
+                      El router, el ReAct y los embeddings del RAG. Requiere reiniciar tfc2-api y tfc2-langgra
+     API_KEY          Clave del gateway
+                      La que exige el gateway en X-API-Key. Si la cambias, los tres sitios dejan de hablarle h
+     SMTP_PASS        Clave del buzón de correo
+                      El envío de cotizaciones. Toma efecto al reiniciar tfc2-api.
+     REDIS_URL        Conexión del Redis del RAG
+                      El índice documental. Lleva la clave embebida, así que se guarda completa y nunca se mue
+
+     campos en texto plano: 0  ·  campos password: 4
+     formularios para un lector: 0
+
+5 · UN ERROR DE ORDEN QUE CAZÓ UNA PRUEBA
+   La primera version resolvia el permiso general ANTES de la rama de aprobaciones, asi
+   que un supervisor —que no puede "ver la administracion"— era enviado al login antes de
+   llegar a la pagina que si le corresponde. Lo cazo
+   test_un_supervisor_decide_y_queda_a_su_nombre, no el despliegue.
+
+6 · SUITE
+   $ env -u PG_DSN uv run pytest -q
+     444 passed, 10 skipped in 43.41s

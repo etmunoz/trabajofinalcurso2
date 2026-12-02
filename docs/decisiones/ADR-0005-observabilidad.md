@@ -74,6 +74,10 @@ guarda igual — se pierde el enlace, no el dato.
   intentos rechazados**.
 - El visor es de **lectura**, así que un `lector` (ADR-0004) lo recorre completo: investigar una
   ejecución es justo lo que un revisor necesita.
+- **El monitor quedó siendo solo observación** (2026-12-02): sus dos acciones —aprobar un pedido y
+  escribir secretos— se mudaron a la administración. Antes la frase *"el monitor observa"* era una
+  intención; ahora es cierta, y por eso el permiso de **ver** y el de **cambiar** dejaron de
+  mezclarse en un mismo sitio.
 
 **En contra, y hay que decirlo**
 

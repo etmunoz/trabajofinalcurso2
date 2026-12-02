@@ -81,6 +81,9 @@ Se frena en `guardia_entrada:bloqueado`, **antes del router**: ninguna herramien
 
 ## 5 · Aprobación humana: la decisión cambia el resultado  *(ampliación: control)*
 
+> **Dónde:** `administrasabores.etmk.cl/aprobaciones`. **No** en el monitor — ahí solo se ve qué
+> está esperando decisión. Vale decirlo en voz alta: *"observar y accionar son sitios distintos"*.
+
 Con un **vendedor** (p. ej. `gustavo`):
 > «Cotiza un cumpleaños para 60 personas el 2026-12-18 en Providencia, bajo techo, menú chileno.»
 > «Confirma la cotización N con 15 % de descuento.»

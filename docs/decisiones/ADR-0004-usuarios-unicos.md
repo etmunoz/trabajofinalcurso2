@@ -3,7 +3,7 @@
 > **Objetivo:** Decisión de arquitectura — una sola tabla de usuarios para los tres sitios, con roles.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261202 · **Última modificación:** 20261202 (añadido el rol `lector`)
+> **Creación:** 20261202 · **Última modificación:** 20261202
 <!--/encabezado-grupo-->
 
 # ADR-0004 · Una sola tabla de usuarios para los tres sitios
@@ -37,11 +37,17 @@ monitor**. Tres consecuencias, de la más grave a la menos:
 **Los tres sitios validan contra `src/config/usuarios.py`.** Lo que distingue a un sitio de otro
 es el **rol**, no la credencial:
 
-    rol         chat   monitor          administracion
-    admin       si     ver + accionar   ver + accionar
-    supervisor  si     ver + accionar   no
-    lector      si     ver              ver              <- revision (profesores)
-    user        si     no               no
+    rol         chat   monitor   administracion
+    admin       si     ver       ver + accionar + aprobar
+    supervisor  si     ver       SOLO /aprobaciones
+    lector      si     ver       ver                        <- revision (profesores)
+    user        si     no        no
+
+**Enmienda del 2026-12-02 (tarde):** el monitor pasó a ser **solo de observación** y las dos
+acciones que tenía —**aprobar** un pedido y **escribir secretos**— se mudaron a la administración.
+Aprobar, sin embargo, **no es un permiso de administrador**: la propuesta §1.1 dice que aprobar
+descuentos del 10–20 % es lo propio del **supervisor**. Por eso tiene su propio rol
+(`sesion.ROLES_APROBAR`) y un supervisor entra a `/aprobaciones` **sin** que eso le abra el resto.
 
 **Ver y accionar son permisos distintos** (añadido el 2026-12-02, a pedido del PM). Los profesores
 que revisan el trabajo necesitan recorrer el monitor y la administración para comprobar qué se

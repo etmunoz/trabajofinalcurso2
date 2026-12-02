@@ -26,6 +26,7 @@ from __future__ import annotations
 import hmac
 import html
 import os
+import re
 import secrets
 import sys
 import urllib.parse
@@ -63,7 +64,10 @@ def _csrf_ok(f: dict) -> bool:
     """Objetivo: validar el token de un POST. Entradas: f (dict) formulario. Salida: bool."""
     return hmac.compare_digest((f.get("csrf") or "").encode(), CSRF.encode())
 
-_SECRETO = ("key", "pass", "token", "secret", "dsn", "clave")
+# Enmascarar por NOMBRE de clave no alcanza: `REDIS_URL` no contiene ninguna de estas palabras y
+# su valor lleva la contraseña embebida (`redis://user:clave@host`). Pasó: la clave del Redis quedó
+# a la vista en la pantalla de configuración. Por eso se mira también el VALOR (`_valor_sensible`).
+_SECRETO = ("key", "pass", "token", "secret", "dsn", "clave", "url", "credencial", "auth")
 # Qué significa cada rol en el dominio del catering (PROPUESTA §1.1). `rol_de()` lo resuelve así:
 # admin y supervisor -> supervisor; cualquier otro -> vendedor (mínimo privilegio).
 _DOMINIO = {"admin": "supervisor + administracion", "supervisor": "supervisor",
@@ -71,13 +75,33 @@ _DOMINIO = {"admin": "supervisor + administracion", "supervisor": "supervisor",
 
 
 def _es_secreto(clave: str) -> bool:
+    """Objetivo: decir si el NOMBRE de la clave delata un secreto.
+    Entradas: clave (str). Salida: bool."""
     c = clave.lower()
     return any(s in c for s in _SECRETO)
 
 
+def _valor_sensible(valor: str) -> bool:
+    """Objetivo: decir si el VALOR parece llevar una credencial, sin importar cómo se llame.
+
+    Existe porque mirar solo el nombre deja pasar lo peor: una URL de conexión
+    (`redis://user:clave@host`, `postgresql://…`) no contiene la palabra «clave» y sin embargo **es**
+    la clave. Se enmascara cualquier URL con credenciales embebidas.
+
+    Entradas: valor (str). Salida: bool."""
+    v = (valor or "").strip()
+    return bool(re.match(r"^[a-z][a-z0-9+.-]*://[^/@\s]+:[^/@\s]+@", v, re.I))
+
+
 def _mask(clave: str, valor: str) -> str:
+    """Objetivo: mostrar un valor sin revelar un secreto.
+    Entradas: clave (str), valor (str). Salida: str — HTML ya escapado."""
     v = valor or ""
-    return f"••• ({len(v)} car.)" if _es_secreto(clave) and v else html.escape(v)
+    if not v:
+        return ""
+    if _es_secreto(clave) or _valor_sensible(v):
+        return f"••• ({len(v)} car.)"
+    return html.escape(v)
 
 
 _ESTILO = """<style>
@@ -100,20 +124,26 @@ button.danger{background:#b4343d}
 .hint{color:#9aa3b6;font-size:12.5px}
 </style>"""
 
-def _nav(quien: str = "", solo_lectura: bool = False) -> str:
+def _nav(quien: str = "", solo_lectura: bool = False, solo_aprobar: bool = False) -> str:
     """Objetivo: barra de navegación, con quién está conectado y el botón de salir.
     Entradas: quien (str) usuario conectado. Salida: str — el HTML."""
     marca = ' <b>(solo lectura)</b>' if solo_lectura else ""
     salir = (f'<form class=inline method=post action="/logout" style="margin-left:auto">{_campo_csrf()}'
              f'<span class=hint>sesion: <b>{html.escape(quien)}</b>{marca}</span> '
              f'<button>Salir</button></form>') if quien else ""
+    if solo_aprobar:
+        # Un supervisor entra solo a aprobar: no se le ofrecen secciones que va a recibir con 403.
+        return ('<nav style="display:flex;align-items:center;gap:10px">'
+                '<a href="/aprobaciones">Aprobaciones</a>' + salir + '</nav>')
     return ('<nav style="display:flex;align-items:center;gap:10px"><a href="/">Inicio</a>'
+            '<a href="/aprobaciones">Aprobaciones</a>'
             '<a href="/destinatarios">Allowlist</a><a href="/usuarios">Usuarios</a>'
             '<a href="/config">Config</a><a href="/perfiles">Perfiles</a>'
             '<a href="/catalogo">Catálogo</a>' + salir + '</nav>')
 
 
-def _pagina(titulo: str, cuerpo: str, msg: str = "", quien: str = "", solo_lectura: bool = False) -> bytes:
+def _pagina(titulo: str, cuerpo: str, msg: str = "", quien: str = "", solo_lectura: bool = False,
+            solo_aprobar: bool = False) -> bytes:
     aviso = f'<div class="msg">{html.escape(msg)}</div>' if msg else ""
     if solo_lectura:
         aviso += ('<div class="msg" style="background:#1d2740;border-color:#2b3550">Permiso de '
@@ -122,7 +152,7 @@ def _pagina(titulo: str, cuerpo: str, msg: str = "", quien: str = "", solo_lectu
     doc = (f"<!doctype html><html lang=es><head><meta charset=utf-8>"
            f"<meta name=viewport content='width=device-width,initial-scale=1'>"
            f"<title>Administración · Sabores de Chile</title>{_ESTILO}</head><body>"
-           f"<header><h1>Administración · Catering Sabores de Chile</h1></header>{_nav(quien, solo_lectura)}"
+           f"<header><h1>Administración · Catering Sabores de Chile</h1></header>{_nav(quien, solo_lectura, solo_aprobar)}"
            f"<main>{aviso}<h2>{html.escape(titulo)}</h2>{cuerpo}</main></body></html>")
     return doc.encode("utf-8")
 
@@ -155,6 +185,67 @@ def _vista_destinatarios() -> str:
             f"<input name=nombre placeholder='nombre (opcional)'>"
             f"<button>Agregar a la allowlist</button></form>"
             f"<table><tr><th>Correo</th><th>Nombre</th><th>Activo</th><th>Acción</th></tr>{tr}</table>")
+
+
+def _aprobar_via_gateway(idc: str, aprobado: bool, quien: str) -> str:
+    """Objetivo: enviar la decisión humana al gateway (`POST /aprobar`), con la API_KEY del servidor
+    y el usuario CONECTADO como aprobador — nunca uno que venga del formulario.
+    Entradas: idc (str) N° de cotización; aprobado (bool); quien (str) el usuario de la sesión.
+    Salida: str — el mensaje para el redirect."""
+    import json  # noqa: PLC0415
+    import urllib.error  # noqa: PLC0415
+    import urllib.request  # noqa: PLC0415
+
+    api = os.environ.get("API_BASE", "http://127.0.0.1:8820").rstrip("/")
+    req = urllib.request.Request(
+        f"{api}/aprobar", method="POST",
+        data=json.dumps({"id_cotizacion": int(idc), "aprobado": aprobado}).encode(),
+        headers={"Content-Type": "application/json", "X-API-Key": os.environ.get("API_KEY", ""),
+                 "X-Usuario": quien})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            d = json.loads(r.read().decode() or "{}")
+        return f"Pedido {idc}: {d.get('estado') or d.get('error')}"
+    except urllib.error.HTTPError as e:
+        return f"Pedido {idc}: rechazado por el gateway ({e.code}: {e.read().decode()[:120]})"
+    except Exception as e:  # noqa: BLE001
+        return f"Pedido {idc}: gateway no disponible ({type(e).__name__})"
+
+
+def _vista_aprobaciones(quien: str = "", puede: bool = True) -> str:
+    """Objetivo: los pedidos que esperan decisión humana, con Aprobar/Rechazar.
+
+    Vive acá y no en el monitor porque **aprobar cambia un pedido real**: el monitor es para
+    observar. Quien decide es el usuario CONECTADO, fijado por el servidor, así que la aprobación
+    queda a nombre de una persona.
+
+    Entradas: quien (str) el usuario conectado; puede (bool) si tiene permiso de aprobar.
+    Salida: str — el HTML."""
+    from src.agente_catering import registro  # noqa: PLC0415
+
+    try:
+        pend = registro.cotizaciones("pendiente_aprobacion")
+    except Exception as e:  # noqa: BLE001
+        return f"<p class=hint>Registro del catering no disponible ({html.escape(type(e).__name__)}).</p>"
+    tr = ""
+    for c in pend:
+        decision = (f"<form class=inline method=post action='/aprobaciones/decidir'>{_campo_csrf()}"
+                    f"<input type=hidden name=id value={c['id']}>"
+                    f"<button name=aprobado value=1>Aprobar</button> "
+                    f"<button class=danger name=aprobado value=0>Rechazar</button></form>"
+                    if puede else "<span class=hint>sin permiso para aprobar</span>")
+        tr += (f"<tr><td>{c['id']}</td><td>{html.escape(str(c['usuario']))}</td>"
+               f"<td>{c['total']}</td><td>{c['descuento']}</td>"
+               f"<td>{html.escape(str(c['motivo'] or ''))}</td><td>{decision}</td></tr>")
+    firma = (f"<p class=hint>Decides como <b>{html.escape(quien)}</b>, el usuario con el que entraste: "
+             f"la aprobacion queda a tu nombre.</p>" if puede else
+             f"<p class=hint>Tu usuario <b>{html.escape(quien)}</b> puede ver los pedidos pendientes, "
+             f"pero no decidir sobre ellos.</p>")
+    return (firma +
+            "<table><tr><th>N°</th><th>Vendedor</th><th>Total</th><th>Desc. %</th><th>Motivo</th>"
+            f"<th>Decisión</th></tr>{tr or '<tr><td colspan=6 class=hint>— sin pedidos pendientes —</td></tr>'}</table>"
+            '<p class=hint>El historial de lo decidido, con quién y cuándo, está en '
+            '<a href="/auditoria-aprobaciones">Auditoría</a> del monitor.</p>')
 
 
 def _vista_usuarios(yo: str = "", solo_lectura: bool = False) -> str:
@@ -224,6 +315,54 @@ def _vista_usuarios(yo: str = "", solo_lectura: bool = False) -> str:
             f" No existe forma de ver una clave: se guardan con PBKDF2 y salt por usuario.</p>"
             f"<table><tr><th>Usuario</th><th>Rol</th><th>Debe cambiar</th><th>Ultimo cambio</th>"
             f"<th>Resetear clave</th><th>Baja</th></tr>{tr}</table>")
+
+
+# Los secretos que el sistema sabe rotar por web. Cada uno dice qué pasa al cambiarlo, porque
+# cambiar una clave sin saber si hay que reiniciar es la mitad del problema.
+_ROTABLES = (
+    ("GOOGLE_API_KEY", "Clave de Gemini", "El router, el ReAct y los embeddings del RAG. "
+     "Requiere reiniciar tfc2-api y tfc2-langgraph para que la tomen."),
+    ("API_KEY", "Clave del gateway", "La que exige el gateway en X-API-Key. "
+     "Si la cambias, los tres sitios dejan de hablarle hasta reiniciarlos."),
+    ("SMTP_PASS", "Clave del buzón de correo", "El envío de cotizaciones. Toma efecto al reiniciar tfc2-api."),
+    ("REDIS_URL", "Conexión del Redis del RAG", "El índice documental. Lleva la clave embebida, "
+     "así que se guarda completa y nunca se muestra."),
+)
+
+
+def _vista_rotar_secretos(solo_lectura: bool = False) -> str:
+    """Objetivo: rotar los secretos conocidos sin entrar al servidor ni editar `/etc/tfc2.env`.
+
+    Vive en la administración y no en el monitor porque **escribe**: el monitor observa. El valor
+    nunca se muestra —ni al escribirlo: el campo es `type=password`— y queda en el almacén de
+    configuración, que `/etc/tfc2.env` sigue teniendo prioridad para pisar.
+
+    Entradas: solo_lectura (bool). Salida: str — el HTML."""
+    from src.config import ajustes  # noqa: PLC0415
+
+    try:
+        puestos = ajustes.todos()
+    except Exception:  # noqa: BLE001
+        puestos = {}
+    tr = ""
+    for clave, titulo, efecto in _ROTABLES:
+        actual = puestos.get(clave) or ""
+        estado = (f"<span class=hint>definida aquí ({len(actual)} car.)</span>" if actual
+                  else "<span class=hint>no definida aquí — se usa la de /etc/tfc2.env</span>")
+        campo = ("<span class=hint>solo lectura</span>" if solo_lectura else
+                 f"<form class=inline method=post action='/config/set'>{_campo_csrf()}"
+                 f"<input type=hidden name=clave value='{clave}'>"
+                 f"<input name=valor type=password placeholder='nuevo valor' required autocomplete=off>"
+                 f"<button>Rotar</button></form>")
+        tr += (f"<tr><td><b>{html.escape(titulo)}</b><br><span class=hint>{clave}</span></td>"
+               f"<td>{estado}</td><td class=hint>{html.escape(efecto)}</td><td>{campo}</td></tr>")
+    return ("<h2>Rotar un secreto</h2>"
+            "<p class=hint>Para cuando hay que <b>cambiar una clave</b> sin entrar al servidor. El "
+            "valor no se muestra nunca, ni mientras lo escribes. Queda en el almacén de "
+            "configuración; <code>/etc/tfc2.env</code> tiene prioridad sobre él, así que si la "
+            "clave también está ahí, hay que cambiarla ahí.</p>"
+            "<table><tr><th>Secreto</th><th>Estado</th><th>A qué afecta</th><th>Rotar</th></tr>"
+            f"{tr}</table>")
 
 
 def _vista_config() -> str:
@@ -400,6 +539,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._redirect("/login")
         if sesion.debe_estrenar_clave(quien):
             return self._responder(sesion.pagina_estrena_tu_clave(quien), 403)
+        # Un supervisor NO entra a la administración… salvo a /aprobaciones, que es su trabajo
+        # (propuesta §1.1). Se resuelve antes del permiso general, no después.
+        ruta_pedida = urllib.parse.urlparse(self.path).path.rstrip("/") or "/"
+        puede_aprobar = sesion.autorizado(quien, sesion.ROLES_APROBAR)
+        if ruta_pedida == "/aprobaciones":
+            if not (puede_aprobar or sesion.autorizado(quien, sesion.ROLES_VER_ADMIN)):
+                return self._responder(sesion.pagina_sin_permiso(quien, "las aprobaciones"), 403)
+            q0 = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            return self._responder(_pagina(
+                "Pedidos pendientes de aprobación", _vista_aprobaciones(quien, puede_aprobar),
+                (q0.get("msg") or [""])[0], quien=quien,
+                solo_lectura=not puede_aprobar,
+                solo_aprobar=not sesion.autorizado(quien, sesion.ROLES_VER_ADMIN)))
         if not sesion.autorizado(quien, sesion.ROLES_VER_ADMIN):
             return self._responder(sesion.pagina_sin_permiso(quien, "la administracion del sistema"), 403)
         solo_lectura = not self._puede_accionar(quien)
@@ -415,7 +567,8 @@ class Handler(BaseHTTPRequestHandler):
             if ruta == "/usuarios":
                 return self._responder(_pagina("Usuarios", _vista_usuarios(quien, solo_lectura), msg, quien=quien, solo_lectura=solo_lectura))
             if ruta == "/config":
-                return self._responder(_pagina("Configuración", _vista_config(), msg, quien=quien, solo_lectura=solo_lectura))
+                cuerpo = _vista_rotar_secretos(solo_lectura) + "<hr style='margin:26px 0;border:0;border-top:1px solid #26304a'>" + _vista_config()
+                return self._responder(_pagina("Configuración", cuerpo, msg, quien=quien, solo_lectura=solo_lectura))
             if ruta == "/perfiles":
                 usuario = (q.get("usuario") or [""])[0]
                 cuerpo = _vista_perfiles() + (_vista_perfil(usuario) if usuario else "")
@@ -449,13 +602,40 @@ class Handler(BaseHTTPRequestHandler):
             return self._responder(sesion.pagina_login(
                 "Ingreso · Administracion", "Administracion del sistema",
                 "Usuario o clave incorrectos."), 401)
-        quien = self._admin()
+        # La sesión se resuelve ANTES del permiso general: un supervisor no puede "ver la
+        # administración" y sin embargo tiene que poder decidir en /aprobaciones. Resolverlo
+        # después lo echaba al login (lo cazó una prueba).
+        quien = SESIONES.usuario(self.headers)
         if not quien:
             return self._redirect("/login")
+        if sesion.debe_estrenar_clave(quien):
+            return self._responder(sesion.pagina_estrena_tu_clave(quien), 403)
         if ruta_cruda == "/logout":
             SESIONES.cerrar(self.headers)
             return self._redirect("/login", cookie=SESIONES.borrar_cookie(COOKIE_SEGURA))
-        # Un lector recorre toda la administración y no ejecuta ninguna acción que cambie datos.
+        if ruta_cruda == "/aprobaciones/decidir":
+            f = self._form()
+            if not sesion.autorizado(quien, sesion.ROLES_APROBAR):
+                traza.registrar_auditoria(quien, "administracion", ruta_cruda, "",
+                                          "sin permiso para aprobar", "rechazado")
+                return self._responder(sesion.pagina_solo_lectura(quien, "las aprobaciones"), 403)
+            if not _csrf_ok(f):
+                traza.registrar_auditoria(quien, "administracion", ruta_cruda, "", "token CSRF invalido", "rechazado")
+                return self._responder(_pagina("Formulario vencido",
+                                               "<p>Recarga la pagina e intenta de nuevo.</p>"), 403)
+            idc = (f.get("id") or "").strip()
+            if not idc.isdigit():
+                return self._redirect("/aprobaciones", "Falta el N° de pedido.")
+            aprobado = f.get("aprobado") == "1"
+            msg = _aprobar_via_gateway(idc, aprobado, quien)
+            traza.registrar_auditoria(quien, "administracion", "/aprobaciones/decidir",
+                                      f"cotizacion {idc}", "aprobado" if aprobado else "rechazado")
+            return self._redirect("/aprobaciones", msg)
+
+        # De acá en adelante, lo normal de la administración: hay que poder verla…
+        if not sesion.autorizado(quien, sesion.ROLES_VER_ADMIN):
+            return self._responder(sesion.pagina_sin_permiso(quien, "la administracion del sistema"), 403)
+        # …y un lector la recorre sin ejecutar ninguna acción que cambie datos.
         if not self._puede_accionar(quien):
             # El intento rechazado también se audita: un revisor que empuja la puerta es
             # información, no ruido.
