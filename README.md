@@ -372,6 +372,13 @@ Cada cambio deja traza: el prompt en `prompts_ejecutados/`, la salida en `respue
 en `evidencias/` (registros `NNNN-tema`). Las evidencias **por criterio de la pauta** están en
 [`evidencias/entrega/`](evidencias/entrega/).
 
+Hoy son **39 registros**, con **39 prompts y 39 respuestas**. Carpetas de evidencia hay **38**, y la
+diferencia es a propósito: la del registro **0021** (`monitor-csrf`) **no existe porque su evidencia
+son pruebas**, en [`tests/test_monitor_csrf.py`](tests/test_monitor_csrf.py). Una prueba que corre en
+cada PR vale más que una salida pegada en un archivo, que envejece sin avisar — de hecho ese archivo
+ya creció desde entonces, y no hubo que actualizar nada. Se dice acá para que el salto
+`0020 → 0022` no se lea como un registro perdido.
+
 ## Límites
 
 - Requiere internet para Gemini, Open-Meteo (o MET Norway, su respaldo) y (si se usa) Redis.
