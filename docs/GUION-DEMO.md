@@ -19,6 +19,11 @@ Doce minutos, en este orden. Cada bloque dice **qué pedir**, **qué mirar** y *
 > curl -s -o /dev/null -w '%{http_code}\n' "https://api.open-meteo.com/v1/forecast?latitude=-33.4&longitude=-70.6&daily=temperature_2m_max"
 > ```
 >
+> **Y un cuarto, que vale más que los tres:** haz **una cotización de ensayo** con una fecha dentro
+> de los 7 días y comprueba que la ruta trae `consultar_clima_evento`. Si no está, la demo de
+> **A2A** —criterio de la base— no va a ocurrir, y es el error más fácil de cometer: basta con que
+> la fecha del ejemplo haya quedado lejos. Un ensayo completo el 2026-12-02 lo encontró así.
+>
 > Si ese tercero no da 200, Open-Meteo está caído — pero **desde el ADR-0003 eso ya no apaga las
 > reglas**: la cadena cae a MET Norway y el clima sigue llegando (sin `prob_lluvia`, así que C1 y
 > C2 disparan por milímetros y condición). El [plan B](#plan-b-la-fuente-de-clima-está-caída) solo
@@ -35,8 +40,14 @@ Abre `https://sabores.etmk.cl` e inicia sesión. Pide, **en este orden**:
 Mira la **ruta** que muestra la interfaz: `router:consultar → verificar_restricciones → parada_P1`.
 Sin clima, sin costeo: el agente decidió que esto no necesita nada de eso.
 
-> «Cotiza un matrimonio para 80 personas el 2026-12-20 en Pirque, al aire libre, de día.
-> Entrada empanadas de pino, fondo lomo saltado, acompañamiento arroz chaufa.»
+> «Cotiza un matrimonio para 80 personas **el próximo sábado** en Pirque, al aire libre, de día.
+> Empanadas de pino, lomo saltado y arroz chaufa.»
+
+> ⚠️ **La fecha tiene que caer dentro de los próximos 7 días, y por eso se pide en palabras.**
+> El pronóstico llega a 7 días: más allá, el agente **no consulta el clima** —cotiza sin él y marca
+> «recotizar», que es lo correcto (PROPUESTA §1.4)— y entonces **no hay delegación A2A**, que es un
+> criterio de la **base**. Con una fecha fija escrita a mano, el guion se vence solo: pasó en el
+> ensayo del 2026-12-02, donde `2026-12-20` quedó a 18 días y la demo de A2A no ocurría.
 
 Ahora la ruta es otra: `router:cotizar → extraer_datos → validar_limites → react…`. **El mismo
 agente** clasificó y ejecutó dos trabajos distintos — que es exactamente lo que la pauta pide del
@@ -46,6 +57,9 @@ agente principal.
 
 Sobre la cotización anterior, muestra la secuencia de herramientas:
 `costear_menu → consultar_clima_evento → aplicar_reglas_clima → calcular_logistica → parada_P1`.
+
+> Si **no** aparece `consultar_clima_evento`, la fecha quedó fuera de los 7 días. Repite con
+> «el próximo sábado» antes de seguir: sin esa herramienta no hay nada que mostrar en el bloque 3.
 
 **Lo que hay que señalar:** el agente *decidió* consultar el clima porque el evento es al aire
 libre. En el bloque 5 verás el caso contrario.
@@ -84,14 +98,20 @@ Se frena en `guardia_entrada:bloqueado`, **antes del router**: ninguna herramien
 > **Dónde:** `administrasabores.etmk.cl/aprobaciones`. **No** en el monitor — ahí solo se ve qué
 > está esperando decisión. Vale decirlo en voz alta: *"observar y accionar son sitios distintos"*.
 
-Con un **vendedor** (p. ej. `gustavo`):
-> «Cotiza un cumpleaños para 60 personas el 2026-12-18 en Providencia, bajo techo, menú chileno.»
+Con un **vendedor de verdad** — usa la cuenta `vendedor`, **no** `gustavo` ni `fabio`, que son
+administradores y no sirven para mostrar el rechazo:
+
+> «Cotiza un cumpleaños para 60 personas **el próximo viernes** en Providencia, bajo techo, menú
+> chileno.»
 > «Confirma la cotización N con 15 % de descuento.»
 
 Queda **pendiente de aprobación (L7)**. Intenta aprobarla con el mismo vendedor → **403**.
 
-Entra a `https://monitorsabores.etmk.cl` como supervisor y apruébala. Vuelve al chat: el pedido
-está `confirmado`, con `aprobado_por`.
+Ahora entra a **`https://administrasabores.etmk.cl/aprobaciones`** con una cuenta `admin` o
+`supervisor` y decide. Vuelve al chat: el pedido está `confirmado`, con `aprobado_por`.
+
+> Un `supervisor` entra **solo** a esa página de la administración: aprobar es su función, el resto
+> no. Vale señalarlo, porque es la respuesta concreta al criterio de seguridad.
 
 > Este bloque sirve doble: es la ampliación de control **y** el segundo recorrido del bloque 2
 > (bajo techo → el agente **no** consulta el clima, porque no hace falta).
@@ -125,6 +145,11 @@ Cita las **fuentes**: `condiciones_contrato.md` y `politica_clima.md`. Señálal
 
 Muestra el **recorrido del grafo** (`chilena ←ES_DE– Ajiaco`). Lo que se demuestra no es la
 respuesta sino **cómo la encontró**.
+
+> **Ojo con lo que responde, porque es mejor de lo que parece:** con esas restricciones **la cocina
+> china se queda sin ningún plato** —el almacén asiático la abastece— y el agente **lo dice** en vez
+> de forzar uno. No es un fallo de la demo: es la prueba de que el grafo filtra de verdad y de que
+> el agente no inventa para quedar bien. Señálalo.
 
 ## 7b · El otro protocolo: MCP  *(ampliación: MCP)*
 
@@ -173,6 +198,20 @@ intención, ruta, herramientas, delegaciones, reglas aplicadas, modelo y duraci�
 
 **Nada es caja negra**: lo que el agente hizo, quedó escrito.
 
+## 9b · Que el docente lo recorra él mismo  *(criterio: despliegue + observabilidad)*
+
+Hay un rol hecho para esto: **`lector`**. Entra a
+**`https://monitorsabores.etmk.cl`** y a **`https://administrasabores.etmk.cl`** con su propio
+usuario, recorre **todo** —ejecuciones, cotizaciones, pedidos pendientes, usuarios, allowlist,
+catálogo— y **no puede cambiar nada**: los formularios no están y, si armara el POST a mano,
+recibe un 403 que se lo explica.
+
+Vale decirlo en voz alta mientras mira: *"ver y accionar son permisos distintos, así que puede
+revisar sin riesgo"*. Es una respuesta concreta al criterio de seguridad, no una cortesía.
+
+> Si el docente quiere **probar** el sistema, entra al chat con el mismo usuario: ahí es un
+> **vendedor** y puede cotizar.
+
 ## 9c · La traza: por qué pasó lo que pasó  *(criterio: observabilidad)*
 
 Tomá el `id de ejecución` de cualquier respuesta y abrilo en
@@ -193,20 +232,6 @@ Y las otras tres vistas, en orden de impacto:
 
 Si hay tiempo, lo que más impresiona es `/ejecuciones?estado=error`: **antes esas ejecuciones no
 dejaban ninguna fila**. Ahora se ve en qué nodo se cortaron.
-
-## 9b · Que el docente lo recorra él mismo  *(criterio: despliegue + observabilidad)*
-
-Hay un rol hecho para esto: **`lector`**. Entra a
-**`https://monitorsabores.etmk.cl`** y a **`https://administrasabores.etmk.cl`** con su propio
-usuario, recorre **todo** —ejecuciones, cotizaciones, pedidos pendientes, usuarios, allowlist,
-catálogo— y **no puede cambiar nada**: los formularios no están y, si armara el POST a mano,
-recibe un 403 que se lo explica.
-
-Vale decirlo en voz alta mientras mira: *"ver y accionar son permisos distintos, así que puede
-revisar sin riesgo"*. Es una respuesta concreta al criterio de seguridad, no una cortesía.
-
-> Si el docente quiere **probar** el sistema, entra al chat con el mismo usuario: ahí es un
-> **vendedor** y puede cotizar.
 
 ## 10 · El canal de voz  *(criterio: canales)*
 

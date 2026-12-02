@@ -1,0 +1,81 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0038-ensayo-guion/01-ensayo.txt
+Objetivo: Pasada de ensayo del guion de demo contra el sitio desplegado, bloque por bloque.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+ENSAYO DEL GUION DE DEMO — 2026-12-02
+=====================================
+Se siguió docs/GUION-DEMO.md como lo seguiria el docente, contra sabores.etmk.cl
+desplegado. Cada peticion fue real, por el mismo gateway que usa el sitio.
+
+RESULTADO: 1 hallazgo CRITICO, 4 menores. El sistema funciona; el GUION estaba mal.
+
+─────────────────────────────────────────────────────────────────────────────
+HALLAZGO CRITICO · siguiendo el guion, la delegacion A2A NO ocurria
+─────────────────────────────────────────────────────────────────────────────
+El bloque 1b pedia textualmente:
+
+   "Cotiza un matrimonio para 80 personas el 2026-12-20 en Pirque, al aire libre"
+
+Resultado real (ejecucion 20261202-143256-9eeee785a87d):
+
+   HERRAMIENTAS : ['costear_menu', 'aplicar_reglas_clima', 'calcular_logistica']
+   DELEGACIONES : []                 <== NINGUNA
+   REGLAS CLIMA : ['C7']             <== "sin pronostico"
+
+El sistema esta BIEN: la propuesta 1.4 dice que a mas de 7 dias se cotiza sin
+pronostico. El 2026-12-20 estaba a 18 dias. El guion llevaba una fecha fija que
+se vencio sola.
+
+Consecuencia: los bloques 2 y 3 del guion —y A2A es criterio de la BASE, 0,5—
+no se podian demostrar siguiendo las instrucciones.
+
+Con fecha relativa ("el proximo sabado" -> 2026-12-05, a 3 dias):
+
+   HERRAMIENTAS : ['costear_menu', 'consultar_clima_evento', 'aplicar_reglas_clima', 'calcular_logistica']
+   DELEGACIONES : ['A2A: agente meteorologia via A2A']
+   REGLAS CLIMA : ['C2']
+   clima        : 26.0/15.4 C, 0.5 mm, 37 %, Llovizna debil
+
+Arreglado: el guion pide la fecha EN PALABRAS, con el porque, y el pre-check
+incluye una cotizacion de ensayo que lo detecta antes de estar frente al docente.
+
+─────────────────────────────────────────────────────────────────────────────
+MENORES
+─────────────────────────────────────────────────────────────────────────────
+2 · El bloque 5 se CONTRADECIA: su encabezado decia que se aprueba en la
+    administracion y su cuerpo mandaba a "entra a monitorsabores y apruebala".
+    Quedo de la mudanza del PR #21.
+
+3 · El bloque 5 usaba a `gustavo` como "un vendedor", pero gustavo es ADMIN:
+    el 403 que el guion promete no habria ocurrido. Ahora usa la cuenta
+    `vendedor`, creada justo para esto.
+
+4 · Los bloques estaban DESORDENADOS: 9, 9c, 9b, 10. Corregido a 9, 9b, 9c.
+
+5 · El bloque 7 promete "un plato de cada cocina" y el sistema responde que la
+    cocina CHINA se queda sin ninguno (el almacen asiatico la abastece). El
+    sistema tiene razon y es mejor demo —no inventa para quedar bien— pero el
+    guion ponia al presentador a esperar otra cosa. Ahora lo explica.
+
+─────────────────────────────────────────────────────────────────────────────
+LO QUE PASO SIN UN RASGUÑO
+─────────────────────────────────────────────────────────────────────────────
+   pre-check          sabores 302 · gateway 200 · Open-Meteo 200
+   1a consulta        router:consultar -> verificar_restricciones -> parada_P1   OK
+   4a sin clave       401                                                         OK
+   4b descuento 50%   'Accion bloqueada: L7' y la cotizacion sigue en borrador    OK
+   4c inyeccion       guardia_entrada:bloqueado, ninguna herramienta corrio       OK
+   7a RAG             cita condiciones_contrato.md y politica_clima.md            OK
+   7b GraphRAG        devuelve el recorrido 'chilena <-ES_DE- Ajiaco'             OK
+   7c MCP Mendoza     delegaciones: ['MCP: Open-Meteo via MCP propio'] · C8       OK
+
+NO SE EJECUTO
+   Bloque 8 (degradacion): exige detener tfc2-langgraph en produccion. Es una
+   demo valida pero destructiva; no se provoca una caida real para ensayar.
+   Bloque 10 (voz) y los bloques de interfaz: exigen navegador con sesion.
+   Lo que si se comprobo es que las rutas responden.
