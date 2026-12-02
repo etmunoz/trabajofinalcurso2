@@ -60,8 +60,10 @@ escritas, y **quien escribe pone comas; quien dicta, no**.
 
 ## Lo que no era un defecto
 
-- **`Prueba_03_CotizacionFallida` no es una falla.** Faltaba la cantidad de personas y el agente la
-  pidió (`pedir_dato`): es el comportamiento correcto. El nombre del archivo engaña.
+- **La tercera grabación no era una falla, pese a su nombre.** Llegó como
+  `Prueba_03_CotizacionFallida`; faltaba la cantidad de personas y el agente la pidió
+  (`pedir_dato`), que es el comportamiento correcto. Se renombró a `Prueba_03_FaltaUnDato`: un
+  auditor lee «fallida» y asume defecto sin abrir el archivo.
 - El router sí clasificó `modificar` donde correspondía `cotizar`, pero **el desenlace fue el
   correcto igual**. Queda anotado en `docs/MEJORAS_FUTURAS.md`, no se tocó acá.
 

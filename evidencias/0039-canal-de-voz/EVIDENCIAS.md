@@ -91,8 +91,11 @@ distintos** por diferencia de imagen; los 10 se revisaron uno por uno.
 > Para la próxima tanda: grabar con la ventana del navegador sola (o una ventana nueva sin
 > marcadores) evita todo este recorte.
 
-## Nota sobre el nombre de un archivo
+## Una grabación venía mal nombrada
 
-`Prueba_03_CotizacionFallida` **no es una falla**: el agente pidió el dato que faltaba, que es el
-comportamiento correcto. Conviene renombrarla antes de entregar — un auditor lee «fallida» y asume
-defecto.
+La tercera llegó como `Prueba_03_CotizacionFallida` y **no es una falla**: faltaba la cantidad de
+personas y el agente la pidió (`pedir_dato`), que es exactamente el comportamiento correcto. Se
+renombró a **`Prueba_03_FaltaUnDato`**, que es lo que muestra.
+
+Queda anotado porque el riesgo era real: un auditor lee «fallida» en el nombre de un archivo y
+asume defecto sin abrirlo. **Una evidencia mal nombrada argumenta en contra de uno mismo.**
