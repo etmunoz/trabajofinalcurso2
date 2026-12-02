@@ -85,7 +85,10 @@ if [ "$DRY" -eq 1 ]; then
   exit 0
 fi
 
-RESPALDO="$ENV_FILE.bak.$(date +%Y%m%d-%H%M%S)"
+# El respaldo lleva TODOS los secretos del .env, así que NO puede quedar donde un `git add -A` lo
+# alcance. Se escribe fuera del repo; `.gitignore` cubre además el patrón `.env.bak*` por si alguna
+# versión anterior dejó uno dentro. (Casi se commitea uno: lo frenó el hook — registro 0035.)
+RESPALDO="${TMPDIR:-/tmp}/tfc2-env.bak.$(date +%Y%m%d-%H%M%S)"
 cp -p "$ENV_FILE" "$RESPALDO"
 echo "Respaldo: $(basename "$RESPALDO")"
 

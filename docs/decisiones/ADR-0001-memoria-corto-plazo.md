@@ -68,7 +68,10 @@ Se **revirtió de inmediato** (`langgraph-checkpoint 2.1.2 → 4.3.1`) y se veri
 **¿Y subir LangGraph a 2.x para habilitarlo?** Descartado: tocaría **todo el runtime A2A**
 (`langgraph-api`/`langgraph dev` que sirve los agentes, `langgraph-cli`, `langgraph-sdk`,
 `langgraph-swarm`). Es una migración mayor, deliberada y que exige re-probar todo el sistema; no se
-justifica solo por el checkpointer. Queda como **backlog** ([`MEJORAS_FUTURAS.md`](../MEJORAS_FUTURAS.md)).
+justifica solo por el checkpointer. **Evaluado y cerrado el 2026-12-02**: el sistema nunca reanuda
+un hilo de especialista —cada delegación abre un contexto nuevo con `a2a.nuevo_context_id()`—, así
+que la durabilidad de esos hilos protegería algo que nadie usa. El detalle, con el cuándo habría que
+volver a mirarlo, está en [`MEJORAS_FUTURAS.md`](../MEJORAS_FUTURAS.md) §D.
 
 ## Decisión
 

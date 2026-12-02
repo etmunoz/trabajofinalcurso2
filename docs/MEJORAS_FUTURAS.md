@@ -8,15 +8,58 @@
 
 # Mejoras futuras (backlog)
 
-Ideas y trabajo acordado pero **no implementado** aún. Este proyecto **deriva de `tarea_2_curso_2`**;
-la infraestructura y la persistencia ya están listas (Hitos 0–2), y lo que falta es **el caso de
-catering en sí** (Hitos 3–7 del [`ROADMAP.md`](../ROADMAP.md)). Al tomar un ítem, dejar su registro
-en `prompts_ejecutados/` + `respuestas/` + `evidencias/` y actualizar
-[`ARQUITECTURA.md`](ARQUITECTURA.md) en el mismo commit (reglas §10). Fuentes:
+> ## ✅ Lo que ya está cerrado — léelo antes de abrir un ítem
+>
+> Este documento acumuló pendientes que **ya se resolvieron**, y eso hacía dudar de cosas que están
+> hechas. Al 2026-12-02:
+>
+> | Era pendiente | Estado | Dónde |
+> |---|---|---|
+> | Las **5 ampliaciones** de la pauta | ✅ operativas y verificadas en vivo | §B |
+> | **D8** · el `.env` del Mac apuntaba a `tarea_2` | ✅ cerrada, script corrido | §C |
+> | **Durabilidad** de los hilos de los especialistas | ✅ **evaluada: no se justifica**, con el por qué | §D |
+> | **Memoria persistente** del agente principal | ✅ PostgreSQL (`PostgresSaver`), probada con reinicio real | ADR-0001 |
+> | **MCP** sin evidencia propia | ✅ operativo por el servidor propio | ADR-0002 |
+> | Una sola fuente de clima | ✅ dos fuentes | ADR-0003 |
+> | Credencial compartida entre monitor y administración | ✅ una tabla de usuarios con roles | ADR-0004 |
+> | Sin forma de saber qué está lento ni dónde se pega | ✅ traza, salud externa, visor y auditoría | ADR-0005 |
+>
+> **Lo que sigue realmente abierto es corto:** la **reserva de observabilidad** (+0,5, nunca
+> prometida para la nota), los **manuales del núcleo**, la **seguridad formal** (modelo de amenaza y
+> matriz de autorización — los controles existen y están probados; falta el documento), la **poda
+> automática** de la traza y los ítems de §A/§D que siguen marcados como tales.
+>
+> **Si un ítem dice "evaluar si…", escribe la evaluación cuando la hagas.** Dejarlo como pregunta
+> hace que meses después nadie sepa si es un hueco o una decisión.
+
+## Qué es este documento (y qué no)
+
+Nació como "ideas y trabajo acordado pero **no implementado**". **Ya no es eso**, y pretender que lo
+sigue siendo fue lo que lo volvió confuso: hoy conviven acá tres cosas de naturaleza distinta, y
+leer una línea sin saber cuál de las tres es hace dudar de cosas que están hechas.
+
+| Marca | Qué significa | Qué hacer con eso |
+|---|---|---|
+| **⬜ PENDIENTE** | trabajo acordado y **no hecho** | tomarlo, o decidir que no se hace |
+| **✅ CERRADA** | decisión ya tomada, con su **por qué** | leerla; **no** volver a abrirla |
+| **📌 REGLA** | restricción permanente, no se "completa" nunca | cumplirla; vive en las reglas, acá solo el puntero |
+
+**Convención, para que no vuelva a pasar:** un ítem **nunca** se escribe como pregunta abierta
+(*"evaluar si…"*, *"¿conviene…?"*) sin fecha ni dueño. Cuando la evaluación se hace, **se escribe la
+respuesta y el por qué en el mismo ítem** — aunque la respuesta sea "no se hace". Dejarlo como
+pregunta hace que meses después nadie sepa si es un hueco o una decisión. De los ítems de este
+documento, **dos** estuvieron así: la durabilidad de los hilos (§D.1) y los dos campos de clima
+(§D.3), los dos **resueltos** y listados como pendientes.
+
+**Estado del proyecto:** la infraestructura y la persistencia están listas (Hitos 0–2) y **el caso
+de catering está completo y desplegado** (Hitos 3–8 del [`ROADMAP.md`](../ROADMAP.md)).
+
+Al tomar un ítem: dejar su registro en `prompts_ejecutados/` + `respuestas/` + `evidencias/` y
+actualizar [`ARQUITECTURA.md`](ARQUITECTURA.md) en el mismo commit (reglas §10). Fuentes:
 [`ROADMAP.md`](../ROADMAP.md), [`PLAN.md`](../PLAN.md) §7–§9 y
 [`docs/PROPUESTA.txt`](PROPUESTA.txt) §6–§8.
 
-## A. Rewiring del clon · ✅ HECHO (Hito 1)
+## A. Rewiring del clon · ✅ CERRADA (Hito 1)
 
 El aislamiento respecto de `tarea_2_curso_2` está completo: `langgraph.json` y `src/fichas.py` con los
 **4** agentes conservados, el default de `A2A_GRAFOS_LOCALES` en `src/coordinador/catalogo.py` corregido,
@@ -43,7 +86,7 @@ Lo que queda acá es **mejora, no deuda de la entrega**:
 
 - **Temporada** en el grafo (Ingrediente –DISPONIBLE_EN→ Temporada): no se modeló porque ningún flujo la usa.
 - **Bebestibles × 1,5 (C3)**: hoy es un aviso de texto; no ajusta cantidades en el costeo.
-- **RESERVA observabilidad (+0,5, 🚧)**: comparar router por palabras clave vs LLM con las mismas 26
+- **⬜ RESERVA observabilidad (+0,5)**: comparar router por palabras clave vs LLM con las mismas 26
   entradas, midiendo `duracion_ms` y `modelo_usado` de `ejecuciones`.
 - **Parseo Meteosource**: el formato de `get_forecast` se lee de forma tolerante
   (`clima._recorrer_dias`). **No se pudo verificar nunca en vivo** y probablemente no se pueda: su
@@ -54,7 +97,7 @@ Lo que queda acá es **mejora, no deuda de la entrega**:
   caído el campo viene en `null` (ADR-0003). No apaga reglas —C1/C2 disparan por milímetros y
   condición—, pero una tercera fuente que sí la entregue mejoraría la sensibilidad de C2.
 
-## C. Decisiones abiertas (PLAN §9 — D1–D8)
+## C. Decisiones D1–D8 (PLAN §9) · ✅ **las ocho cerradas**
 
 - **D1 · ¿Dónde vive `agente_catering`?** ✅ **RESUELTA: capa FastAPI con `PostgresSaver`** (habilita
   ReAct durable + `interrupt` + memoria). Ver `reglas_desarrollo.md` §3.1 y ADR-0001.
@@ -70,22 +113,77 @@ Lo que queda acá es **mejora, no deuda de la entrega**:
   `tfc2`, índice Redis `tfc2_catering_rag`), con los sitios bajo la marca `sabores`. Ya desplegado.
 - **D7 · Usuarios:** ✅ **RESUELTA**: las cuentas viven en PostgreSQL (sembradas de `WEB_USUARIOS`). El rol
   `supervisor` se asigna desde la app admin (o `usuarios.crear(..., rol="supervisor")`).
-- **D8 · `.env` LOCAL sigue siendo el de `tarea_2_curso_2`** ⚠️ **ABIERTA Y ACTIVA.** Tiene
-  `A2A_BASE=:2025`, los **9** agentes (con los 5 podados) en `A2A_GRAFOS_LOCALES`, y
-  `8796/8797/8798`. Es decir: **sobrescribe los defaults ya corregidos** y apunta el entorno local a
-  la instancia de `tarea_2_curso_2` (colisión de puertos si ambos corren). Hay que ajustar lo **NO
-  secreto** (puertos → `882x`, `A2A_BASE` → `:2027`, `A2A_GRAFOS_LOCALES` → los 4 conservados, DSN →
-  `tfc2`) **manteniendo intactos** los valores secretos. El `.env` está gitignored → no entra por PR, pero
-  el **cómo** sí: guía [`deploy/ENTORNO-LOCAL-MAC.md`](../deploy/ENTORNO-LOCAL-MAC.md) y script
-  [`deploy/localizar_env_mac.sh`](../deploy/localizar_env_mac.sh) (`bash deploy/localizar_env_mac.sh`).
+- **D8 · `.env` LOCAL del Mac** ✅ **CERRADA el 2026-12-02.** Se corrió
+  [`deploy/localizar_env_mac.sh`](../deploy/localizar_env_mac.sh) y quedó:
+  `A2A_BASE=:2027`, los **4** agentes conservados, `8820/8821/8822/8823`, `PG_DSN` → **rol y base
+  `tfc2`**, `REDIS_INDEX=tfc2_catering_rag`, correo `sabores@etmk.cl`. Los **cinco secretos**
+  (`GOOGLE_API_KEY`, `API_KEY`, `SMTP_PASS`, `CLAVE_INICIAL`, `MONITOR_PASS`) quedaron **intactos**;
+  el script no los toca ni los imprime.
 
-## D. Infra / hardening (heredado, aún aplica)
+  **Estuvo abierta desde el 2026-11-28 y costó algo**, así que vale decirlo: el PR #1 entregó la guía
+  y el script, pero **nadie corrió el script**, y en ese tiempo el `.env` siguió apuntando al rol y
+  la base **`t2c2`** — la de `tarea_2_curso_2`. Consecuencia real: las corridas locales de este
+  proyecto escribieron en esa base. Detalle y limpieza en el registro 0035.
 
-- **Durabilidad de los hilos de los AGENTES (no solo el principal).** Los agentes corren bajo
-  `langgraph dev` (`langgraph-api`), cuya persistencia de hilos es **en memoria** (runtime `inmem`). La
-  durabilidad real de esos hilos requeriría `langgraph up` (Docker). Evaluar si se justifica.
-- **Hardening de PostgreSQL.** Como la instancia es **compartida de producción**, no se reconfigura; el
-  cuidado es usar solo el rol/base `tfc2` con `timeout` corto y no tocar DBs ajenas.
-- **Meteorología: índices adicionales.** UV, calidad del aire y alertas (Open-Meteo los ofrece sin key),
-  y los dos campos extra (`precipitation_probability_max`, `wind_speed_10m_max`) que necesitan las reglas
-  de viento/lluvia (PROPUESTA §3.5).
+  **Lección:** entregar el script no es resolver el problema. Un pendiente que depende de que alguien
+  ejecute algo tiene que decir **quién** y **cuándo**, o se queda abierto meses pareciendo cerrado.
+
+## D. Infra / hardening
+
+> Esta sección mezclaba tres cosas distintas y eso la hacía ilegible: una **decisión ya tomada**,
+> una **regla permanente** y una **mejora opcional**. Separadas:
+
+### D.1 · ✅ CERRADA — no es pendiente
+
+- **Durabilidad de los hilos de los especialistas: ✅ EVALUADA, y no se justifica** (2026-12-02).
+
+  **La memoria persistente está hecha** — la duda venía de la redacción anterior, *"evaluar si se
+  justifica"*. Son dos cosas distintas:
+
+  - **Los hilos del agente principal**, donde vive la cotización, están en **PostgreSQL**
+    (`PostgresSaver`). `agente_catering` corre en la capa FastAPI, que es nuestra, así que compila
+    con su propio checkpointer (ADR-0001). Verificado con un **reinicio real** de servicios: la
+    cotización N° 4 sobrevivió y aceptó una modificación (registro 0019).
+  - **Los hilos propios de los cuatro especialistas** corren bajo `langgraph dev`, cuya persistencia
+    es la de la plataforma (`inmem`). Un grafo de `langgraph.json` **no puede** compilar con un
+    checkpointer propio.
+
+  **Por qué no se justifica:** el sistema **nunca reanuda** un hilo de especialista. Cada delegación
+  abre un contexto nuevo —`a2a.nuevo_context_id()` en `src/agente_catering/clima.py`— porque el
+  encargo es pregunta y respuesta: *"dame el pronóstico de Pirque para el sábado"*. Hacerlos
+  durables protegería algo que nadie usa, y costaría pasar de `langgraph dev` a `langgraph up`
+  (Docker) en la VPS.
+
+  **Cuándo volver a mirarlo:** si un especialista necesitara estado entre llamadas (un diálogo de
+  varios turnos, o un `interrupt()` propio). Hoy ninguno lo necesita.
+
+### D.2 · 📌 REGLA permanente — no se "completa" nunca
+
+- **PostgreSQL y Redis son instancias compartidas de producción: no se reconfiguran.** Lo único que
+  se hace es **usar el rol/base `tfc2`** y el índice `tfc2_catering_rag`, y **no tocar nada ajeno**.
+  No es una tarea del backlog: es [reglas §3.1 y Anexo D](reglas/reglas_desarrollo.md).
+
+  **Se rompió una vez, y conviene que quede escrito:** el `.env` del Mac apuntaba al rol y la base
+  **`t2c2`** (duda D8, abierta desde el 2026-11-28), así que las corridas locales de este proyecto
+  escribieron en la base de `tarea_2_curso_2`. **No lo detectó ninguna regla ni ninguna prueba**: se
+  notó porque unos datos sobrevivieron entre dos procesos distintos, lo que con InMem es imposible.
+  Detalle y limpieza en el registro 0035.
+
+  **Lo que lo habría evitado:** comprobar `almacen.backend()` y a qué base apunta **antes** de
+  cualquier corrida local. Un `PG_DSN` heredado no avisa: simplemente funciona, contra la base
+  equivocada.
+
+### D.3 · ⬜ PENDIENTE, opcional y sin demanda hoy
+
+- **Meteorología: índices adicionales.** UV, calidad del aire y alertas, que Open-Meteo ofrece sin
+  clave.
+
+  > **Corrección:** este ítem decía también *"los dos campos extra
+  > (`precipitation_probability_max`, `wind_speed_10m_max`) que necesitan las reglas de
+  > viento/lluvia"*. **Esos dos ya están hechos**: `openmeteo.py` los pide y las reglas **C2** y
+  > **C6** los usan. Estaba listado como pendiente estando resuelto.
+
+  Lo que queda —UV, aire, alertas— **ninguna regla de la propuesta lo usa**, así que es una mejora
+  sin demanda. Si alguna vez se agrega una regla que la necesite, el punto de enganche es
+  `src/agente_meteorologia/openmeteo.py` y hay que mirar si **MET Norway** también la entrega, para
+  no tener una regla que solo funciona con el primario (ADR-0003).

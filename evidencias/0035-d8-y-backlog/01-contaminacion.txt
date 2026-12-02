@@ -1,0 +1,79 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0035-d8-y-backlog/01-contaminacion.txt
+Objetivo: Evidencia de D8: el .env apuntaba a la base de tarea_2, qué se escribió ahí y cómo quedó.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+D8 · EL .env DEL MAC APUNTABA A LA BASE DE tarea_2 — 2026-12-02
+===============================================================
+
+1 · CÓMO SE DESCUBRIÓ
+   No lo encontró una regla ni una prueba. Se noto porque, en una demostracion de la
+   traza, filas escritas en un proceso aparecieron en OTRO proceso distinto. Con el
+   almacen InMem eso es imposible: significaba que PostgreSQL SI respondia.
+
+     $ uv run python -c "from src.config import almacen; print(almacen.backend())"
+     pg
+     DSN apunta a la base: t2c2        <== la de tarea_2_curso_2
+
+   Un PG_DSN heredado no avisa: simplemente funciona, contra la base equivocada.
+
+2 · QUÉ SE ESCRIBIÓ EN LA BASE AJENA  (medido, no supuesto)
+   Filas de HOY (2026-12-02) = mias, de esta sesion. Filas anteriores = no mias.
+
+     TABLA            FILAS   DE HOY   MAS ANTIGUA          VEREDICTO
+     ejecuciones          9       9    2026-12-02T08:50:29  TODO MIO
+     pasos              215     215    2026-12-02T09:37:16  TODO MIO
+     externos           134     134    2026-12-02T09:37:17  TODO MIO
+     auditoria            6       6    2026-12-02T09:37:20  TODO MIO
+     cotizaciones         0       0    -                    vacia
+     accesos              2       0    2026-11-28T16:53:53  previa, NO mia
+     conversaciones       4       0    2026-11-28T16:53:53  previa, NO mia
+     despachos            3       0    2026-11-28T16:53:53  previa, NO mia
+     usuarios/config      0       0    -                    vacias
+
+   LO IMPORTANTE: las cuatro tablas con filas mias son de ESTE proyecto —ejecuciones,
+   pasos, externos y auditoria no existen en tarea_2— asi que no se piso ningun dato
+   ajeno. Lo que se contamino es el ESQUEMA de su base: cuatro tablas que no deberian
+   estar ahi, con ~364 filas inertes que su codigo nunca consulta.
+
+   recetas (40), ingredientes (70), receta_items (238) y perfiles (1) NO tienen columna
+   ts y NO son de hoy: quedan para que el PM decida, porque solo el sabe si tarea_2 tenia
+   su propio catalogo con esos nombres.
+
+3 · CÓMO QUEDÓ EL .env  (solo valores NO secretos)
+     A2A_BASE=http://127.0.0.1:2027
+     A2A_GRAFOS_LOCALES=agente_meteorologia,agente_cocinachilena,agente_administrador,meteo_mcp
+     RAG_BACKEND=local
+     API_BASE=http://127.0.0.1:8820
+     WEB_PORT=8821
+     MONITOR_PORT=8822
+     PG_DSN=postgresql://tfc2@127.0.0.1:5432/tfc2
+     ADMIN_PORT=8823
+     REDIS_INDEX=tfc2_catering_rag
+
+   Los cinco secretos, intactos (se verifica que EXISTEN, nunca el valor):
+     GOOGLE_API_KEY   presente (53 chars)
+     API_KEY          presente (41 chars)
+     SMTP_PASS        presente (18 chars)
+     CLAVE_INICIAL    presente (30 chars)
+     MONITOR_PASS     presente (28 chars)
+
+   Almacén al que apunta ahora:
+     backend: mem · base: tfc2
+     (mem = la base local tfc2 todavia no existe; es el fallback por diseno, reglas 3.1)
+
+4 · POR QUÉ ESTUVO ABIERTA CINCO DÍAS
+   El PR #1 (2026-11-28) entregó la guia deploy/ENTORNO-LOCAL-MAC.md y el script
+   deploy/localizar_env_mac.sh. El script NUNCA se corrió. El pendiente decia QUE habia
+   que hacer, pero no QUIEN ni CUANDO, asi que se quedo en el backlog pareciendo atendido.
+
+   Entregar el script no es resolver el problema.
+
+5 · LO QUE LO HABRÍA EVITADO
+   Comprobar, ANTES de cualquier corrida local:
+     uv run python -c "from src.config import almacen; print(almacen.backend(), almacen.PG_DSN)"
+   Dos segundos. Quedo escrito como regla en MEJORAS_FUTURAS §D.2.

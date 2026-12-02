@@ -9,6 +9,10 @@
 
 # entorno y claves
 .env
+# Respaldos del .env: los crea deploy/localizar_env_mac.sh y llevan TODOS los secretos.
+# Sin esta línea, un `git add -A` los stagea y solo el hook pre-commit evita el desastre.
+.env.bak*
+.env.*.bak
 .venv/
 __pycache__/
 *.pyc
