@@ -290,3 +290,12 @@ def test_los_pasos_finales_no_se_pierden_por_el_contador():
     assert nombres[-2:] == ["registrar_ejecucion", "guardia_salida"]
     ordenes = [p["orden"] for p in traza.pasos_de("g-4")]
     assert ordenes == list(range(1, len(ordenes) + 1)), "sin huecos ni repetidos"
+
+
+def test_dos_marcas_de_tiempo_seguidas_no_empatan():
+    """REGRESIÓN. `_ahora()` daba milisegundos y dos llamadas en el mismo milisegundo empataban;
+    el orden lo decidía el motor y «el último error» podía ser el primero. Se rompió el empate
+    con microsegundos."""
+    marcas = [traza._ahora() for _ in range(50)]
+    assert len(set(marcas)) == len(marcas), "ninguna marca se repite"
+    assert marcas == sorted(marcas), "y son crecientes, que es lo que el ORDER BY necesita"

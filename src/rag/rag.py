@@ -176,14 +176,22 @@ def cargar(carpeta: Path | None = None, reiniciar: bool = True) -> int:
 
 
 def buscar(consulta: str, k: int = 4) -> list[dict]:
-    """Recupera los `k` fragmentos más relevantes. [{texto, fuente}]."""
+    """Recupera los `k` fragmentos más relevantes. [{texto, fuente}].
+
+    Con el backend `redis` la llamada se anota en la traza de servicios externos: el índice vive
+    en un Redis **compartido** de la VPS, y ya nos pasó que respondiera sin RediSearch (registro
+    0019). Con el backend local no hay tercero al que culpar, así que no se anota."""
     if BACKEND == "redis":
-        store = _vector_store_redis(from_existing=True)
+        from src.observabilidad import traza  # noqa: PLC0415
+
+        with traza.externo(traza.REDIS, f"similarity_search k={k}"):
+            store = _vector_store_redis(from_existing=True)
+            docs = store.similarity_search(consulta, k=k)
     else:
         from langchain_core.vectorstores import InMemoryVectorStore
 
         store = InMemoryVectorStore.load(str(LOCAL_FILE), _embeddings())
-    docs = store.similarity_search(consulta, k=k)
+        docs = store.similarity_search(consulta, k=k)
     return [{"texto": d.page_content, "fuente": d.metadata.get("fuente", "")} for d in docs]
 
 

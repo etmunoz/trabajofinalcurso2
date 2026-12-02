@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 from src.canales import grafo_imagen
 from src.memoria import bd as memoria
+from src.observabilidad import traza
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "localhost")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
@@ -102,7 +103,8 @@ def enviar(destinatario: str, asunto: str, pregunta: str, respuesta: str, ruta=N
         memoria.registrar_despacho(destinatario, asunto, "no_configurado")
         return {"ok": False, "error": "correo no configurado (faltan credenciales SMTP en el servicio)"}
     try:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as s:
+        with traza.externo(traza.SMTP, f"enviar a {destinatario}"), \
+                smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as s:
             s.starttls()
             s.login(SMTP_USER, SMTP_PASS)
             s.send_message(msg)

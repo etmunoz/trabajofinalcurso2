@@ -124,11 +124,17 @@ def construir(modelos=None, checkpointer=None):
         Errores: relanza si fallan ambos (lo maneja el nodo con la ruta determinista)."""
         principal, respaldo = llms()
         try:
-            return armar(principal).invoke(entrada), f"{MODELO} (principal)"
+            # Los dos modelos se anotan por separado: así se ve si el respaldo se está usando
+            # seguido, que es el síntoma de que el principal viene fallando o sin cuota.
+            with traza.externo(traza.GEMINI, MODELO):
+                salida = armar(principal).invoke(entrada)
+            return salida, f"{MODELO} (principal)"
         except Exception as e1:  # noqa: BLE001
             _marcar_cuota(e1)
             try:
-                return armar(respaldo).invoke(entrada), f"{MODELO_RESPALDO} (respaldo)"
+                with traza.externo(traza.GEMINI, f"{MODELO_RESPALDO} (respaldo)"):
+                    salida = armar(respaldo).invoke(entrada)
+                return salida, f"{MODELO_RESPALDO} (respaldo)"
             except Exception as e2:  # noqa: BLE001
                 _marcar_cuota(e2)
                 raise

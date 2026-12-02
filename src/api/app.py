@@ -145,6 +145,13 @@ def consulta(c: Consulta, x_usuario: str | None = Header(default=None, alias="X-
     # una excepción en medio no dejaba ningún rastro.
     idx = registro.nuevo_id_ejecucion()
     registro.abrir_ejecucion(idx, usuario, rol, hilo, c.pregunta)
+    # Deja dicho de qué ejecución vienen las llamadas a terceros que se hagan de acá en adelante.
+    # Va por ContextVar porque `fuentes.py`, `correo.py` y `rag.py` están a varias capas de aquí y
+    # pasarles el id por parámetro obligaría a cambiar firmas en media aplicación por un dato de
+    # diagnóstico.
+    from src.observabilidad import traza as _tz  # noqa: PLC0415
+
+    _tz.ejecucion_actual.set(idx)
     try:
         res = obtener_grafo().invoke(
             {"messages": [HumanMessage(content=c.pregunta)], "usuario": usuario, "rol": rol,

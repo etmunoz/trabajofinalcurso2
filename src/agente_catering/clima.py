@@ -23,6 +23,7 @@ import os
 import re
 
 from src.agente_catering.reglas import ciudad_de
+from src.observabilidad import traza as traza_obs
 
 ENCARGO = ("Encargo del agente principal de catering. Usa tu herramienta pronostico_semana para la "
            "ciudad «{ciudad}» y responde SOLO con un objeto JSON, sin texto adicional, del día {fecha}: "
@@ -179,7 +180,12 @@ def consultar_clima(comuna: str, fecha: str) -> dict:
         traza = ""
         if os.environ.get("MCP_SERVER_METEOSOURCE", "").strip():
             try:
-                dia, traza = _mcp_mendoza(fecha)
+                with traza_obs.externo(traza_obs.MCP_EXTERNO, "search_places+get_forecast"):
+                    dia, traza = _mcp_mendoza(fecha)
+                if not dia:
+                    # Respondió sin lanzar pero no trajo el día: para el sistema es un fallo.
+                    traza_obs.registrar_externo(traza_obs.MCP_EXTERNO, "search_places+get_forecast",
+                                                0, "error", "", str(traza)[:300])
             except Exception as e:  # noqa: BLE001
                 dia, traza = None, f"MCP Meteosource falló ({type(e).__name__})"
             if dia:
@@ -187,7 +193,8 @@ def consultar_clima(comuna: str, fecha: str) -> dict:
                         "delegacion": "MCP", "encargo": "search_places + get_forecast (MCP)",
                         "respuesta": traza}
         try:
-            dia, traza_p = _mcp_propio(ciudad.title(), fecha)
+            with traza_obs.externo(traza_obs.MCP_PROPIO, "pronostico_diario"):
+                dia, traza_p = _mcp_propio(ciudad.title(), fecha)
         except Exception as e:  # noqa: BLE001
             dia, traza_p = None, f"MCP propio falló ({type(e).__name__})"
         traza = f"{traza} | {traza_p}" if traza else traza_p
@@ -208,7 +215,8 @@ def consultar_clima(comuna: str, fecha: str) -> dict:
 
     encargo = ENCARGO.format(ciudad=ciudad.title(), fecha=fecha)
     try:
-        texto = _a2a(ciudad, encargo)
+        with traza_obs.externo(traza_obs.A2A, "agente_meteorologia"):
+            texto = _a2a(ciudad, encargo)
         d = _json_de(texto)
         if d and d.get("disponible") is not False and d.get("max_c") is not None:
             return {**base, **{k: d.get(k) for k in _CAMPOS}, "disponible": True,
