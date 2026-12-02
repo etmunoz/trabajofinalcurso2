@@ -52,6 +52,12 @@ SESIONES = sesion.Sesiones("tfc2mon")
 CSRF = secrets.token_urlsafe(32)
 
 
+def _puede_accionar(usuario: str) -> bool:
+    """Objetivo: decir si el usuario puede APROBAR o cambiar algo, no solo mirar.
+    Entradas: usuario (str). Salida: bool."""
+    return sesion.autorizado(usuario, sesion.ROLES_ACTUAR_MONITOR)
+
+
 def _campo_csrf() -> str:
     """Objetivo: input oculto con el token CSRF para los formularios POST. Salida: HTML."""
     return f"<input type=hidden name=csrf value={CSRF}>"
@@ -98,7 +104,7 @@ def _tabla(cols, filas, claves) -> str:
     return f"<table><tr>{th}</tr>{trs}</table>"
 
 
-def _seccion_catering(aviso: str = "", usuario: str = "") -> str:
+def _seccion_catering(aviso: str = "", usuario: str = "", puede_accionar: bool = True) -> str:
     """Objetivo: bloques del agente principal: pedidos pendientes (con aprobar/rechazar), cotizaciones y el
     registro `ejecuciones` (qué flujo corrió y cómo terminó). Salida: HTML."""
     from src.agente_catering import registro  # noqa: PLC0415
@@ -111,15 +117,24 @@ def _seccion_catering(aviso: str = "", usuario: str = "") -> str:
         return f"<div class=aviso>Registro del catering no disponible ({_html.escape(type(e).__name__)}).</div>"
     filas = ""
     for c in pend:
+        # Un lector ve el pedido pendiente y su motivo —que es lo que hay que revisar— pero no los
+        # botones: aprobar cambia el estado de un pedido real.
+        decision = (f"<form method=post action=aprobar style='display:flex;gap:6px'>"
+                    f"<input type=hidden name=id value={c['id']}>{_campo_csrf()}"
+                    f"<button name=aprobado value=1>Aprobar</button>"
+                    f"<button name=aprobado value=0>Rechazar</button></form>"
+                    if puede_accionar else "<span class=nota>solo lectura</span>")
         filas += (f"<tr><td>{c['id']}</td><td>{_html.escape(str(c['usuario']))}</td><td>{c['total']}</td>"
-                  f"<td>{c['descuento']}</td><td>{_html.escape(str(c['motivo'] or ''))}</td><td>"
-                  f"<form method=post action=aprobar style='display:flex;gap:6px'>"
-                  f"<input type=hidden name=id value={c['id']}>{_campo_csrf()}"
-                  f"<button name=aprobado value=1>Aprobar</button><button name=aprobado value=0>Rechazar</button>"
-                  f"</form></td></tr>")
+                  f"<td>{c['descuento']}</td><td>{_html.escape(str(c['motivo'] or ''))}</td>"
+                  f"<td>{decision}</td></tr>")
     # Quien decide es quien está conectado: la aprobación queda a nombre de una persona real.
-    firma = (f"<p class=nota>Decides como <b>{_html.escape(usuario)}</b>, el usuario con el que entraste.</p>"
-             if usuario else "<p class=nota>Inicia sesion para poder aprobar.</p>")
+    if not puede_accionar:
+        firma = (f"<p class=nota>Entraste como <b>{_html.escape(usuario)}</b>, con permiso de "
+                 f"<b>solo lectura</b>: puedes recorrer todo el monitor, y no aprobar ni cambiar nada.</p>")
+    elif usuario:
+        firma = f"<p class=nota>Decides como <b>{_html.escape(usuario)}</b>, el usuario con el que entraste.</p>"
+    else:
+        firma = "<p class=nota>Inicia sesion para poder aprobar.</p>"
     tabla_pend = firma + (f"<table><tr><th>N°</th><th>Vendedor</th><th>Total</th><th>Desc. %</th><th>Motivo</th><th>Decisión</th></tr>"
                   f"{filas or '<tr><td colspan=6 class=vacio>&mdash; sin pedidos pendientes &mdash;</td></tr>'}</table>")
     return f"""{aviso}
@@ -153,13 +168,13 @@ def _aprobar_via_gateway(idc: str, aprobado: bool, supervisor: str) -> str:
     return f"<div class=aviso>{_html.escape(txt)}</div>"
 
 
-def _pagina_panel(aviso: str = "", usuario: str = "") -> bytes:
+def _pagina_panel(aviso: str = "", usuario: str = "", puede_accionar: bool = True) -> bytes:
     r = memoria.resumen_accesos()
     dest = memoria.listar_destinatarios(solo_activos=False)
     html = f"""<!doctype html><html lang=es><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Monitor &middot; Sabores de Chile</title>{_ESTILO}</head><body>
 <h1>Monitor de operacion &mdash; Catering Sabores de Chile</h1>
-<p><a href="config">&#9881; Configuracion (claves por web)</a> &middot; <span class=nota>sesion: <b>{_html.escape(usuario)}</b></span> &middot; <form method=post action="logout" style="display:inline">{_campo_csrf()}<button style="padding:2px 8px;font-size:12px">Salir</button></form></p>
+<p>{'<a href="config">&#9881; Configuracion (claves por web)</a> &middot; ' if puede_accionar else ''}<span class=nota>sesion: <b>{_html.escape(usuario)}</b>{'' if puede_accionar else ' (solo lectura)'}</span> &middot; <form method=post action="logout" style="display:inline">{_campo_csrf()}<button style="padding:2px 8px;font-size:12px">Salir</button></form></p>
 {_banner_gemini()}
 <div class=cards>
   <div class=card>Accesos<b>{r['total']}</b></div>
@@ -167,7 +182,7 @@ def _pagina_panel(aviso: str = "", usuario: str = "") -> bytes:
   <div class=card>Rechazados (401)<b class=no>{r['rechazado']}</b></div>
   <div class=card>Destinatarios<b>{len(dest)}</b></div>
 </div>
-{_seccion_catering(aviso, usuario)}
+{_seccion_catering(aviso, usuario, puede_accionar)}
 <h2>Accesos al gateway (recientes)</h2>
 {_tabla(['Fecha','Metodo','Ruta','Status','API_KEY'], memoria.accesos(40), ['ts','metodo','ruta','status','con_api_key'])}
 <h2>Despachos de correo</h2>
@@ -234,11 +249,11 @@ class Handler(BaseHTTPRequestHandler):
         return urllib.parse.parse_qs(self.rfile.read(n).decode()) if n else {}
 
     def _sesion(self) -> str | None:
-        """Objetivo: usuario conectado con rol suficiente para el monitor, o None.
+        """Objetivo: usuario conectado con permiso para VER el monitor, o None.
         El rol se relee de la tabla en CADA petición: quitarle el permiso a alguien tiene efecto
         al instante, sin esperar a que caduque su sesión. Salida: str | None."""
         u = SESIONES.usuario(self.headers)
-        return u if u and sesion.autorizado(u, sesion.ROLES_MONITOR) else None
+        return u if u and sesion.autorizado(u, sesion.ROLES_VER_MONITOR) else None
 
     def do_GET(self):  # noqa: N802
         ruta = self.path.split("?")[0].rstrip("/") or "/"
@@ -249,14 +264,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._redirect("/login")
         if sesion.debe_estrenar_clave(u):
             return self._html(403, sesion.pagina_estrena_tu_clave(u))
-        if not sesion.autorizado(u, sesion.ROLES_MONITOR):
+        if not sesion.autorizado(u, sesion.ROLES_VER_MONITOR):
             return self._html(403, sesion.pagina_sin_permiso(u, "el monitor de operacion"))
         if ruta == "/config":
-            # /config escribe secretos (GOOGLE_API_KEY, API_KEY, SMTP_PASS): solo admin.
+            # /config muestra y escribe secretos (GOOGLE_API_KEY, API_KEY, SMTP_PASS): solo admin.
+            # Un lector no la ve: los nombres de los secretos no le aportan nada y es superficie.
             if not sesion.autorizado(u, sesion.ROLES_ADMIN):
                 return self._html(403, sesion.pagina_sin_permiso(u, "la configuracion de secretos"))
             return self._html(200, _pagina_config())
-        return self._html(200, _pagina_panel(usuario=u))
+        return self._html(200, _pagina_panel(usuario=u, puede_accionar=_puede_accionar(u)))
 
     def do_POST(self):  # noqa: N802
         ruta = self.path.split("?")[0].rstrip("/") or "/"
@@ -287,6 +303,9 @@ class Handler(BaseHTTPRequestHandler):
         if not u:
             return self._redirect("/login")
         datos = self._form()
+        # Salir es la única acción que un lector puede hacer: es su propia sesión.
+        if ruta != "/logout" and not _puede_accionar(u):
+            return self._html(403, sesion.pagina_solo_lectura(u, "el monitor"))
         if not _csrf_ok(datos):
             return self._html(403, b"<p>Formulario vencido o de otro sitio: recarga el panel e intenta de nuevo.</p>")
         if ruta == "/logout":

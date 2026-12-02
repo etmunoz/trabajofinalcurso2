@@ -3,7 +3,7 @@
 > **Objetivo:** Decisión de arquitectura — una sola tabla de usuarios para los tres sitios, con roles.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261202 · **Última modificación:** 20261202
+> **Creación:** 20261202 · **Última modificación:** 20261202 (añadido el rol `lector`)
 <!--/encabezado-grupo-->
 
 # ADR-0004 · Una sola tabla de usuarios para los tres sitios
@@ -37,9 +37,19 @@ monitor**. Tres consecuencias, de la más grave a la menos:
 **Los tres sitios validan contra `src/config/usuarios.py`.** Lo que distingue a un sitio de otro
 es el **rol**, no la credencial:
 
-    admin       -> los tres sitios, incluida la administración y /config (que escribe secretos)
-    supervisor  -> el chat y el monitor (puede aprobar pedidos); NO la administración
-    user        -> solo el chat; en el dominio del catering es 'vendedor'
+    rol         chat   monitor          administracion
+    admin       si     ver + accionar   ver + accionar
+    supervisor  si     ver + accionar   no
+    lector      si     ver              ver              <- revision (profesores)
+    user        si     no               no
+
+**Ver y accionar son permisos distintos** (añadido el 2026-12-02, a pedido del PM). Los profesores
+que revisan el trabajo necesitan recorrer el monitor y la administración para comprobar qué se
+construyó y que funciona, **sin poder cambiar nada**. Antes la elección era binaria: o no veían
+nada, o veían y podían aprobar pedidos y editar datos.
+
+`lector` es `vendedor` en el dominio del catering: puede cotizar en el chat para probar el
+sistema, pero no aprueba pedidos. Y no ve `/config`, que muestra y escribe secretos.
 
 La maquinaria compartida vive en [`src/canales/sesion.py`](../../src/canales/sesion.py).
 

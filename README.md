@@ -108,8 +108,10 @@ Pruebas sin red ni secretos: `uv run pytest -q`. Eval versionado: `uv run python
 
 ### Acceso al servicio
 
-- **Acceso:** los **tres** sitios usan la **misma tabla de usuarios**, con roles — `admin` (los tres),
-  `supervisor` (chat y monitor, aprueba), `user` (solo el chat, es *vendedor*). Se administran en
+- **Acceso:** los **tres** sitios usan la **misma tabla de usuarios**, y **ver y accionar son
+  permisos distintos**: `admin` (los tres, con acciones) · `supervisor` (chat y monitor, aprueba) ·
+  **`lector`** (ve el monitor y la administración **sin accionar**: el rol de revisión, para los
+  profesores) · `user` (solo el chat, es *vendedor*). Se administran en
   `administrasabores.etmk.cl` → **Usuarios**. Ver [ADR-0004](docs/decisiones/ADR-0004-usuarios-unicos.md).
 - **URL:** <https://sabores.etmk.cl> (chat + voz, login por sesión). Monitor (registro `ejecuciones` y
   aprobación de pedidos): <https://monitorsabores.etmk.cl>.

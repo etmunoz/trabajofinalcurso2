@@ -26,7 +26,7 @@ import pytest
 from src.canales import monitor, sesion
 
 # Roles de prueba: la tabla real no se toca. El monitor relee el rol en cada petición.
-TABLA = {"jefa": "admin", "super": "supervisor", "vende": "user"}
+TABLA = {"jefa": "admin", "super": "supervisor", "profe": "lector", "vende": "user"}
 # Quién sigue con la clave INICIAL (la misma para todo el grupo, escrita en /etc/tfc2.env).
 SIN_ESTRENAR = {"nuevita"}
 
@@ -41,7 +41,8 @@ def servidor(monkeypatch):
     monkeypatch.setattr(sesion.usuarios, "listar",
                         lambda: [{"usuario": u, "rol": r, "debe_cambiar": 1 if u in SIN_ESTRENAR else 0}
                                  for u, r in tabla.items()])
-    monkeypatch.setattr(monitor, "_pagina_panel", lambda aviso="", usuario="": f"panel {aviso}".encode())
+    monkeypatch.setattr(monitor, "_pagina_panel",
+                        lambda aviso="", usuario="", puede_accionar=True: f"panel {aviso}".encode())
     monkeypatch.setattr(monitor, "_pagina_config", lambda guardado=False: b"config")
     monkeypatch.setattr(monitor, "_aprobar_via_gateway",
                         lambda idc, ok, sup: llamadas.append((idc, ok, sup)) or "ok")
@@ -197,3 +198,50 @@ def test_resetear_la_clave_corta_el_acceso_de_una_sesion_viva(servidor, monkeypa
                         lambda: [{"usuario": "jefa", "rol": "admin", "debe_cambiar": 1}])
     code, cuerpo, _ = _pedir(base + "/", cookie=ck)
     assert code == 403 and "Estrena tu clave" in cuerpo
+
+
+# --- el rol de revisión: ver sin accionar -------------------------------------------------------
+def test_un_lector_ve_el_monitor(servidor):
+    """Los profesores tienen que poder recorrer el monitor para comprobar que el sistema funciona."""
+    base, _ = servidor
+    assert _pedir(base + "/", cookie=_entrar(base, "profe"))[0] == 200
+
+
+@pytest.mark.parametrize(("ruta", "datos"), [
+    ("/aprobar", {"id": "7", "aprobado": "1"}),
+    ("/config", {"api_key": "nueva"}),
+])
+def test_un_lector_no_puede_accionar_nada(servidor, ruta, datos):
+    """Ve todo y no cambia nada: ni aprueba un pedido ni toca la configuracion. Con token CSRF
+    valido, para que quede claro que lo que lo frena es el PERMISO y no el token."""
+    base, llamadas = servidor
+    ck = _entrar(base, "profe")
+    code, cuerpo, _ = _pedir(base + ruta, {**datos, "csrf": monitor.CSRF}, cookie=ck)
+    assert code == 403 and "solo lectura" in cuerpo.lower()
+    assert llamadas == [], "no se ejecuto ninguna accion"
+
+
+def test_el_panel_de_un_lector_no_trae_botones_de_aprobar(servidor, monkeypatch):
+    """Que el boton no este es parte del permiso: no se le ofrece algo que va a ser rechazado."""
+    base, _ = servidor
+    monkeypatch.undo()   # queremos el panel REAL, no el doble
+    monkeypatch.setattr(monitor.usuarios, "verificar", lambda u, c: c == "clave-ok" and u in TABLA)
+    monkeypatch.setattr(sesion.usuarios, "listar",
+                        lambda: [{"usuario": u, "rol": r, "debe_cambiar": 0} for u, r in TABLA.items()])
+    monkeypatch.setattr(monitor, "COOKIE_SEGURA", False)
+    monkeypatch.setattr(monitor, "SESIONES", sesion.Sesiones("tfc2mon"))
+    monkeypatch.setattr(monitor.memoria, "registrar_evento", lambda *a, **k: None)
+    cuerpo_lector = _pedir(base + "/", cookie=_entrar(base, "profe"))[1]
+    cuerpo_admin = _pedir(base + "/", cookie=_entrar(base, "jefa"))[1]
+    assert "solo lectura" in cuerpo_lector.lower()
+    assert "action=aprobar" not in cuerpo_lector
+    assert "Configuracion" not in cuerpo_lector, "ni el enlace a los secretos"
+    assert "action=aprobar" in cuerpo_admin or "sin pedidos pendientes" in cuerpo_admin
+
+
+def test_un_lector_si_puede_salir(servidor):
+    """Cerrar su propia sesion no es accionar sobre el sistema."""
+    base, _ = servidor
+    ck = _entrar(base, "profe")
+    assert _pedir(base + "/logout", {"csrf": monitor.CSRF}, cookie=ck)[0] == 303
+    assert _pedir(base + "/", cookie=ck)[0] == 303
