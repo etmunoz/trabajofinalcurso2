@@ -1,0 +1,61 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0032-traza-por-paso/01-traza.txt
+Objetivo: Evidencia de la traza por paso: qué queda registrado y el bug que cazó la prueba de integración.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+TRAZA POR PASO — FASES 1 Y 2 — 2026-12-02
+=========================================
+
+1 · QUÉ SE REGISTRABA ANTES Y QUÉ AHORA
+   antes:  una fila por peticion TERMINADA, con la ruta y la duracion TOTAL.
+   ahora:  esa fila (abierta al EMPEZAR, cerrada al terminar o marcada si lanzo)
+           + una fila por paso: nodo o herramienta, con SUS milisegundos y su error.
+
+2 · UNA EJECUCIÓN REAL, PASO A PASO
+   fila al abrir   : {'estado': 'en_curso', 'desenlace': 'en_curso'}
+   fila al cerrar  : {'estado': 'terminada', 'desenlace': 'ok (P1)'}
+   
+     #  paso                     tipo         ms  resultado
+      1  guardia_entrada          nodo           0  ok
+      2  clasificar               nodo           1  ok
+      3  react_modelo             nodo           0  ok
+      4  listar_platos            herramienta  200  ok
+      5  herramientas             nodo         238  ok
+      6  react_modelo             nodo           0  ok
+      7  responder_consulta       nodo           0  ok
+      8  registrar_ejecucion      nodo          11  ok
+      9  guardia_salida           nodo           0  ok
+
+3 · UNA EJECUCIÓN QUE SE CAE EN MEDIO  (antes: cero filas)
+   estado    : error
+   desenlace : error en clasificar
+   error     : RuntimeError: la base se cayo
+   
+     #  paso                     resultado  detalle
+      1  guardia_entrada          ok         
+      2  clasificar               error      RuntimeError: la base se cayo
+
+4 · EL BUG QUE CAZÓ LA PRUEBA DE INTEGRACIÓN
+   `registrar_ejecucion` cerraba el contador de pasos DENTRO del nodo. Pero ese nodo
+   todavia tiene que anotarse a si mismo, y despues corre `guardia_salida`: el orden
+   volvia a 1, los dos ultimos pasos chocaban con la clave primaria (id_ejecucion,
+   orden) y se perdian EN SILENCIO, porque registrar() no lanza nunca.
+
+   Las 22 pruebas unitarias pasaban. Lo cazo la que corre el GRAFO de verdad y cuenta
+   los pasos. Corregido: el ciclo de vida lo cierra el gateway, que es su dueño, y hay
+   una prueba de regresion que exige ordenes 1..N sin huecos ni repetidos.
+
+5 · LO QUE LA TRAZA NO PUEDE HACER
+   Tumbar lo observado. Si la BD no responde se pierde la traza y el flujo sigue:
+   ninguna funcion del modulo lanza. Hay prueba de eso.
+   El contrapeso es el de arriba: un error propio tambien queda invisible, y por eso la
+   prueba de integracion no es opcional.
+
+6 · SUITE
+   $ env -u PG_DSN uv run pytest -q
+     394 passed, 10 skipped in 37.69s
+   tests/test_traza.py · 23 pruebas
