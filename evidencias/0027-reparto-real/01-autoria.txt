@@ -1,0 +1,50 @@
+--8<-- encabezado-grupo
+Archivo: evidencias/0027-reparto-real/01-autoria.txt
+Objetivo: Autoría real del repositorio según git, que respalda la segunda columna del README.
+Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
+Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
+Creación: 20261202
+Última modificación: 20261202
+--8<-- fin-encabezado-grupo
+
+AUTORÍA SEGÚN GIT — 2026-12-02
+==============================
+
+1 · COMMITS POR AUTOR, EN TODAS LAS RAMAS
+   $ git log --format='%an' --all | sort | uniq -c | sort -rn
+     88 Ezequiel Muñoz Krsulovic
+     13 Fabio Durán-Verdugo
+
+2 · LINEAS EN src/ POR AUTOR
+   Ezequiel Muñoz Krsulovic    +7337 / -584
+   Fabio Durán-Verdugo         +2133 / -132
+
+3 · QUIEN INTRODUJO CADA ARCHIVO DEL CASO DE CATERING
+   $ git log --diff-filter=A --format='%an' -1 -- <archivo>
+   src/agente_catering/__init__.py                Fabio Durán-Verdugo
+   src/agente_catering/aprobacion.py              Fabio Durán-Verdugo
+   src/agente_catering/clima.py                   Fabio Durán-Verdugo
+   src/agente_catering/evaluacion.py              Fabio Durán-Verdugo
+   src/agente_catering/extraccion.py              Fabio Durán-Verdugo
+   src/agente_catering/grafo.py                   Fabio Durán-Verdugo
+   src/agente_catering/graph.py                   Fabio Durán-Verdugo
+   src/agente_catering/herramientas.py            Fabio Durán-Verdugo
+   src/agente_catering/prompts.py                 Fabio Durán-Verdugo
+   src/agente_catering/registro.py                Fabio Durán-Verdugo
+   src/agente_catering/reglas.py                  Fabio Durán-Verdugo
+   src/rag/__init__.py                            Ezequiel Muñoz Krsulovic
+   src/rag/rag.py                                 Ezequiel Muñoz Krsulovic
+   src/integraciones/mcp_servidor_meteo.py        Ezequiel Muñoz Krsulovic
+   src/agente_meteorologia/fuentes.py             Ezequiel Muñoz Krsulovic
+   src/agente_meteorologia/metno.py               Ezequiel Muñoz Krsulovic
+
+4 · COLABORADORES CON ACCESO AL REPOSITORIO
+   hbkfabio
+   etmunoz
+   -> Gustavo Reyes no figura: no tiene acceso, por eso no puede haber commiteado.
+
+5 · NADA PENDIENTE DE FUSIONAR
+   ramas remotas con commits fuera de main:
+     (ninguna)
+   PRs abiertas: 0
+   los 13 commits de Fabio, todos ancestros de main: si

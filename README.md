@@ -156,11 +156,23 @@ Tabla por criterio de la pauta: [`evidencias/entrega/EVIDENCIAS.md`](evidencias/
 
 ## Integrantes y reparto (PROPUESTA §9)
 
-| Integrante | Responsabilidad propuesta |
-|---|---|
-| **Fabio Durán** | `agente_catering` (router + ReAct), seguridad y roles, evaluación y aprobación humana (`interrupt()`), evidencias end-to-end. |
-| **Gustavo Reyes** | Delegación A2A con `meteorologia`, reglas climáticas C1–C8, MCP de Meteosource (`meteo_mcp`), resiliencia. |
-| **Ezequiel Muñoz** | Catálogo de tres cocinas, GraphRAG, RAG documental y datos de ejemplo. |
+| Integrante | Responsabilidad **propuesta** | Lo que quedó en el repositorio |
+|---|---|---|
+| **Fabio Durán** | `agente_catering` (router + ReAct), seguridad y roles, evaluación y aprobación humana (`interrupt()`), evidencias end-to-end. | **Eso, y además lo asignado a Gustavo.** Los **11 archivos** de `src/agente_catering/` los introdujo él: router+ReAct, reglas `L1–L12` y `C1–C8`, clima por A2A/MCP (`clima.py`), permisos, aprobación, registro, GraphRAG y el eval. Más CSRF en el monitor y el control anti-IDOR. **13 commits.** |
+| **Gustavo Reyes** | Delegación A2A con `meteorologia`, reglas climáticas C1–C8, MCP de Meteosource (`meteo_mcp`), resiliencia. | **Sin commits en el repositorio.** Su parte la cubrieron Fabio (`reglas.py`, `clima.py`) y Ezequiel (servidor MCP propio, respaldo MET Norway). |
+| **Ezequiel Muñoz** | Catálogo de tres cocinas, GraphRAG, RAG documental y datos de ejemplo. | Catálogo, `src/rag/`, datos y corpus; **servidor MCP propio** (ADR-0002) y **respaldo MET Norway** (ADR-0003); despliegue, documentación, bitácora y evidencias. El GraphRAG lo integró Fabio dentro del agente. **88 commits.** |
+
+> **Por qué están las dos columnas.** La primera es el reparto **acordado** en la PROPUESTA §9 y se
+> deja como se escribió: es el acuerdo del grupo, no un registro de lo hecho. La segunda es lo que
+> dice **git**, que es comprobable y no opinable:
+>
+> ```bash
+> git log --format='%an' --all | sort | uniq -c | sort -rn
+> git log --diff-filter=A --format='%an' -1 -- src/agente_catering/reglas.py
+> ```
+>
+> Se distinguen a propósito. Confundir «responsabilidad asignada» con «autoría» en un trabajo con
+> nota es justamente lo que esta tabla evita.
 
 > La infraestructura base (gateway FastAPI, coordinador/A2A, canal web+voz, correo, monitor, memoria,
 > guardrails, RAG y MCP) se **hereda** de `tarea_2_curso_2` y se conserva; el reparto de arriba cubre el
