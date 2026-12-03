@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128 1509
-# Última modificación: 20261201
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 
 ===============================================================================
@@ -12,6 +12,66 @@
  Grupo: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
  Repositorio: https://github.com/etmunoz/trabajofinalcurso2   (PRIVADO)
 ===============================================================================
+
+LA ENTREGA: TRES COSAS, Y DÓNDE ESTÁ CADA UNA
+---------------------------------------------
+  1. ESTE REPOSITORIO (privado)
+     https://github.com/etmunoz/trabajofinalcurso2
+     Código, documentación, evidencias y la bitácora completa: el prompt, la
+     respuesta y la evidencia de cada cambio, en prompts_ejecutados/,
+     respuestas/ y evidencias/.
+
+  2. EL ZIP del repositorio
+     El mismo contenido, por si se prefiere revisar sin clonar (en GitHub:
+     Code -> Download ZIP). NO contiene secretos: las claves nunca se versionan.
+
+  3. CREDENCIALES.txt — POR SEPARADO
+     Las cuentas para entrar a los tres sitios. Va por correo directo a los
+     profesores, nunca dentro del repositorio ni del zip, como pide la pauta.
+
+  Por dónde empezar a leer:
+     README.md, sección "Ficha de entrega" — sigue el orden de la pauta.
+     evidencias/entrega/EVIDENCIAS.md — una tabla por criterio, con lo esperado,
+       lo obtenido en local y lo obtenido EN VIVO.
+     docs/GUION-DEMO.md — qué mirar y en qué orden, con plan B si una fuente
+       externa se cae el día de la revisión.
+
+
+LOS TRES SITIOS, Y CON QUÉ CUENTA ENTRAR A MIRAR
+------------------------------------------------
+  Los tres usan LA MISMA tabla de usuarios. Lo que cambia es el ROL, y el rol
+  decide qué se ve y qué se puede accionar.
+
+  1) https://sabores.etmk.cl             EL SISTEMA (chat y voz)
+     Donde se le habla al agente: cotizar un evento, consultar menú y alérgenos,
+     pedir el clima del día. Escribiendo o con el micrófono (dictado en Chrome o
+     Edge; en Firefox el botón queda deshabilitado).
+     Entrar con: la cuenta personal de cada profesor, o la cuenta `vendedor`.
+
+  2) https://monitorsabores.etmk.cl      EL MONITOR (observar, no accionar)
+     Aquí se comprueba lo que la pauta pide del despliegue: qué flujo se ejecutó
+     y cómo terminó. Por cada ejecución, la ruta completa, qué herramientas usó,
+     a qué agente delegó, cuántos milisegundos tardó cada paso y dónde se detuvo.
+     Además lentitud p50/p95, salud de los servicios externos y auditoría.
+     Entrar con: la cuenta personal de cada profesor (rol `lector`: VE TODO y no
+     acciona nada).
+
+  3) https://administrasabores.etmk.cl   LA ADMINISTRACIÓN (donde se acciona)
+     Datos configurables (catálogo, destinatarios, usuarios) y, sobre todo, la
+     APROBACIÓN DE PEDIDOS en /aprobaciones, que es donde se demuestra el
+     control humano.
+     Entrar con: la cuenta personal de cada profesor para MIRAR, o con la cuenta
+     `supervisor` para APROBAR de verdad.
+
+  LA PRIMERA VEZ PEDIRÁ CAMBIAR LA CLAVE. No es un error: la que reciben la
+  eligió otra persona, y hasta que definan la suya el monitor y la
+  administración no los dejan pasar. La pantalla lo explica y lleva al chat
+  para cambiarla.
+
+  Al pie de los tres sitios aparece el commit que ese servicio está sirviendo
+  (p. ej. "versión b9d854a · 2026-12-03 19:27"), para contrastar lo que se ve
+  con lo que está en el repositorio.
+
 
 QUÉ ES ESTE REPOSITORIO
 -----------------------
@@ -40,10 +100,15 @@ aprobación humana. El diseño completo del caso está en docs/PROPUESTA.txt.
     https://sabores.etmk.cl. La comprobacion, llamando al sistema y no leyendo el
     codigo, esta en evidencias/entrega/estado_operativo_20261201.txt.
 
-    LO UNICO SIN DEMOSTRAR: el canal de VOZ. Esta desplegado y servido en
-    sabores.etmk.cl/voz, pero no hay grabacion, y no se puede generar por
-    software: necesita a una persona hablandole al microfono. Instrucciones para
-    el grupo en docs/EVIDENCIA-DE-VOZ.md.
+    EL CANAL DE VOZ, que era lo ultimo sin demostrar, quedo GRABADO el
+    2026-12-02: cuatro sesiones con fotogramas y transcripciones en
+    evidencias/0039-canal-de-voz/. De paso destaparon cuatro defectos que
+    ninguna prueba automatica veia, los cuatro ya corregidos y desplegados.
+
+    LO UNICO QUE NO FUNCIONA, dicho sin adornos: el MCP de Meteosource rechaza
+    su clave. En vez de taparlo se construyo un servidor MCP propio (ADR-0002),
+    y la degradacion de uno a otro queda VISIBLE EN LA TRAZA. Es mejor evidencia
+    que un camino feliz: muestra el sistema resistiendo un fallo real.
 
 OBJETIVO DE NOTA
 ----------------
@@ -72,11 +137,12 @@ ARQUITECTURA (resumen)
     canal web + voz (login multiusuario), correo (allowlist), monitor
     (backoffice; alojará la aprobación humana y la tabla ejecuciones).
 
-ACCESO (VPS, se podrá probar en vivo cuando esté desplegado)
-------------------------------------------------------------
-  * Aplicación (chat + voz):   https://sabores.etmk.cl/
+ACCESO (VPS, desplegado y en servicio)
+--------------------------------------
+  * Aplicación (chat + voz):    https://sabores.etmk.cl/
   * Interacción por voz:        https://sabores.etmk.cl/voz   (Chrome/Edge + micrófono)
-  * Monitor / backoffice:       https://monitorsabores.etmk.cl/
+  * Monitor / observabilidad:   https://monitorsabores.etmk.cl/
+  * Administración:             https://administrasabores.etmk.cl/
 
   El sitio tiene login por usuario (multiusuario). Las CREDENCIALES de acceso para
   el equipo docente van en el archivo:
@@ -89,8 +155,17 @@ ACCESO (VPS, se podrá probar en vivo cuando esté desplegado)
 
 PUERTOS Y SERVICIOS (aislamiento propio)
 ----------------------------------------
-  * Puertos (127.0.0.1): langgraph 2027 · gateway API 8820 · web 8821 · monitor 8822
-  * Servicios systemd:   tfc2-langgraph, tfc2-api, tfc2-web, tfc2-monitor, tfc2-fichas
+  * Siete servicios systemd, todos activos. Solo los TRES sitios se publican;
+    el resto escucha en 127.0.0.1 y no se alcanza desde fuera.
+
+      tfc2-web        :8821  -> sabores.etmk.cl            chat y voz
+      tfc2-monitor    :8822  -> monitorsabores.etmk.cl     observabilidad
+      tfc2-admin      :8823  -> administrasabores.etmk.cl  administración
+      tfc2-api        :8820  gateway FastAPI con API_KEY; ÚNICO acceso a los agentes
+      tfc2-langgraph  :2027  los agentes especialistas (A2A nativo)
+      tfc2-mcp        :8824  servidor MCP propio de clima, sin clave de terceros
+      tfc2-fichas       —    vigilante que repone las agent cards
+
   * EnvironmentFile:     /etc/tfc2.env  (640, root:client1)
 
 SEGURIDAD (protecciones incorporadas)
