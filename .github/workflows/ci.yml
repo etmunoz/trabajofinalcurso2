@@ -48,7 +48,7 @@ jobs:
           # Credenciales dentro de una URL (esquema://usuario:clave@host). Barre TODO lo versionado,
           # sin excluir .md ni tests/: ahí fue donde se coló la clave real de Redis, en una evidencia
           # pegada y en un fixture. Los placeholders (<...>, 'clave', 'define-...') se dejan pasar.
-# La clave ha de ser larga: 'p', 'secreta' o '...' son ejemplos, no credenciales.
+          # La clave ha de ser larga: 'p', 'secreta' o '...' son ejemplos, no credenciales.
           url_cred='[a-z][a-z0-9+.-]*://[^:/@[:space:]]+:[^@[:space:]]{8,}@'
           placeholder='://[^:/@[:space:]]+:(<[^@]*>|\.\.\.|clave|password|passwd|pass|secreta|secreto|secret|token|xxx+|\*+|cambiame|ejemplo|define-[^@]*)@'
           todos="$(git ls-files | grep -vE '(\.example$|^hooks/)' || true)"
