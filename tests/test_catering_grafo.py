@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 """El modelo se reemplaza por un guion de `AIMessage` (sin red ni GOOGLE_API_KEY). El A2A se simula
 parcheando `clima._a2a`; la réplica local, `clima._replica_local`."""
@@ -239,3 +239,28 @@ def test_idor_gateway_cotizacion_ajena_404(monkeypatch):
     c = TestClient(api.app)
     assert c.get(f"/cotizaciones/{idc}", headers={"X-API-Key": "clave-test", "X-Usuario": "intruso"}).status_code == 404
     assert c.get(f"/cotizaciones/{idc}", headers={"X-API-Key": "clave-test", "X-Usuario": "prueba"}).status_code == 200
+
+
+_MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+        "noviembre", "diciembre"]
+
+
+class FakeRouter(Fake):
+    """El router LLM responde siempre `modificar` (lo visto en la grabación de voz, MEJORAS §D.4)."""
+
+    def with_structured_output(self, _schema):
+        return RunnableLambda(lambda _m: G.Intencion(intencion="modificar", motivo="falso"))
+
+
+def test_d4_modificar_sin_cotizacion_previa_es_cotizar():
+    r = _inv(_grafo(FakeRouter([AIMessage("ok")])), f"{FECHA.day} de {_MES[FECHA.month - 1]} en la comuna de pirque y al aire libre", "d4")
+    assert r["intencion"] == "cotizar" and "router:cotizar" in r["ruta"] and r["desenlace"] == "pedir_dato"
+
+
+def test_d4_modificar_con_cotizacion_en_el_hilo_se_mantiene(monkeypatch):
+    monkeypatch.setattr(clima, "_a2a", lambda c, enc: _clima_json(precip_mm=0, prob_lluvia=0, condicion="despejado"))
+    g = _grafo(FakeRouter([AIMessage("ok"), AIMessage("ok")]))
+    r1 = _inv(g, E1, "d4b")  # el router dice modificar, pero no hay cotización → cotizar
+    assert r1["intencion"] == "cotizar" and r1["cotizacion"]["id"]
+    r2 = _inv(g, "agrega 20 personas", "d4b")  # ahora sí hay cotización en el hilo
+    assert r2["intencion"] == "modificar" and r2["evento"]["personas"] == 100

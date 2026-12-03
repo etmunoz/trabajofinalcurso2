@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261202
-# Última modificación: 20261202
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 
 """Traza **paso a paso** de cada ejecución del agente principal.
@@ -45,6 +45,7 @@ es peor que no tener observabilidad.
 from __future__ import annotations
 
 import contextvars
+import threading
 import time
 import uuid
 from contextlib import contextmanager
@@ -95,8 +96,17 @@ def _ahora() -> str:
     Microsegundos y no milisegundos porque estas filas **se ordenan por `ts`** para saber cuál fue
     el último error de un servicio, y dos llamadas en el mismo milisegundo empatan: con el empate,
     el orden lo decide el motor y «el último error» puede ser el primero (lo cazó una prueba). La
-    precisión no es por exactitud, es para romper el empate."""
-    return datetime.now(_TZ).isoformat(timespec="microseconds")
+    precisión no es por exactitud, es para romper el empate. Aun así, una máquina rápida da dos
+    llamadas en el mismo microsegundo: por eso la marca nunca repite la anterior (+1 µs)."""
+    global _ULTIMA
+    with _CANDADO:
+        ahora = datetime.now(_TZ)
+        _ULTIMA = ahora if _ULTIMA is None or ahora > _ULTIMA else _ULTIMA + timedelta(microseconds=1)
+        return _ULTIMA.isoformat(timespec="microseconds")
+
+
+_ULTIMA: datetime | None = None
+_CANDADO = threading.Lock()
 
 
 def _siguiente(id_ejecucion: str) -> int:
