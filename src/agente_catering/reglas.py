@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 """Reglas puras del agente principal (PROPUESTA §1.4 y §4).
 
@@ -53,6 +53,24 @@ def normalizar(texto: str) -> str:
     """Objetivo: minúsculas sin tildes ni espacios extra. Entrada: texto. Salida: str normalizado."""
     t = unicodedata.normalize("NFKD", (texto or "").strip().lower())
     return " ".join("".join(c for c in t if not unicodedata.combining(c)).split())
+
+
+# «sin gluten», «libre de gluten», «no gluten» y «gluten» son la misma restricción dicha de cuatro
+# formas. Quien escribe el pedido las usa indistintamente, y el modelo que extrae los datos también.
+_PREFIJO_RESTRICCION = re.compile(r"^(?:sin|libre de|no)\s+")
+
+
+def restriccion_canonica(restriccion: str) -> str:
+    """Objetivo: dejar una restricción en su forma comparable, sin el prefijo de negación.
+
+    Existe porque el filtro de alérgenos comparaba contra claves literales («sin gluten»), así que
+    una restricción escrita de otra forma **no filtraba nada y no avisaba**: con `["gluten","mani"]`
+    se proponía *Pollo con maní*. Es la misma regla en los dos filtros —el del catálogo y el del
+    grafo— y vive acá para que no vuelvan a divergir.
+
+    Entradas: restriccion (str). Salida: str — minúsculas, sin tildes y sin «sin/libre de/no».
+    """
+    return _PREFIJO_RESTRICCION.sub("", normalizar(restriccion)).strip()
 
 
 def ciudad_de(comuna: str) -> tuple[str, str] | None:

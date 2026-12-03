@@ -39,6 +39,24 @@ if [ -n "$hit" ]; then
   exit 1
 fi
 
+# 2b) Credenciales dentro de una URL (esquema://usuario:clave@host).
+#     Va aparte porque NO puede excluir *.md ni tests/: ahí fue exactamente donde se filtró la
+#     clave real de Redis, en una evidencia pegada y en un fixture de prueba. Una contraseña en
+#     una URL es un secreto viva donde viva.
+#     Los placeholders se dejan pasar: los que llevan <...> o una palabra obvia por clave.
+# La clave ha de ser larga: 'p', 'secreta' o '...' son ejemplos, no credenciales.
+url_cred='[a-z][a-z0-9+.-]*://[^:/@[:space:]]+:[^@[:space:]]{8,}@'
+placeholder='://[^:/@[:space:]]+:(<[^@]*>|\.\.\.|clave|password|passwd|pass|secreta|secreto|secret|token|xxx+|\*+|cambiame|ejemplo|define-[^@]*)@'
+agregado_url="$(git diff --cached -U0 -- . ':(exclude)hooks/**' ':(exclude)*.example' \
+                 | grep -E '^\+' | grep -vE '^\+\+\+' || true)"
+hit_url="$(printf '%s\n' "$agregado_url" | grep -E "$url_cred" | grep -vE "$placeholder" || true)"
+if [ -n "$hit_url" ]; then
+  echo "✋ pre-commit: una URL con credencial en el cambio:"
+  printf '%s\n' "$hit_url" | sed -E 's#(://[^:]*:)[^@]*@#\1<OCULTA>@#' | sed 's/^/   /'
+  echo "   Reemplaza la clave por <CLAVE-REDACTADA> y ROTA la original: ya estuvo escrita en disco."
+  exit 1
+fi
+
 # Encabezado §4.1: los 6 campos en lo que se va a commitear. El alcance (qué queda exento y
 # por qué) está declarado en las reglas §4.1 y vive en el propio script.
 if command -v uv >/dev/null 2>&1; then

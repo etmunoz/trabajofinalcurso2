@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261202
-# Última modificación: 20261202
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 
 """La app de administración (`:8823`) **no tenía pruebas** y acaba de cambiar de autenticación: de
@@ -387,7 +387,7 @@ def test_un_pedido_sin_numero_no_se_decide(servidor, decisiones):
 
 # --- enmascarado y rotación de secretos ---------------------------------------------------------
 @pytest.mark.parametrize(("clave", "valor"), [
-    ("REDIS_URL", "redis://default:2e6DLAB7cTRITfg@nut-milk-xenic-58289.db.redis.io:10484"),
+    ("REDIS_URL", "redis://default:<CLAVE-REDACTADA>@nut-milk-xenic-58289.db.redis.io:10484"),
     ("PG_DSN", "postgresql://tfc2:secreta@localhost:5432/tfc2"),
     ("CUALQUIER_COSA", "amqp://u:p@host:5672/"),
 ])

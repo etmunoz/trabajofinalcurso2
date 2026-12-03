@@ -14,7 +14,7 @@ EL MONITOR OBSERVA, LA ADMINISTRACIÓN ACCIONA — 2026-12-02
    La pantalla de configuracion decia "los valores sensibles se muestran enmascarados"
    y mostraba:
 
-     REDIS_URL   redis://default:2e6DLAB7...@nut-milk-xenic-58289.db.redis.io:10484
+     REDIS_URL   redis://default:<CLAVE-REDACTADA>@nut-milk-xenic-58289.db.redis.io:10484
 
    Causa: se enmascaraba por NOMBRE de clave ("key", "pass", "token", "dsn", "clave") y
    REDIS_URL no contiene ninguna. Pero su VALOR lleva la contrasena embebida.
@@ -22,7 +22,7 @@ EL MONITOR OBSERVA, LA ADMINISTRACIÓN ACCIONA — 2026-12-02
    Ahora se mira tambien el valor: cualquier URL con credenciales se oculta.
 
      clave             valor de ejemplo                          se muestra como
-     REDIS_URL         redis://default:2e6DLAB7cTRITfg@nut-milk  ••• (55 car.)
+     REDIS_URL         redis://default:<CLAVE-REDACTADA>@nut-milk  ••• (55 car.)
      PG_DSN            postgresql://tfc2:secreta@localhost:5432  ••• (45 car.)
      CUALQUIER_COSA    amqp://u:p@host:5672/                     ••• (21 car.)
      API_BASE          http://127.0.0.1:8820                     http://127.0.0.1:8820

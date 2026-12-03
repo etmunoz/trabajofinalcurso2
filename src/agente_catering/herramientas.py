@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 """Herramientas del agente principal (PROPUESTA §3.3).
 
@@ -26,7 +26,11 @@ from langgraph.prebuilt import InjectedState
 from src.agente_catering import reglas
 from src.catalogo import bd_catalogo
 
-_EXCLUYE = {"sin gluten": {"gluten"}, "sin mani": {"mani"}, "sin mariscos": {"mariscos", "pescado"}}
+# Claves en forma canónica (sin «sin»): `reglas.restriccion_canonica` normaliza lo que llegue, así
+# que «sin gluten», «libre de gluten» y «gluten» caen todas acá.
+_EXCLUYE = {"gluten": {"gluten"}, "mani": {"mani"},
+            "mariscos": {"mariscos", "pescado"}, "marisco": {"mariscos", "pescado"}}
+_DIETAS = {"vegetariano", "vegano"}
 _GRUPOS_ANIMALES = {"carne", "pollo", "cerdo", "pescado", "marisco"}
 
 
@@ -74,9 +78,28 @@ def costear(platos: list[str], personas: int) -> dict:
             "total_menu": sum(x["costo_clp"] for x in lineas), "alergenos": sorted(alerg), "no_encontrados": no}
 
 
+def restricciones_no_reconocidas(restricciones: list[str]) -> list[str]:
+    """Objetivo: las restricciones que este filtro NO sabe aplicar, para poder decirlo en vez de
+    callarlo. Entradas: restricciones (list[str]). Salida: list[str] — las originales, sin repetir."""
+    vistas, fuera = set(), []
+    for r in restricciones or []:
+        c = reglas.restriccion_canonica(r)
+        if c and c not in _EXCLUYE and c not in _DIETAS and c not in vistas:
+            vistas.add(c)
+            fuera.append(r)
+    return fuera
+
+
 def platos_validos(restricciones: list[str], cocina: str | None = None) -> list[dict]:
-    """Objetivo: platos del catálogo que cumplen TODAS las restricciones (vegano, vegetariano, sin gluten,
-    sin mani, sin mariscos), derivado de los ingredientes. Salida: [{nombre, cocina, tipo, alergenos}]."""
+    """Objetivo: platos del catálogo que cumplen TODAS las restricciones (vegano, vegetariano, gluten,
+    mani, mariscos), derivado de los ingredientes.
+
+    Las restricciones valen **con o sin «sin»**: antes se comparaba contra la clave literal
+    «sin gluten», así que `["gluten","mani"]` no filtraba nada **y no avisaba** — devolvía los 40
+    platos, *Pollo con maní* incluido. Lo que el filtro no sabe aplicar no se ignora: sale por
+    `restricciones_no_reconocidas()` y la herramienta lo informa.
+
+    Salida: [{nombre, cocina, tipo, alergenos}]."""
     grupos = {i["nombre"]: i["grupo"] for i in bd_catalogo.listar_ingredientes()}
     out = []
     for r in bd_catalogo.listar_recetas(cocina or None):
@@ -84,7 +107,7 @@ def platos_validos(restricciones: list[str], cocina: str | None = None) -> list[
         g = {grupos.get(i["ingrediente"]) for i in bd_catalogo.ver_receta(r["nombre"]).get("ingredientes", [])}
         ok = True
         for res in restricciones or []:
-            res = reglas.normalizar(res)
+            res = reglas.restriccion_canonica(res)
             if res in _EXCLUYE and a & _EXCLUYE[res]:
                 ok = False
             elif res == "vegetariano" and g & _GRUPOS_ANIMALES:
@@ -111,7 +134,15 @@ def costear_menu(platos: list[str], personas: int) -> str:
 def verificar_restricciones(restricciones: list[str], cocina: str | None = None) -> str:
     """Lista los platos del catálogo que cumplen restricciones alimentarias (vegano, vegetariano, sin gluten,
     sin mani, sin mariscos), opcionalmente de una cocina (chilena|peruana|china)."""
-    return _js({"restricciones": restricciones, "cocina": cocina, "platos": platos_validos(restricciones, cocina)})
+    fuera = restricciones_no_reconocidas(restricciones)
+    salida = {"restricciones": restricciones, "cocina": cocina,
+              "platos": platos_validos(restricciones, cocina)}
+    if fuera:
+        # Decirlo es la diferencia entre «no aplica» y «no sé aplicarla». Callarlo fue el defecto.
+        salida["no_reconocidas"] = fuera
+        salida["aviso"] = ("No sé filtrar por " + ", ".join(fuera)
+                           + ": díselo al cliente, no supongas que los platos cumplen.")
+    return _js(salida)
 
 
 @tool
