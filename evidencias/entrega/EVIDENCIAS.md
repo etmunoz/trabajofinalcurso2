@@ -3,7 +3,7 @@
 > **Objetivo:** Evidencias por criterio de la pauta (base + ampliaciones): entrada, ejecución observada y resultado.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261130 · **Última modificación:** 20261202
+> **Creación:** 20261130 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
 # Evidencias de la entrega — por criterio de la pauta
@@ -36,6 +36,25 @@ Pruebas automáticas **hoy en `main`**: `env -u PG_DSN uv run pytest -q` → **4
 · eval versionado offline → **26/26** ([`11_control_eval/`](11_control_eval/)). La suite corre en
 **GitHub Actions** en cada PR (jobs «Pruebas (offline)» y «Escaneo de secretos»), y un hook
 `pre-push` la corre antes de cada push.
+
+> ### QA contra el sitio desplegado: **20/20** el 2026-12-03
+>
+> [`qa_vivo_20261203_1535.json`](qa_vivo_20261203_1535.json) — corrido desde fuera, contra
+> `sabores.etmk.cl` y `administrasabores.etmk.cl`, con `tools/qa_entrega.py`.
+>
+> Cubre los seis criterios de base y las ampliaciones, **y cierra el ciclo de la aprobación humana
+> por la ruta que el docente sí puede repetir** (antes solo estaba demostrado contra el endpoint del
+> gateway, que escucha en 127.0.0.1):
+>
+> ```
+> pedido N° 36 · descuento 15 %        -> pendiente_aprobacion
+> el cliente entra a /aprobaciones     -> 403
+> el cliente se aprueba a sí mismo     -> 403, y la cotización SIGUE pendiente
+> el supervisor decide en la administración -> confirmado, aprobado_por: qa_supervisor
+> ```
+>
+> Las cuentas `qa_cliente` y `qa_supervisor` eran **temporales para esta corrida y ya se
+> eliminaron**: no quedan credenciales vivas de la prueba.
 
 ## Base (3,0)
 

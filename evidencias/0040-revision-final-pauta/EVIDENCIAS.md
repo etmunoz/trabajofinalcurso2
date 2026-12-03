@@ -30,29 +30,37 @@ Lo que faltaba no eran puntos.
 | Conteos de pruebas viejos en README y `adopcion_ingenieria.md` | 2ª | ✅ corregido · `ff858c1` |
 | El registro 0021 sin carpeta parecía un registro perdido | 2ª | ✅ explicado en el README · `9c2a203` |
 | Siete incoherencias en los documentos vivos (aprobación en el monitor, voz pendiente, `SUPERVISOR_USUARIO`, Basic Auth, «5 ampliaciones», MET Norway fuera del diagrama, referencias de 2026-11-28) | barrido posterior | ✅ corregido · `4d605fc` |
-| **A** · el QA en vivo sigue siendo del 2026-11-30 | 1ª y 2ª | ⬜ **abierto** |
+| **A** · el QA en vivo sigue siendo del 2026-11-30 | 1ª y 2ª | ✅ **cerrado el 2026-12-03: 20/20 contra el desplegado** |
 
-## El único pendiente, y por qué no se cerró acá
+## El pendiente se cerró el mismo día
 
-`tools/qa_entrega.py` necesita una cuenta de rol vendedor **con la clave ya estrenada**. Las dos de
-prueba (`vendedor`, `comprador`) se crean con `debe_cambiar=1`, y con esa marca la API responde:
+`tools/qa_entrega.py` corrió contra el sitio desplegado: **20/20**
+([`../entrega/qa_vivo_20261203_1535.json`](../entrega/qa_vivo_20261203_1535.json)).
+
+Para desbloquearlo se crearon dos cuentas temporales, `qa_cliente` y `qa_supervisor`, **ya
+eliminadas**: no quedan credenciales vivas de la prueba. El obstáculo era real y de diseño —las
+cuentas de prueba se crean con `debe_cambiar=1` y la API responde 409 hasta estrenar la clave—, el
+mismo mecanismo que protege a los profesores.
+
+**La corrida sirvió para más que confirmar.** Con dos cuentas se pudo ampliar la herramienta y
+cerrar el ciclo de la aprobación humana **por la ruta que el docente sí puede repetir**, que hasta
+entonces solo estaba demostrado contra el endpoint del gateway (127.0.0.1, inalcanzable desde
+fuera):
 
 ```
-POST /api/consulta  →  409 {"error": "debe cambiar su clave"}      (src/canales/web.py:591)
+pedido N° 36 · descuento 15 %             -> pendiente_aprobacion
+el cliente entra a /aprobaciones          -> 403
+el cliente se aprueba a sí mismo          -> 403, y la cotización SIGUE pendiente
+el supervisor decide en la administración -> confirmado, aprobado_por: qa_supervisor
 ```
 
-No es un defecto: es el mismo diseño que protege a los profesores. Pero significa que **lo tiene
-que lanzar quien pueda usar una cuenta con la clave ya definida**:
+La tercera línea es la que más vale: comprueba **el efecto que no ocurrió**, no solo el código de
+estado. Un 403 por sí solo no prueba que nada se escribió.
 
-```bash
-QA_USUARIO=<cuenta con clave ya estrenada> QA_CLAVE=<su clave> \
-  uv run python tools/qa_entrega.py
-```
-
-Conviene que **no** sea supervisor: una prueba pide 15 % de descuento y espera
-`pendiente_aprobacion`; un supervisor lo aprobaría solo y esa prueba dejaría de medir lo que mide.
-
-> Escribe cotizaciones reales en la base de producción, igual que la corrida del 2026-11-30.
+**Y la primera corrida falló por culpa de la herramienta, no del sistema**: daba 14/16 porque el
+login de la administración se comprobaba contra 302 cuando esa app redirige con **303** (el sitio
+usa 302). Lo encontró la ejecución en vivo, no una revisión de código — el regex del token CSRF sí
+se había verificado contra el HTML real, pero el código de redirección se dio por sentado.
 
 ## Lo que dejaron las dos revisiones
 

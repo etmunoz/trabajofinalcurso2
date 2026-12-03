@@ -103,7 +103,9 @@ def _entrar_admin(usuario: str, clave: str):
     op = _opener()
     st, _, h = _req(op, "POST", "/login", {"usuario": usuario, "clave": clave},
                     form=True, base=BASE_ADMIN)
-    if st != 302:
+    # La administración redirige con **303**, el sitio con 302. Exigir 302 acá daba un falso FAIL
+    # contra un login que había funcionado: lo cazó la primera corrida en vivo, no una revisión.
+    if st not in (302, 303):
         _chk("control", f"login de «{usuario}» en la administración", False, status=st)
         return None
     return op
@@ -156,7 +158,7 @@ def _ciclo_aprobacion(op_cliente, idc: int, usuario_cliente: str) -> None:
     st, _, h = _req(op_sup, "POST", "/aprobaciones/decidir",
                     {"id": str(idc), "aprobado": "1", "csrf": m.group(1)},
                     form=True, base=BASE_ADMIN)
-    _chk("control", "el supervisor aprueba desde la administración", st == 302, status=st)
+    _chk("control", "el supervisor aprueba desde la administración", st in (302, 303), status=st)
     cot = _req(op_cliente, "GET", f"/api/cotizaciones/{idc}")[1]
     _chk("control", "el pedido queda confirmado tras la aprobación humana",
          '"confirmado"' in cot, estado_crudo=cot[:200])

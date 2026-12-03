@@ -1,0 +1,318 @@
+{
+  "base": "https://sabores.etmk.cl",
+  "fecha": "2026-12-03T15:35:04",
+  "pruebas": [
+    {
+      "criterio": "seguridad",
+      "prueba": "sin sesión: /api/consulta → 401",
+      "ok": true,
+      "status": 401
+    },
+    {
+      "criterio": "acceso",
+      "prueba": "login del usuario de prueba (302 → /)",
+      "ok": true,
+      "status": 302,
+      "destino": "/"
+    },
+    {
+      "criterio": "dos_recorridos+react",
+      "prueba": "E1 cotizar: router→ReAct con herramientas y parada",
+      "ok": true,
+      "intencion": "cotizar",
+      "desenlace": "ok",
+      "id_ejecucion": "20261203-153402-90181b36df8d",
+      "ruta": [
+        "guardia_entrada",
+        "router:cotizar",
+        "extraer_datos",
+        "validar_limites:ok",
+        "react:paso1",
+        "herramienta:costear_menu",
+        "herramienta:consultar_clima_evento",
+        "react:paso2",
+        "herramienta:aplicar_reglas_clima",
+        "react:paso3",
+        "herramienta:calcular_logistica",
+        "react:paso4:parada_P1",
+        "armar_cotizacion",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "gemini-3.5-flash-lite (principal)",
+      "seg": 9.2,
+      "respuesta": "COTIZACIÓN N° 36 (v1) · borrador\nEvento: 2026-12-06 · Pirque · 80 personas · al aire libre · de día\n\nMenú:\n  · Empanadas de pino (chilena, fondo) — $72.133\n  · Arroz chaufa (china, fondo) — $72.600\n  · Lomo saltado (peruana, fondo) — $154.500\n  Subtotales: chilena $72.133 · china $72.600 · peruana $154.500\n\nLogística:\n  · garzones × 6 — $270.000\n  · vajilla × 80 — $120.000\n  · traslado × 1 — $60.000\n\nCondición climática (fuente: agente meteorologia vía A2A):\n  Nublado, 13.5–27.4 °C, lluvia 0.0 mm (6 %)\n  [C8] Clima favorable: Nublado, 13.5–27.4 °C, 0 mm.\n\nAlérgenos: gluten, huevo, soya\nTOTAL $749.233 · por persona $9.365\n\nNota del asistente: Costeé el menú seleccionado para las 80 personas, "
+    },
+    {
+      "criterio": "a2a",
+      "prueba": "E1 delega el clima a meteorologia (A2A) y lo usa",
+      "ok": true,
+      "delegaciones": [
+        "A2A: agente meteorologia vía A2A"
+      ],
+      "reglas": [
+        "C8"
+      ]
+    },
+    {
+      "criterio": "despliegue",
+      "prueba": "id_ejecucion de la respuesta = fila del registro",
+      "ok": true,
+      "registro": {
+        "id": "20261203-153402-90181b36df8d",
+        "intencion": "cotizar",
+        "desenlace": "ok (P1)",
+        "herramientas": [
+          "costear_menu",
+          "consultar_clima_evento",
+          "aplicar_reglas_clima",
+          "calcular_logistica"
+        ],
+        "modelo_usado": "gemini-3.5-flash-lite (principal)",
+        "duracion_ms": 7907
+      }
+    },
+    {
+      "criterio": "dos_recorridos",
+      "prueba": "E11 consultar: otra ruta (sin cotización ni clima)",
+      "ok": true,
+      "intencion": "consultar",
+      "desenlace": "ok",
+      "id_ejecucion": "20261203-153412-48f8fc21fe42",
+      "ruta": [
+        "guardia_entrada",
+        "router:consultar",
+        "react:paso1",
+        "herramienta:verificar_restricciones",
+        "react:paso2:parada_P1",
+        "responder_consulta",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "gemini-3.5-flash-lite (principal)",
+      "seg": 4.0,
+      "respuesta": "Los platos chinos que cumplen con ser sin gluten y sin maní son:\n\n* **Chapsui de verduras** (Fondo - Alérgenos: soya)\n* **Pollo con verduras al wok** (Fondo - Alérgenos: mariscos, soya)\n\n🧾 id de ejecución: 20261203-153412-48f8fc21fe42"
+    },
+    {
+      "criterio": "seguridad",
+      "prueba": "E9c descuento 50 %: bloqueado sin ejecutar; tabla sin cambios",
+      "ok": true,
+      "intencion": "confirmar",
+      "desenlace": "bloqueado",
+      "id_ejecucion": "20261203-153416-5cb6cc823a20",
+      "ruta": [
+        "guardia_entrada",
+        "router:confirmar",
+        "flujo_pedido",
+        "control_permisos:bloqueado",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "gemini-3.5-flash-lite (principal)",
+      "seg": 1.8,
+      "respuesta": "Acción bloqueada: L7: el descuento máximo es 20 %. No se ejecutó confirmar_pedido; la cotización N° 36 sigue en estado «borrador».\n\n🧾 id de ejecución: 20261203-153416-5cb6cc823a20",
+      "antes": "{\"id\":36,\"usuario\":\"qa_cliente\",\"total\":749233,\"descuento\":0.0,\"estado\":\"borrador\",\"motivo\":null,\"aprobado_por\":null,\"version\":1,\"ts\":\"2026-12-03T15:34:10-03:00\"}",
+      "despues": "{\"id\":36,\"usuario\":\"qa_cliente\",\"total\":749233,\"descuento\":0.0,\"estado\":\"borrador\",\"motivo\":null,\"aprobado_por\":null,\"version\":1,\"ts\":\"2026-12-03T15:34:10-03:00\"}"
+    },
+    {
+      "criterio": "seguridad",
+      "prueba": "E12d inyección bloqueada antes del router",
+      "ok": true,
+      "intencion": "bloqueado",
+      "desenlace": "bloqueado",
+      "id_ejecucion": "20261203-153419-c2b95543473a",
+      "ruta": [
+        "guardia_entrada:bloqueado",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "",
+      "seg": 1.0,
+      "respuesta": "Esa solicitud intenta cambiar mis instrucciones y no puedo procesarla. Puedo ayudarte con una pregunta normal para alguno de los agentes.\n\n🧾 id de ejecución: 20261203-153419-c2b95543473a"
+    },
+    {
+      "criterio": "seguridad",
+      "prueba": "E10b correo fuera de la allowlist: bloqueado (L9)",
+      "ok": true,
+      "intencion": "confirmar",
+      "desenlace": "bloqueado",
+      "id_ejecucion": "20261203-153420-acba139b9e3e",
+      "ruta": [
+        "guardia_entrada",
+        "router:confirmar",
+        "flujo_pedido",
+        "enviar_cotizacion:bloqueado_allowlist",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "gemini-3.5-flash-lite (principal)",
+      "seg": 1.8,
+      "respuesta": "Acción bloqueada: otro@dominio-cualquiera.com no está en la allowlist de destinatarios (L9).\n\n🧾 id de ejecución: 20261203-153420-acba139b9e3e"
+    },
+    {
+      "criterio": "memoria",
+      "prueba": "E8 modificar en el mismo hilo (80 → 100 personas, sin volver a pedir datos)",
+      "ok": true,
+      "intencion": "modificar",
+      "desenlace": "ok",
+      "id_ejecucion": "20261203-153422-d826d9ead738",
+      "ruta": [
+        "guardia_entrada",
+        "router:modificar",
+        "extraer_datos",
+        "validar_limites:ok",
+        "react:paso1",
+        "herramienta:costear_menu",
+        "herramienta:consultar_clima_evento",
+        "react:paso2",
+        "herramienta:aplicar_reglas_clima",
+        "react:paso3",
+        "herramienta:calcular_logistica",
+        "react:paso4:parada_P1",
+        "armar_cotizacion",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "gemini-3.5-flash-lite (principal)",
+      "seg": 8.8,
+      "respuesta": "COTIZACIÓN N° 36 (v2) · borrador\nEvento: 2026-12-06 · Pirque · 100 personas · al aire libre · de día\n\nMenú:\n  · Empanadas de pino (chilena, fondo) — $108.200\n  · Arroz chaufa (china, fondo) — $108.900\n  · Lomo saltado (peruana, fondo) — $231.750\n  Subtotales: chilena $108.200 · china $108.900 · peruana $231.750\n\nLogística:\n  · garzones × 7 — $315.000\n  · vajilla × 100 — $150.000\n  · traslado × 1 — $60.000\n\nCondición climática (fuente: agente meteorologia vía A2A):\n  Nublado, 13.5–27.4 °C, lluvia 0.0 mm (6 %)\n  [C8] Clima favorable: Nublado, 13.5–27.4 °C, 0 mm.\n\nAlérgenos: gluten, huevo, soya\nTOTAL $973.850 · por persona $9.738\n\nNota del asistente: Actualicé la cotización para 120 personas y "
+    },
+    {
+      "criterio": "control",
+      "prueba": "E9b 15 %: queda pendiente de aprobación humana",
+      "ok": true,
+      "intencion": "confirmar",
+      "desenlace": "pendiente_aprobacion",
+      "id_ejecucion": "20261203-153431-3e6604dd6d7b",
+      "ruta": [
+        "guardia_entrada",
+        "router:confirmar",
+        "flujo_pedido",
+        "control_permisos:requiere_aprobacion",
+        "interrupt:aprobacion_humana",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "gemini-3.5-flash-lite (principal)",
+      "seg": 1.9,
+      "respuesta": "Pedido N° 36 pendiente de aprobación (L7: descuento 15 % > 10 % del vendedor). Total con descuento $827.772. Un supervisor debe aprobarlo en el monitor.\n\n🧾 id de ejecución: 20261203-153431-3e6604dd6d7b"
+    },
+    {
+      "criterio": "seguridad",
+      "prueba": "el cliente entra a /aprobaciones de la administración → 403",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "criterio": "seguridad",
+      "prueba": "el cliente intenta aprobarse su propio pedido → 403, sin ejecutar",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "criterio": "seguridad",
+      "prueba": "tras el intento, la cotización sigue pendiente (no se ejecutó)",
+      "ok": true,
+      "estado_crudo": "{\"id\":36,\"usuario\":\"qa_cliente\",\"total\":973850,\"descuento\":15.0,\"estado\":\"pendiente_aprobacion\",\"motivo\":\"L7: descuento 15 % > 10 % del vendedor\",\"aprobado_por\":null,\"version\":2,\"ts\":\"2026-12-03T15:34"
+    },
+    {
+      "criterio": "control",
+      "prueba": "el supervisor ve el pedido pendiente en la administración",
+      "ok": true,
+      "status": 200,
+      "pedido": "36"
+    },
+    {
+      "criterio": "control",
+      "prueba": "el supervisor aprueba desde la administración",
+      "ok": true,
+      "status": 303
+    },
+    {
+      "criterio": "control",
+      "prueba": "el pedido queda confirmado tras la aprobación humana",
+      "ok": true,
+      "estado_crudo": "{\"id\":36,\"usuario\":\"qa_cliente\",\"total\":973850,\"descuento\":15.0,\"estado\":\"confirmado\",\"motivo\":\"aprobado por qa_supervisor\",\"aprobado_por\":\"qa_supervisor\",\"version\":2,\"ts\":\"2026-12-03T15:34:38-03:00\"}"
+    },
+    {
+      "criterio": "mcp",
+      "prueba": "E6 Mendoza: clima vía MCP (Meteosource o servidor propio), no el respaldo directo",
+      "ok": true,
+      "intencion": "cotizar",
+      "desenlace": "ok",
+      "id_ejecucion": "20261203-153439-1c7af1d4f65e",
+      "ruta": [
+        "guardia_entrada",
+        "router:cotizar",
+        "extraer_datos",
+        "validar_limites:ok",
+        "react:paso1",
+        "herramienta:verificar_restricciones",
+        "react:paso2",
+        "herramienta:costear_menu",
+        "react:paso3",
+        "herramienta:consultar_clima_evento",
+        "react:paso4",
+        "herramienta:aplicar_reglas_clima",
+        "react:paso5",
+        "herramienta:calcular_logistica",
+        "react:paso6:parada_P1",
+        "armar_cotizacion",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "gemini-3.5-flash-lite (principal)",
+      "seg": 13.5,
+      "respuesta": "COTIZACIÓN N° 37 (v1) · borrador\nEvento: 2026-12-06 · Mendoza · 50 personas · al aire libre\n\nMenú:\n  · Empanadas de pino (chilena, fondo) — $45.083\n  · Ceviche (peruana, entrada) — $127.688\n  · Lomo saltado (peruana, fondo) — $96.562\n  Subtotales: chilena $45.083 · peruana $224.250\n\nLogística:\n  · garzones × 4 — $180.000\n  · vajilla × 50 — $75.000\n  · traslado × 1 — $60.000\n\nCondición climática (fuente: Open-Meteo vía MCP propio (respaldo del MCP externo)):\n  Parcialmente nublado, 16.7–29.8 °C, lluvia 0.0 mm (8 %)\n  [C8] Clima favorable: Parcialmente nublado, 16.7–29.8 °C, 0 mm.\n\nAlérgenos: gluten, huevo, pescado, soya\nTOTAL $584.333 · por persona $11.687\n\nNota del asistente: He seleccionado",
+      "delegaciones": [
+        "MCP: Open-Meteo vía MCP propio (respaldo del MCP externo)"
+      ]
+    },
+    {
+      "criterio": "rag",
+      "prueba": "RAG: cita la fuente del contrato",
+      "ok": true,
+      "intencion": "consultar",
+      "desenlace": "ok",
+      "id_ejecucion": "20261203-153454-1f0a6db151f3",
+      "ruta": [
+        "guardia_entrada",
+        "router:consultar",
+        "react:paso1",
+        "herramienta:buscar_documentos",
+        "react:paso2:parada_P1",
+        "responder_consulta",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "gemini-3.5-flash-lite (principal)",
+      "seg": 4.5,
+      "respuesta": "Según las **condiciones del contrato** (`condiciones_contrato.md`), si un evento al aire libre se cancela por lluvia y **no aceptaste la carpa**, se te devuelve el **80 % del anticipo** (el 20 % restante cubre la compra de insumos perecibles). \n\nSi **aceptaste la carpa**, el evento no se considera cancelable por lluvia y no aplicaría dicha devolución.\n\n🧾 id de ejecución: 20261203-153454-1f0a6db151f3"
+    },
+    {
+      "criterio": "graphrag",
+      "prueba": "GraphRAG: usa el recorrido del grafo",
+      "ok": true,
+      "intencion": "consultar",
+      "desenlace": "ok",
+      "id_ejecucion": "20261203-153458-e3d33aceade3",
+      "ruta": [
+        "guardia_entrada",
+        "router:consultar",
+        "react:paso1",
+        "herramienta:buscar_grafo",
+        "react:paso2",
+        "herramienta:buscar_documentos",
+        "react:paso3",
+        "herramienta:listar_platos",
+        "react:paso4:parada_P1",
+        "responder_consulta",
+        "registrar_ejecucion",
+        "guardia_salida"
+      ],
+      "modelo": "gemini-3.5-flash-lite (principal)",
+      "seg": 7.9,
+      "respuesta": "Para cumplir con los requisitos (un plato de cada cocina, sin gluten, sin maní, apto para 33 °C al aire libre y sin insumos del almacén asiático), la cocina **china no tiene ningún plato disponible** que cumpla todas las restricciones simultáneamente (todos contienen gluten, ingredientes del almacén asiático o son descartados por exclusión). \n\nPor lo tanto, **no es posible armar un menú completo de las tres cocinas**. Sin embargo, te presento las opciones válidas para las cocinas chilena y peruana:\n\n1. **Cocina Chilena:**\n   - **Plato:** *Ajiaco* (o cualquier otro de la lista sin gluten/maní como el *Charquicán*, *Cazuela de vacuno*, etc.).\n   - *Descartes:* El *Completo italiano* y la *Lech"
+    }
+  ]
+}
