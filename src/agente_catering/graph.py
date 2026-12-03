@@ -323,8 +323,14 @@ def construir(modelos=None, checkpointer=None):
         if isinstance(ult, AIMessage) and not ult.tool_calls and _texto(ult.content):
             texto = _texto(ult.content)
             g = next((m for m in reversed(react) if isinstance(m, ToolMessage) and m.name == "buscar_grafo"), None)
-            if g and (d := H.json_o_none(g.content)) and (rec := grafo.recorrido_texto(d)):
-                texto += "\n\n" + rec  # el recorrido sale de la herramienta, no del resumen del LLM
+            if g and (d := H.json_o_none(g.content)):
+                # El aviso va ARRIBA y el recorrido abajo, y la diferencia no es estética: el
+                # recorrido sustenta lo que ya se dijo, pero una advertencia de alérgenos al pie
+                # llega tarde. Los dos salen de la herramienta, no del resumen del LLM.
+                if aviso := grafo.aviso_restricciones(d):
+                    texto = aviso + "\n\n" + texto
+                if rec := grafo.recorrido_texto(d):
+                    texto += "\n\n" + rec
             return {"respuesta": texto, "desenlace": "ok", "ruta": e["ruta"] + ["responder_consulta"]}
         return {"respuesta": consulta_determinista(e["pregunta"]), "desenlace": "fallback",
                 "ruta": e["ruta"] + ["responder_consulta:determinista"]}

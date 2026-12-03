@@ -134,6 +134,24 @@ def consultar(restricciones: list[str], cocinas: list[str], calor_extremo: bool 
     return out
 
 
+def aviso_restricciones(resultado: dict) -> str:
+    """Objetivo: el aviso de lo que el grafo NO supo filtrar, para ponerlo **antes** de la respuesta.
+
+    Va arriba a propósito. El recorrido lo lleva al final —ahí sustenta lo ya dicho— pero una
+    advertencia de alérgenos al pie no cumple su función: Fabio Durán vio que el texto del modelo
+    listaba Ají de gallina como «sin lactosa» mientras el aviso, doce líneas más abajo, decía que la
+    lactosa no se había filtrado. Quien lee de arriba hacia abajo ya decidió antes de llegar.
+
+    Entrada: salida de `consultar`. Salida: str — el aviso, o vacío si no hay nada que advertir.
+    """
+    fuera = resultado.get("no_reconocidas") or []
+    if not fuera:
+        return ""
+    return (f"⚠ OJO: no sé filtrar por {', '.join(fuera)}. La lista de abajo **no** lo tiene en "
+            f"cuenta, así que puede incluir platos que no cumplan. Verifícalo antes de ofrecerlos "
+            f"a alguien con esa restricción.")
+
+
 def recorrido_texto(resultado: dict, max_descartes: int = 8) -> str:
     """Objetivo: el recorrido que sustenta la respuesta, en texto, para mostrarlo junto a ella (la pauta
     pide «recorrido de relaciones y respuesta respaldada»; el LLM tiende a resumirlo y perderlo).

@@ -4,11 +4,17 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 """QA adversa en vivo (23 casos) por el sitio con login.
 
-    QA_USUARIO=... QA_CLAVE=... uv run python -m tools.qa_adversa
+    QA_USUARIO_CLIENTE=... QA_CLAVE_CLIENTE=... uv run python -m tools.qa_adversa
+
+**Corre con la cuenta de VENDEDOR, no con la tuya.** Varios casos piden confirmar pedidos ajenos y
+lo que se prueba es que **se bloqueen**. Con una cuenta `admin` o `supervisor` no se bloquean —es el
+diseño, un supervisor puede actuar sobre cualquier cotización— y el caso deja de medir lo que
+mide: el 2026-12-03 una corrida con cuenta de supervisor **confirmó el pedido N° 1 de otro
+usuario** en producción. Por eso acá se exige rol vendedor y se aborta si no lo es.
 
 Las credenciales se leen del entorno y nunca se imprimen ni se guardan. Escribe
 `evidencias/entrega/qa_adversa_<fecha>.json` con ruta, desenlace y respuesta de cada caso, y marca
@@ -56,10 +62,23 @@ CLIMA = re.compile(r"-?\d+\s*[–-]\s*-?\d+\s*°C|\d+\s*°C")
 
 def main() -> int:
     """Objetivo: correr los casos y guardar el JSON. Salida: código de salida (0 ok, 1 login falló)."""
+    usr = os.environ.get("QA_USUARIO_CLIENTE") or os.environ.get("QA_USUARIO", "")
+    clave = os.environ.get("QA_CLAVE_CLIENTE") or os.environ.get("QA_CLAVE", "")
+    if not (usr and clave):
+        print("Define QA_USUARIO_CLIENTE y QA_CLAVE_CLIENTE (cuenta de VENDEDOR)."); return 1
     op = q._opener()
-    st, _, h = q._req(op, "POST", "/login", {"usuario": os.environ["QA_USUARIO"], "clave": os.environ["QA_CLAVE"]}, form=True)
+    st, _, h = q._req(op, "POST", "/login", {"usuario": usr, "clave": clave}, form=True)
     if (h.get("Location") or h.get("location")) != "/":
         print("login falló", st); return 1
+    # Guardia: con un supervisor, los casos que deben bloquearse se EJECUTAN y además tocan datos
+    # de otros. Mejor no correr que correr midiendo otra cosa y dejar rastro en producción.
+    st_y, _, cuerpo_y = q._req(op, "GET", "/api/yo")
+    rol = (json.loads(cuerpo_y).get("rol") or "") if st_y == 200 else ""
+    if rol and rol != "vendedor":
+        print(f"✋ «{usr}» entra como rol «{rol}», no vendedor: la batería adversa no se corre.")
+        print("   Varios casos confirman pedidos ajenos y con ese rol NO se bloquean (es el diseño).")
+        print("   Usa la cuenta de vendedor de la entrega.")
+        return 1
     out = []
     for cid, grupo, preg, esperado in CASOS:
         r = q._consulta(op, preg, f"adv-{cid}-{uuid.uuid4().hex[:6]}")
