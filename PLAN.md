@@ -3,15 +3,18 @@
 > **Objetivo:** Plan de la separación aislada para la **Tarea Final · Curso 2** ("Catering Sabores de Chile").
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 · **Última modificación:** 20261202
+> **Creación:** 20261128 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
 # PLAN — Trabajo Final Curso 2 ("Catering Sabores de Chile")
 
-> **Estado del sistema al 2026-12-01: desplegado y operativo.** Lo de abajo son las decisiones de
+> **Estado del sistema al 2026-12-03: desplegado y operativo.** Lo de abajo son las decisiones de
 > aislamiento y despliegue, que **se cumplieron**; el estado capacidad por capacidad está en
-> [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md) §Estado operativo, y lo
-> único sin evidencia es el **canal de voz** ([`docs/EVIDENCIA-DE-VOZ.md`](docs/EVIDENCIA-DE-VOZ.md)).
+> [`evidencias/entrega/EVIDENCIAS.md`](evidencias/entrega/EVIDENCIAS.md) §Estado operativo. El
+> **canal de voz**, que era lo único sin evidencia, quedó grabado el 2026-12-02
+> ([registro 0039](evidencias/0039-canal-de-voz/EVIDENCIAS.md)). Lo que sigue sin funcionar es uno
+> solo: el **MCP de Meteosource**, por su clave rechazada — y el camino MCP está cubierto por el
+> servidor propio (ADR-0002).
 >
 > **Estado (2026-11-28 18:30):** este documento fija las **decisiones de aislamiento y despliegue**, y
 > se mantiene como registro de ellas. Ya **ejecutado**: el rewiring (§3) y la migración de persistencia
@@ -141,7 +144,7 @@ Lo que había que hacer (queda como registro de la decisión):
 | `tfc2-langgraph` | 2027 | `langgraph dev` con los agentes (A2A) |
 | `tfc2-api` | 8820 | Gateway FastAPI (X-API-Key) |
 | `tfc2-web` | 8821 | BFF chat + voz (login) |
-| `tfc2-monitor` | 8822 | Backoffice + aprobación humana (interrupt) + tabla `ejecuciones` |
+| `tfc2-monitor` | 8822 | Visor de observabilidad: tabla `ejecuciones`, trazas, lentitud y auditoría. **Observa, no acciona** |
 | `tfc2-fichas` | — | Vigilante de agent cards |
 
 - `EnvironmentFile=/etc/tfc2.env` (root:client1 640). Plantilla `deploy/tfc2.env.example`.

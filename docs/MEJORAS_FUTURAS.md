@@ -3,7 +3,7 @@
 > **Objetivo:** Backlog de mejoras y decisiones pendientes (ampliaciones de la pauta + dudas abiertas)  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261118 1320 · **Última modificación:** 20261202
+> **Creación:** 20261118 1320 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
 # Mejoras futuras (backlog)
@@ -15,7 +15,7 @@
 >
 > | Era pendiente | Estado | Dónde |
 > |---|---|---|
-> | Las **5 ampliaciones** de la pauta | ✅ operativas y verificadas en vivo | §B |
+> | Las ampliaciones de la pauta | ✅ **seis declaradas** para un tope de +3,0; las seis operativas y verificadas en vivo | §B |
 > | **D8** · el `.env` del Mac apuntaba a `tarea_2` | ✅ cerrada, script corrido | §C |
 > | **Durabilidad** de los hilos de los especialistas | ✅ **evaluada: no se justifica**, con el por qué | §D |
 > | **Memoria persistente** del agente principal | ✅ PostgreSQL (`PostgresSaver`), probada con reinicio real | ADR-0001 |
@@ -81,7 +81,7 @@ Lo que queda de esta línea, menor:
 - **`src/agente_meteorologia/bd_clima.py`** sigue usando `logs/clima.sqlite` (caché de pronósticos).
   Declarado **fuera del alcance** de "sin SQLite" (no es dato de la app); confirmar o migrar.
 
-## B. Ampliaciones de la pauta (PROPUESTA §7) · ✅ **las cinco operativas y verificadas en vivo** (2026-12-01)
+## B. Ampliaciones de la pauta (PROPUESTA §7) · ✅ **seis declaradas y operativas** (cinco al 2026-12-01; la observabilidad se sumó el 2026-12-02)
 
 GraphRAG (`src/agente_catering/grafo.py`, tabla `grafo_aristas`), RAG documental (`data/catering/politicas/`
 + recetas, índice `tfc2_catering_rag`), MCP Mendoza (`clima.py`), memoria persistente (PostgresSaver) y

@@ -3,7 +3,7 @@
 > **Objetivo:** Diagrama arquitectónico técnico de la app (vivo) + protocolo de mantención  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261118 1300 · **Última modificación:** 20261202
+> **Creación:** 20261118 1300 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
 # Arquitectura técnica — Trabajo Final · Curso 2 ("Catering Sabores de Chile")
@@ -20,11 +20,14 @@ Documento **vivo**: refleja la complejidad actual del sistema y se actualiza con
 > Comprobado **llamando al sistema**, no leyendo el código:
 > [`evidencias/entrega/estado_operativo_20261201.txt`](../evidencias/entrega/estado_operativo_20261201.txt).
 >
-> **Las dos excepciones, explícitas:**
-> - **Canal de voz** (`:8821/voz`): servido y funcionando, **sin evidencia grabada** →
->   [`EVIDENCIA-DE-VOZ.md`](EVIDENCIA-DE-VOZ.md).
-> - **MCP de Meteosource**: **no entrega datos**, su clave está rechazada. El camino MCP funciona
->   por el servidor propio, y la degradación se ve en la traza (ADR-0002).
+> **La excepción, explícita:** el **MCP de Meteosource** **no entrega datos**, su clave está
+> rechazada. El camino MCP funciona por el servidor propio, y la degradación se ve en la traza
+> (ADR-0002).
+>
+> El **canal de voz** (`:8821/voz`) dejó de ser excepción el 2026-12-02: hay cuatro grabaciones con
+> fotogramas y transcripciones ([registro 0039](../evidencias/0039-canal-de-voz/EVIDENCIAS.md)), que
+> además destaparon cuatro defectos —Markdown leído en voz alta, «$» pronunciado «dólares», el id de
+> ejecución recitado y la comuna «Pirque Y»—, los cuatro corregidos y en servicio.
 
 ## Prompt de mantención (para Claude)
 
@@ -101,16 +104,19 @@ flowchart TB
     subgraph EXT["Servicios externos"]
       GEM["Gemini<br/>LLM + embeddings"]
       OM["Open-Meteo<br/>geocoding / forecast"]
+      MET["MET Norway (api.met.no)<br/>2a fuente, sin clave · ADR-0003"]
       SMTP["SMTP etmk.cl"]
       MCP["MCP Meteosource<br/>Streamable HTTP · Bearer"]
     end
 
     CAT -->|decide accion| GEM
-    A1 --> OM
+    A1 -->|1 fuentes.py| OM
+    A1 -.2 si Open-Meteo cae.-> MET
     A2 -.herramientas MCP.-> MCP
     CAT -.1 MCP Meteosource.-> MCP
     CAT -.2 MCP propio si cae.-> MCPS
-    MCPS --> OM
+    MCPS -->|fuentes.py| OM
+    MCPS -.respaldo.-> MET
     A2 -.respaldo si MCP cae.-> OM
     CAT -.RAG documental.-> RED
     CAT -.checkpointer PostgresSaver.-> PG
@@ -154,7 +160,7 @@ tools meteorológicas.
 | Componente | Servicio | Puerto | Código | Rol |
 |---|---|---|---|---|
 | Chat + Voz (BFF) | `tfc2-web` | 8821 | `src/canales/web.py` | Login por sesión, proxy server-side con `X-API-Key`/`X-Usuario` |
-| Monitor | `tfc2-monitor` | 8822 | `src/canales/monitor.py` | Registro `ejecuciones`, cotizaciones, pedidos pendientes con Aprobar/Rechazar (→ `POST /aprobar` como `SUPERVISOR_USUARIO`; todo POST con token CSRF), accesos, eventos, cuota Gemini, `/config` |
+| Monitor | `tfc2-monitor` | 8822 | `src/canales/monitor.py` | **Solo observa** (registro 0036): registro `ejecuciones`, línea de tiempo por paso, lentitud p50/p95, salud de los servicios externos, auditoría, cotizaciones y pedidos pendientes **en lectura**. Aprobar y rotar secretos se fueron a la administración; `/aprobar` y `/config` responden **410** con el enlace |
 | Administración (CRUD) | `tfc2-admin` | 8823 | `src/canales/admin.py` | Backoffice de datos configurables: allowlist, usuarios, config, perfiles y **catálogo** (recetas/ingredientes). Basic Auth `ADMIN_USER`/`ADMIN_PASS` |
 | Gateway | `tfc2-api` | 8820 | `src/api/app.py` | FastAPI protegido por `API_KEY`; único acceso a agentes. `POST /consulta` → `agente_catering` (devuelve `id_ejecucion`); `POST /aprobar` (supervisor); `GET /ejecuciones[/{id}]`, `GET /cotizaciones/{id}` (dueño o supervisor) |
 | Agente principal | (en gateway) | — | `src/agente_catering/` | Router + worker ReAct (`graph.py`), reglas puras L1–L8/C1–C8 (`reglas.py`), herramientas (`herramientas.py`), clima A2A/MCP (`clima.py`), registro (`registro.py`), aprobación `interrupt()` (`aprobacion.py`), GraphRAG (`grafo.py`), eval (`evaluacion.py`) |

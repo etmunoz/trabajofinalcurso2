@@ -3,7 +3,7 @@
 > **Objetivo:** Trabajo Final · Curso 2 ("Catering Sabores de Chile") — qué es, arquitectura, cómo correr local y probar  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261110 1514 · **Última modificación:** 20261202
+> **Creación:** 20261110 1514 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
 # Trabajo Final · Curso 2 — "Catering Sabores de Chile"
@@ -144,7 +144,7 @@ O todo de una vez: `QA_USUARIO=… QA_CLAVE=… uv run python tools/qa_entrega.p
 
 `GOOGLE_API_KEY` (Gemini) · `MODELO` / `MODELO_RESPALDO` / `MODELO_TIMEOUT` (modelo principal, de
 respaldo y timeout) · `MAX_PASOS_REACT` (parada P2) · `DESCUENTO_MAX_VENDEDOR` / `MONTO_APROBACION` (L7/L8)
-· `SUPERVISOR_USUARIO` (aprobador fijo del monitor) · `API_KEY` (gateway) · `API_BASE` · `A2A_BASE` /
+· `API_KEY` (gateway) · `API_BASE` · `A2A_BASE` /
 `A2A_GRAFOS_LOCALES` / `A2A_TIMEOUT_CONN` / `A2A_TIMEOUT_READ` (delegación) · `MCP_SERVER_METEOSOURCE` /
 `MCP_BEARER_TOKEN_ENV_VAR` (MCP) · `PG_DSN` (PostgreSQL) · `RAG_BACKEND` / `REDIS_URL` / `REDIS_INDEX` /
 `RAG_DOCS` (RAG) · `WEB_USUARIOS` / `WEB_ADMIN` / `CLAVE_INICIAL` (login) · `MONITOR_*` / `ADMIN_*` ·
@@ -166,7 +166,7 @@ Tabla por criterio de la pauta: [`evidencias/entrega/EVIDENCIAS.md`](evidencias/
 | RAG documental | +0,5 | "Si llueve y cancelo a 5 días, ¿me devuelven el anticipo?" → fragmentos de `condiciones_contrato.md` con su fuente. |
 | MCP | +0,5 | "Cóctel para 50 personas el <fecha ≤ 7 días> en Mendoza, Argentina, en un viñedo al aire libre." → registro `delegaciones: MCP`. **Hoy lo entrega el servidor MCP propio** (ADR-0002): la clave de Meteosource está rechazada y la traza muestra la degradación ocurriendo. |
 | Memoria persistente | +0,5 | Cotizar → reiniciar `tfc2-api` → en la **misma sesión** "En la cotización N agrega 20 personas" (no vuelve a pedir fecha ni lugar; PostgresSaver). |
-| Evaluación / control | +0,5 | Aprobación humana: "Confirma la cotización N con 15 % de descuento" → pendiente → el supervisor aprueba/rechaza en el monitor y cambia el resultado. Casos versionados: `uv run python -m tools.eval_catering` (26/26). |
+| Evaluación / control | +0,5 | Aprobación humana: "Confirma la cotización N con 15 % de descuento" → pendiente → el supervisor aprueba/rechaza en `administrasabores.etmk.cl/aprobaciones` y cambia el resultado. Casos versionados: `uv run python -m tools.eval_catering` (26/26). |
 
 ## Integrantes y reparto (PROPUESTA §9)
 

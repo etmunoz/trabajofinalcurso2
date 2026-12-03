@@ -7,19 +7,19 @@
 
 | Tipo | Cantidad |
 |---|---|
-| constante | 179 |
-| documento | 96 |
-| funcion | 681 |
-| modulo | 94 |
+| constante | 285 |
+| documento | 208 |
+| funcion | 1135 |
+| modulo | 133 |
 
-**Aristas (relaciones):** 5507
+**Aristas (relaciones):** 10189
 
 ## Resumen de hallazgos
 
 | Tipo | Cantidad |
 |---|---|
-| funcion_muerta | 20 |
-| huerfano | 1 |
+| constante_sin_uso | 2 |
+| funcion_muerta | 28 |
 
 ## Documentos
 

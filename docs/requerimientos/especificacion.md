@@ -3,7 +3,7 @@
 > **Objetivo:** Qué debe hacer el sistema, con requisitos identificados (decidido vs observado) y su estado.
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
-> **Creación:** 20261128 · **Última modificación:** 20261201
+> **Creación:** 20261128 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
 # Especificación — Trabajo Final Curso 2 ("Catering Sabores de Chile")
@@ -64,14 +64,18 @@ PROPUESTA §1.4 y §4 y se referencian aquí por su sigla.
   humana**. — Estado ✅ (`agente_catering` desplegado y verificado en vivo el 2026-11-30/12-01).
 - **REQ-ALC-02** · **[D]** Actores y roles (PROPUESTA §1.1):
   - `vendedor` — cotiza, modifica, deja pedidos listos; descuento ≤ 10 % sin aprobación.
-  - `supervisor` — aprueba/rechaza pedidos grandes o con descuento 10–20 %, desde el monitor.
+  - `supervisor` — aprueba/rechaza pedidos grandes o con descuento 10–20 %, en
+    `administrasabores.etmk.cl/aprobaciones` (se movió del monitor a la administración, registro 0036:
+    el monitor observa, la administración acciona).
   - `docente revisor` — entra como `vendedor` y repite los escenarios.
   - Estado ✅: login multiusuario **observado**; los **roles** y sus permisos **verificados en
     vivo** — `/aprobar` con vendedor → **403**, con supervisor → `confirmado` (registro 0019).
 - **REQ-ALC-03** · **[D]** Canales de uso: **web (chat + voz)**, **correo** (envío de cotización),
-  **monitor** (observación + aprobación), **administración** (gestión de datos). — ◐ Los cuatro
-  canales existen y tres están **verificados en vivo**; la aprobación/`interrupt` en el monitor
-  **funciona** (0019). **La voz es la excepción: servida pero sin evidencia grabada.**
+  **monitor** (solo observación) y **administración** (gestión de datos, aprobación de pedidos y
+  rotación de secretos). — ✅ Los cuatro canales existen y están **verificados en vivo**. La
+  aprobación/`interrupt` funciona (0019) y desde el registro 0036 se decide en la administración. **La
+  voz quedó grabada el 2026-12-02** (registro 0039): cuatro sesiones con fotogramas y
+  transcripciones, que además destaparon cuatro defectos ya corregidos.
 
 ---
 

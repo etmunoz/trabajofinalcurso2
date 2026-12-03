@@ -3,7 +3,7 @@
 > **Objetivo:** Guion para mostrar el sistema al docente, con el plan B si una fuente externa está caída.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261201 · **Última modificación:** 20261202
+> **Creación:** 20261201 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
 # Guion de demo — Catering Sabores de Chile
@@ -242,8 +242,16 @@ Entra a **`https://sabores.etmk.cl/voz`** con **Chrome o Edge** (Firefox **no** 
 > ⚠️ **Sin audífonos**, y con el volumen arriba. Es el mismo motivo por el que se graba así la
 > evidencia: la respuesta tiene que **oírse**.
 
-**Es el único criterio sin evidencia grabada**, así que si hay público conviene mostrarlo en vivo.
-Cómo grabarlo, para cerrarlo: [`EVIDENCIA-DE-VOZ.md`](EVIDENCIA-DE-VOZ.md).
+**Ya hay evidencia grabada** ([registro 0039](../evidencias/0039-canal-de-voz/EVIDENCIAS.md)):
+cuatro sesiones con fotogramas y transcripciones. Mostrarlo en vivo igual vale la pena si hay
+público —se ve mejor que una captura—, pero ya no es el criterio que cuelga.
+
+> Esas grabaciones encontraron **cuatro defectos** que ninguna prueba veía, los cuatro corregidos y
+> desplegados: el Markdown se leía en voz alta («asterisco asterisco cocina dos puntos»), el «$» se
+> pronunciaba «dólares», el id de ejecución se recitaba dígito por dígito y la comuna quedaba
+> «Pirque Y». Si alguien ensaya con una grabación vieja, va a oír eso: no es lo que hace hoy.
+
+Cómo repetir la grabación: [`EVIDENCIA-DE-VOZ.md`](EVIDENCIA-DE-VOZ.md).
 
 ---
 

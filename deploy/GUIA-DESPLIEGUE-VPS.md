@@ -3,7 +3,7 @@
 > **Objetivo:** Guía paso a paso para CREAR y publicar el proyecto en la VPS (servicios, URLs, usuarios, redirecciones).  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261128 1523 · **Última modificación:** 20261202 2044
+> **Creación:** 20261128 1523 · **Última modificación:** 20261203 2044
 <!--/encabezado-grupo-->
 
 # Guía de despliegue en la VPS — Trabajo Final Curso 2
@@ -29,8 +29,8 @@ Verificados libres contra el server en vivo (`ss -ltn`), contra **t2c2** (2025/8
 | `tfc2-mcp` | **8824** | Servidor **MCP propio** de clima mundial sobre Open-Meteo (sin clave). Respaldo del MCP de Meteosource — ADR-0002. |
 | `tfc2-api` | **8820** | Gateway **FastAPI** protegido por **API_KEY**. Único acceso a los agentes. |
 | `tfc2-web` | **8821** | Frontend **BFF** (chat + voz, login por sesión). → publicado en `sabores.etmk.cl`. |
-| `tfc2-monitor` | **8822** | Backoffice (accesos, despachos, registro `ejecuciones`, aprobación humana). → `monitorsabores.etmk.cl`. |
-| `tfc2-admin` | **8823** | App de administración: CRUD de datos configurables (allowlist, usuarios, config, perfiles, catálogo). → `administrasabores.etmk.cl`. |
+| `tfc2-monitor` | **8822** | Visor de **observabilidad**: registro `ejecuciones`, línea de tiempo por paso, lentitud, salud externa y auditoría. **Solo observa** (registro 0036). → `monitorsabores.etmk.cl`. |
+| `tfc2-admin` | **8823** | Donde se **acciona**: CRUD de datos configurables (allowlist, usuarios, perfiles, catálogo), **aprobación de pedidos** (`/aprobaciones`) y **rotación de secretos** (`/config`). → `administrasabores.etmk.cl`. |
 
 URLs públicas: **`sabores.etmk.cl`** (web/chat/voz), **`monitorsabores.etmk.cl`** (monitor) y
 **`administrasabores.etmk.cl`** (administración).
@@ -173,8 +173,8 @@ sudo systemctl enable --now tfc2-admin
 >
 > `MONITOR_USER`/`MONITOR_PASS` ya **no** autentican el monitor: quedan solo para ese alta.
 > `ADMIN_USER`/`ADMIN_PASS` y `SUPERVISOR_USUARIO` quedaron **obsoletas**.
-| Roles del caso | **`vendedor`** (cotiza, ≤10% dcto) y **`supervisor`** (aprueba 10–20% en el monitor) | se asignan en la app (propuesta §1.1); el docente revisor entra como `vendedor` |
-| Monitor | `MONITOR_USER` / `MONITOR_PASS` (Basic Auth) | en `/etc/tfc2.env` |
+| Roles del caso | **`vendedor`** (cotiza, ≤10% dcto) y **`supervisor`** (aprueba 10–20% en `administrasabores.etmk.cl/aprobaciones`) | se asignan en la app (propuesta §1.1); el docente revisor entra como `vendedor` |
+| Monitor y administración | **login por sesión** contra la tabla única de usuarios (ADR-0004); el rol decide qué ve y qué acciona | `MONITOR_USER`/`MONITOR_PASS` solo sirven para el alta inicial de esa cuenta |
 | Correo | buzón **`sabores@etmk.cl`** (`SMTP_*`/`MAIL_FROM`) | SMTP local (Postfix) |
 
 Credenciales de prueba para el docente: **por correo directo** a los profesores, nunca en el repo ni en
@@ -216,18 +216,20 @@ enviar una cotización y verificar que el `id_ejecucion` aparece en la tabla `ej
 ```bash
 cd ~/trabajofinalcurso2 && uv sync
 # 1) variables nuevas en /etc/tfc2.env (ver deploy/tfc2.env.example): MODELO_TIMEOUT, MAX_PASOS_REACT,
-#    DESCUENTO_MAX_VENDEDOR, MONTO_APROBACION, SUPERVISOR_USUARIO (sin comentarios al final de la línea).
+#    DESCUENTO_MAX_VENDEDOR, MONTO_APROBACION (sin comentarios al final de la línea).
 # 2) cargar el grafo (tabla propia grafo_aristas en la base tfc2) y el RAG (índice propio tfc2_catering_rag):
 set -a; . /etc/tfc2.env; set +a; uv run python -m tools.cargar_catering
 # 3) reiniciar: langgraph (prompt del especialista + campos nuevos de Open-Meteo), api (agente principal),
-#    web (rutas /api/ejecuciones y /api/cotizaciones) y monitor (aprobación):
-sudo systemctl restart tfc2-langgraph tfc2-api tfc2-web tfc2-monitor
+#    web (rutas /api/ejecuciones y /api/cotizaciones), monitor (visor) y admin (aprobación):
+sudo systemctl restart tfc2-langgraph tfc2-api tfc2-web tfc2-monitor tfc2-admin
 ```
 
-4) Crear (o pasar a) rol **`supervisor`** un usuario en `https://administrasabores.etmk.cl` → Usuarios, y
-   ponerlo en `SUPERVISOR_USUARIO`. El usuario de prueba del docente queda como **vendedor**.
-   El monitor aprueba **siempre** como `SUPERVISOR_USUARIO` (no hay campo editable); si está vacía, no
-   aprueba. Sus formularios llevan token CSRF: tras reiniciar `tfc2-monitor`, recarga el panel antes de decidir.
+4) Crear (o pasar a) rol **`supervisor`** un usuario en `https://administrasabores.etmk.cl` → Usuarios.
+   El usuario de prueba del docente queda como **vendedor**.
+   **Se aprueba en `administrasabores.etmk.cl/aprobaciones`**, no en el monitor (registro 0036): el
+   monitor observa y la administración acciona. Un `supervisor` entra ahí aunque no tenga el resto de
+   la administración. Los formularios llevan token CSRF: tras reiniciar `tfc2-admin`, recarga el panel
+   antes de decidir. La ruta vieja `/aprobar` del monitor responde **410** con el enlace a donde se movió.
 5) QA en vivo desde cualquier máquina: `QA_USUARIO=<vendedor> QA_CLAVE=<clave> uv run python tools/qa_entrega.py`
    (guarda `evidencias/entrega/qa_vivo_*.json`). Eval en vivo en la VPS:
    `API_KEY=… uv run python -m tools.eval_catering --vivo http://127.0.0.1:8820 --usuario <vendedor>`.
