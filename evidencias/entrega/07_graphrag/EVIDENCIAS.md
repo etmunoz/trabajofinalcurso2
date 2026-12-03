@@ -3,12 +3,14 @@
 > **Objetivo:** GraphRAG — índice a la evidencia registrada.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261201 · **Última modificación:** 20261201
+> **Creación:** 20261201 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
 # Graphrag — GraphRAG
 
-La respuesta cita el **recorrido** del grafo (`chilena ←ES_DE– Ajiaco`), no solo el resultado.
+La respuesta termina con el bloque **«Recorrido en el grafo»** (el plato elegido por cocina y cada
+descarte con su camino de relaciones), no solo el resultado. Desde el registro 0041 ese bloque sale
+de la herramienta, así que no depende de que el LLM lo cite.
 
 ## Dónde está la evidencia
 

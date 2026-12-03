@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 """GraphRAG (ampliación +1,0, PROPUESTA §7.1; decisión D5: aislado, sin Neo4j compartido).
 
@@ -15,6 +15,8 @@ Se **carga** desde el catálogo (`cargar()`, idempotente) y se **recorre** con `
 los candidatos y cada descarte con el **camino** de relaciones que lo justifica.
 """
 from __future__ import annotations
+
+import re
 
 from src.catalogo import bd_catalogo
 from src.config import almacen
@@ -27,7 +29,9 @@ ASIATICOS = {"salsa de soya", "sillao", "tamari", "salsa de ostras", "aceite de 
              "fideos de huevo", "brotes de soya", "vinagre de arroz"}
 _PROVEEDOR_GRUPO = {"pescado": "pescadería", "marisco": "pescadería", "carne": "carnicería", "pollo": "carnicería",
                     "cerdo": "carnicería", "vegetal": "feria", "fruta": "feria", "condimento": "feria"}
-_EXCLUYE = {"sin gluten": {"gluten"}, "sin mani": {"mani"}, "sin mariscos": {"mariscos", "pescado"}}
+_EXCLUYE = {"gluten": {"gluten"}, "mani": {"mani"}, "mariscos": {"mariscos", "pescado"},
+            "marisco": {"mariscos", "pescado"}}
+_DIETAS = {"vegano", "vegetariano"}
 _ANIMALES = {"carne", "pollo", "cerdo", "pescado", "marisco"}
 
 
@@ -86,15 +90,19 @@ def consultar(restricciones: list[str], cocinas: list[str], calor_extremo: bool 
     """Objetivo: recorrer el grafo para armar un menú que cumpla restricciones conectadas.
     Entrada: restricciones (sin gluten, sin mani, sin mariscos, vegano, vegetariano), cocinas (vacío = las 3),
     calor_extremo (descarta Receta–SENSIBLE_A→calor), excluir_proveedor (p. ej. 'almacén asiático').
-    Salida: {por_cocina{cocina: {candidatos[], descartes[{receta, razon, recorrido}]}}, propuesta[]}."""
+    Las restricciones valen con o sin «sin» («gluten» = «sin gluten»): antes, sin el prefijo, el filtro
+    de alérgenos no se aplicaba y no avisaba. Lo que no se reconoce vuelve en `no_reconocidas`.
+    Salida: {por_cocina{cocina: {candidatos[], descartes[{receta, razon, recorrido}]}}, propuesta[],
+    no_reconocidas[]}."""
     from src.agente_catering.reglas import normalizar  # noqa: PLC0415
 
     g = _adyacencia()
-    res = [normalizar(r) for r in restricciones]
+    res = [re.sub(r"^(sin|libre de|no)\s+", "", normalizar(r)).strip() for r in restricciones]
     prohibidos = set().union(*(_EXCLUYE.get(r, set()) for r in res)) if res else set()
     excl = normalizar(excluir_proveedor or "")
     cocinas = [normalizar(c) for c in cocinas] or ["chilena", "peruana", "china"]
-    out: dict = {"por_cocina": {}, "propuesta": []}
+    out: dict = {"por_cocina": {}, "propuesta": [],
+                 "no_reconocidas": [r for r in res if r not in _EXCLUYE and r not in _DIETAS]}
     for cocina in cocinas:
         cand, desc = [], []
         for receta in sorted(o for o, rel in g.items() if cocina in rel.get("ES_DE", set())):
@@ -124,3 +132,20 @@ def consultar(restricciones: list[str], cocinas: list[str], calor_extremo: bool 
         if cand:
             out["propuesta"].append({"cocina": cocina, "receta": cand[0]["receta"]})
     return out
+
+
+def recorrido_texto(resultado: dict, max_descartes: int = 8) -> str:
+    """Objetivo: el recorrido que sustenta la respuesta, en texto, para mostrarlo junto a ella (la pauta
+    pide «recorrido de relaciones y respuesta respaldada»; el LLM tiende a resumirlo y perderlo).
+    Entrada: salida de `consultar`. Salida: bloque de texto; vacío si no hay nada que mostrar."""
+    lineas = []
+    for c, d in (resultado.get("por_cocina") or {}).items():
+        elegido = next((p["receta"] for p in resultado.get("propuesta", []) if p["cocina"] == c), None)
+        cand = next((x for x in d.get("candidatos", []) if x["receta"] == elegido), None)
+        lineas.append(f"  ✓ {cand['recorrido']}" if cand else f"  ✗ {c}: ningún plato cumple todas las condiciones")
+        lineas += [f"    – {x['recorrido']}" for x in d.get("descartes", [])[:max_descartes]]
+        if len(d.get("descartes", [])) > max_descartes:
+            lineas.append(f"    – … y {len(d['descartes']) - max_descartes} descartes más")
+    if resultado.get("no_reconocidas"):
+        lineas.append(f"  ⚠ restricciones no reconocidas por el grafo: {', '.join(resultado['no_reconocidas'])}")
+    return ("Recorrido en el grafo:\n" + "\n".join(lineas)) if lineas else ""

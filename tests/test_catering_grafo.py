@@ -219,6 +219,36 @@ def test_graphrag_pregunta_compuesta():
     assert not any(p["receta"] == "Arroz chaufa" for p in out["propuesta"])
 
 
+@pytest.mark.parametrize("res", [["gluten", "maní"], ["sin gluten", "sin maní"], ["Libre de gluten", "no maní"]])
+def test_graphrag_alergenos_con_o_sin_prefijo(res):
+    """REGRESIÓN. Con ["gluten", "maní"] (sin «sin») el filtro no se aplicaba y proponía Pollo con maní."""
+    from src.agente_catering import grafo
+
+    china = grafo.consultar(res, ["china"])["por_cocina"]["china"]
+    descartados = {d["receta"] for d in china["descartes"]}
+    assert {"Arroz chaufa", "Pollo con maní"} <= descartados
+    assert not {"Arroz chaufa", "Pollo con maní"} & {c["receta"] for c in china["candidatos"]}
+
+
+def test_graphrag_restriccion_desconocida_se_avisa():
+    from src.agente_catering import grafo
+
+    out = grafo.consultar(["sin lactosa", "sin gluten"], ["china"])
+    assert out["no_reconocidas"] == ["lactosa"]
+    assert "no reconocidas" in grafo.recorrido_texto(out)
+
+
+def test_graphrag_la_respuesta_muestra_el_recorrido():
+    """La pauta pide el recorrido junto a la respuesta: sale de la herramienta aunque el LLM lo resuma."""
+    args = {"pregunta": "menú", "restricciones": ["gluten", "maní"], "cocinas": [], "calor_extremo": True,
+            "excluir_proveedor": "almacén asiático"}
+    g = _grafo(Fake([_tc("buscar_grafo", args, 1), AIMessage("Propongo Ajiaco y Ají de gallina.")]))
+    r = _inv(g, "¿Qué menú con un plato de cada cocina, sin gluten ni maní, al aire libre a 33 °C?", "gr3")
+    assert r["respuesta"].startswith("Propongo Ajiaco")
+    assert "Recorrido en el grafo:" in r["respuesta"] and "–LO_PROVEE→ almacén asiático" in r["respuesta"]
+    assert "✗ china: ningún plato cumple" in r["respuesta"] and "–SENSIBLE_A→ calor" in r["respuesta"]
+
+
 def test_idor_vendedor_no_actua_sobre_cotizacion_ajena(monkeypatch):
     g, idc = _cotizacion_base(monkeypatch, "idor")
     antes = registro.cotizacion(idc)
