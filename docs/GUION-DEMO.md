@@ -143,8 +143,9 @@ Cita las **fuentes**: `condiciones_contrato.md` y `politica_clima.md`. Señálal
 > «Arma un menú con un plato de cada cocina, sin gluten ni maní, apto para un evento al aire libre
 > a 33 grados, y sin comprar en el almacén asiático.»
 
-Muestra el **recorrido del grafo** (`chilena ←ES_DE– Ajiaco`). Lo que se demuestra no es la
-respuesta sino **cómo la encontró**.
+La respuesta termina con el bloque **«Recorrido en el grafo»**: el plato elegido por cocina
+(`chilena ←ES_DE– Ajiaco`) y cada descarte con su camino (`Arroz chaufa –CONTIENE→ salsa de soya
+–TIENE_ALERGENO→ gluten`). Lo que se demuestra no es la respuesta sino **cómo la encontró**.
 
 > **Ojo con lo que responde, porque es mejor de lo que parece:** con esas restricciones **la cocina
 > china se queda sin ningún plato** —el almacén asiático la abastece— y el agente **lo dice** en vez

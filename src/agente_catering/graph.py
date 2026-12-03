@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 """Agente principal `agente_catering` (PROPUESTA §3). El MISMO grafo enruta y ejecuta (pauta 1,0).
 
@@ -42,7 +42,7 @@ from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
 
 from src.observabilidad import traza
-from src.agente_catering import extraccion, prompts, registro, reglas
+from src.agente_catering import extraccion, grafo, prompts, registro, reglas
 from src.agente_catering import herramientas as H
 from src.coordinador import guardrails
 
@@ -318,7 +318,11 @@ def construir(modelos=None, checkpointer=None):
         react = e.get("react", [])
         ult = react[-1] if react else None
         if isinstance(ult, AIMessage) and not ult.tool_calls and _texto(ult.content):
-            return {"respuesta": _texto(ult.content), "desenlace": "ok", "ruta": e["ruta"] + ["responder_consulta"]}
+            texto = _texto(ult.content)
+            g = next((m for m in reversed(react) if isinstance(m, ToolMessage) and m.name == "buscar_grafo"), None)
+            if g and (d := H.json_o_none(g.content)) and (rec := grafo.recorrido_texto(d)):
+                texto += "\n\n" + rec  # el recorrido sale de la herramienta, no del resumen del LLM
+            return {"respuesta": texto, "desenlace": "ok", "ruta": e["ruta"] + ["responder_consulta"]}
         return {"respuesta": consulta_determinista(e["pregunta"]), "desenlace": "fallback",
                 "ruta": e["ruta"] + ["responder_consulta:determinista"]}
 
