@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1552
-# Última modificación: 20261202
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 
 """Frontend web como BFF (Backend for Frontend), con la biblioteca estándar.
@@ -535,7 +535,11 @@ class Handler(BaseHTTPRequestHandler):
         if ruta in ("/voz", "/voz/"):
             return self._html(200, PAGINA_VOZ)
         if ruta == "/api/yo":
-            return self._json(200, {"usuario": usuario, "admin": usuarios.es_admin(usuario)})
+            # `rol` es el rol de NEGOCIO (vendedor|supervisor), no el de la tabla: es lo que
+            # decide qué puede hacer en el catering. Lo necesita quien corre pruebas para no
+            # medir otra cosa sin darse cuenta (p. ej. la batería adversa, que exige vendedor).
+            return self._json(200, {"usuario": usuario, "admin": usuarios.es_admin(usuario),
+                                    "rol": usuarios.rol_de(usuario)})
         if ruta == "/api/usuarios":
             if not usuarios.es_admin(usuario):
                 return self._json(403, {"error": "solo admin"})
