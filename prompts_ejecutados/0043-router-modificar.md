@@ -1,12 +1,12 @@
 <!--encabezado-grupo-->
-> **Archivo:** `prompts_ejecutados/0040-router-modificar.md`  
+> **Archivo:** `prompts_ejecutados/0043-router-modificar.md`  
 > **Objetivo:** Prompt del cierre de MEJORAS §D.4 (router modificar sin cotización) y del empate de marcas de la traza.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
 > **Creación:** 20261203 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
-# Prompt 0040 — Desarrollar lo pendiente del backlog
+# Prompt 0043 — Desarrollar lo pendiente del backlog
 
 **Pedido (Fabio, 2026-12-03):** revisar el repositorio contra la pauta y los criterios del taller 2, y
 desarrollar lo pendiente. Después: «antes de subir el PR, haz un nuevo análisis contra el documento

@@ -1,12 +1,12 @@
 <!--encabezado-grupo-->
-> **Archivo:** `respuestas/0040-router-modificar.md`  
-> **Objetivo:** Respuesta 0040: qué se cambió, por qué y la revisión §8.1/§13 previa al PR.  
+> **Archivo:** `respuestas/0043-router-modificar.md`  
+> **Objetivo:** Respuesta 0043: qué se cambió, por qué y la revisión §8.1/§13 previa al PR.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
 > **Creación:** 20261203 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
-# Respuesta 0040 — Router `modificar` sin cotización previa, y marcas de tiempo de la traza
+# Respuesta 0043 — Router `modificar` sin cotización previa, y marcas de tiempo de la traza
 
 ## Cambios
 1. **§D.4** (`src/agente_catering/graph.py`, `clasificar`): si el router responde `modificar` pero no
