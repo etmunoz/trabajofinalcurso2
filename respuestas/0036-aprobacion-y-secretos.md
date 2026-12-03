@@ -3,7 +3,7 @@
 > **Objetivo:** Resultado: el monitor queda solo de observación y la administración recibe aprobar y rotar secretos.  
 > **Proyecto:** Trabajo Final Curso 2 — "Catering Sabores de Chile".  
 > **Grupo del curso:** Fabio Durán - Gustavo Reyes - Ezequiel Muñoz  
-> **Creación:** 20261202 · **Última modificación:** 20261202
+> **Creación:** 20261202 · **Última modificación:** 20261203
 <!--/encabezado-grupo-->
 
 # Salida 0036 — El monitor observa; la administración acciona
@@ -14,7 +14,7 @@ La captura del PM mostraba, bajo un cartel que decía *"los valores sensibles se
 enmascarados"*:
 
 ```
-REDIS_URL   redis://default:2e6DLAB7…@nut-milk-xenic-58289.db.redis.io:10484
+REDIS_URL   redis://default:<CLAVE-REDACTADA>@nut-milk-xenic-58289.db.redis.io:10484
 ```
 
 **La contraseña del Redis, en texto plano.** El enmascarado miraba el **nombre** de la clave
@@ -25,7 +25,7 @@ Ahora se mira también el valor: **cualquier URL con credenciales se oculta**, s
 llame. Y lo que no es secreto se sigue leyendo, que enmascarar de más también es un defecto:
 
 ```
-REDIS_URL        redis://default:…@nut-milk.redis.io    ->  ••• (55 car.)
+REDIS_URL        redis://default:<CLAVE-REDACTADA>@nut-milk.redis.io    ->  ••• (55 car.)
 CUALQUIER_COSA   amqp://u:p@host:5672/                  ->  ••• (21 car.)
 API_BASE         http://127.0.0.1:8820                  ->  http://127.0.0.1:8820
 ```

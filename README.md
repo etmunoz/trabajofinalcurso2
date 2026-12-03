@@ -127,6 +127,13 @@ Pruebas sin red ni secretos: `uv run pytest -q`. Eval versionado: `uv run python
 - **Autenticación:** login usuario/clave del sitio (el sitio agrega la `X-API-Key` del gateway del lado del
   servidor; el gateway solo escucha en 127.0.0.1). Sin sesión, `POST /api/consulta` → **401**.
 - **Credenciales de prueba:** se entregan **por correo a los profesores**, nunca en el repositorio.
+  Van **dos cuentas, con roles distintos**: una `user` (vendedor) y una `supervisor`. No es comodidad:
+  **la aprobación humana no se puede demostrar con una sola**. Si la cuenta del revisor es
+  `supervisor`, el descuento del 15 % se aprueba solo y verá «confirmado» donde la evidencia promete
+  «pendiente_aprobacion»; si es solo vendedor, llega al pendiente y no puede resolverlo. El flujo
+  completo necesita las dos: el vendedor pide, el supervisor decide en
+  `administrasabores.etmk.cl/aprobaciones`. Se siembran con `USUARIO_PRUEBA_VENDEDOR` y
+  `USUARIO_PRUEBA_SUPERVISOR` (ver `.env.example`).
 - **Repetir con curl** (con la cookie de sesión):
 
 ```bash

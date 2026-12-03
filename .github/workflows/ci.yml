@@ -45,4 +45,20 @@ jobs:
             echo "✋ CI: posible secreto versionado (ver arriba)."
             exit 1
           fi
+          # Credenciales dentro de una URL (esquema://usuario:clave@host). Barre TODO lo versionado,
+          # sin excluir .md ni tests/: ahí fue donde se coló la clave real de Redis, en una evidencia
+          # pegada y en un fixture. Los placeholders (<...>, 'clave', 'define-...') se dejan pasar.
+          # La clave ha de ser larga: 'p', 'secreta' o '...' son ejemplos, no credenciales.
+          url_cred='[a-z][a-z0-9+.-]*://[^:/@[:space:]]+:[^@[:space:]]{8,}@'
+          placeholder='://[^:/@[:space:]]+:(<[^@]*>|\.\.\.|clave|password|passwd|pass|secreta|secreto|secret|token|xxx+|\*+|cambiame|ejemplo|define-[^@]*)@'
+          todos="$(git ls-files | grep -vE '(\.example$|^hooks/)' || true)"
+          # El resultado va a una variable, NO directo al if: un `sed` final siempre sale con 0 y
+          # haría que la comprobación diera positivo siempre. (Pasó al escribir esto.)
+          hit_url="$(printf '%s\n' "$todos" | xargs -r grep -nEI "$url_cred" 2>/dev/null \
+                      | grep -vE "$placeholder" || true)"
+          if [ -n "$hit_url" ]; then
+            printf '%s\n' "$hit_url" | sed -E 's#(://[^:]*:)[^@]*@#\1<OCULTA>@#'
+            echo "✋ CI: una URL con credencial está versionada (ver arriba, con la clave tapada)."
+            exit 1
+          fi
           echo "✓ CI: sin firmas de secretos."

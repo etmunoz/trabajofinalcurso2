@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261202
-# Última modificación: 20261202
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 
 """Pone la tabla de usuarios al día a partir del entorno. **Idempotente**: correrlo dos veces no
@@ -84,8 +84,13 @@ def aplicar(simular: bool = False) -> list[str]:
             nota(f"'{u}' pasa de '{actual}' a '{rol}' ({para_que}); su clave no se toca.")
 
     # 3 · Usuarios de prueba, para ejercitar la aplicacion sin usar cuentas de personas.
+    # El supervisor de prueba NO es un lujo: sin una cuenta de cada rol, la aprobacion humana no se
+    # puede demostrar. Un supervisor que pide 15 % de descuento se lo aprueba solo, y el revisor ve
+    # «confirmado» donde la evidencia promete «pendiente_aprobacion». Pasó: la cuenta de un
+    # integrante era supervisor y el escenario E9b no mostró la aprobación.
     for var_u, var_c, rol in (("USUARIO_PRUEBA_VENDEDOR", "CLAVE_PRUEBA_VENDEDOR", "user"),
-                              ("USUARIO_PRUEBA_COMPRADOR", "CLAVE_PRUEBA_COMPRADOR", "user")):
+                              ("USUARIO_PRUEBA_COMPRADOR", "CLAVE_PRUEBA_COMPRADOR", "user"),
+                              ("USUARIO_PRUEBA_SUPERVISOR", "CLAVE_PRUEBA_SUPERVISOR", "supervisor")):
         nombre = os.environ.get(var_u, "").strip()
         clave = os.environ.get(var_c, "")
         if not nombre or not clave:
