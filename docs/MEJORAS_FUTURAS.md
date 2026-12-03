@@ -28,8 +28,8 @@
 >
 > **Lo que sigue realmente abierto es corto:** los **manuales del núcleo**, la **seguridad formal**
 > (modelo de amenaza y matriz de autorización — los controles existen y están probados; falta el
-> documento), la **poda automática** de la traza (`traza.podar()` existe; **nadie la llama**), el
-> **ruteo a `modificar`** de §D.4 y los ítems de §A/§D que siguen marcados como tales.
+> documento), la **poda automática** de la traza (`traza.podar()` existe; **nadie la llama**)
+> y los ítems de §A/§D que siguen marcados como tales.
 >
 > *(La observabilidad salió de esta lista el 2026-12-02: dejó de ser una reserva y es la sexta
 > ampliación declarada — ver §B. Estaba cerrada ahí y abierta acá, que es justo lo que este
@@ -256,7 +256,12 @@ Lo que queda acá es **mejora, no deuda de la entrega**:
   `src/agente_meteorologia/openmeteo.py` y hay que mirar si **MET Norway** también la entrega, para
   no tener una regla que solo funciona con el primario (ADR-0003).
 
-### D.4 · ⬜ PENDIENTE · el router clasifica `modificar` donde corresponde `cotizar`
+### D.4 · ✅ CERRADA (2026-12-03) · el router clasifica `modificar` donde corresponde `cotizar`
+
+> **Cierre:** `clasificar` (`src/agente_catering/graph.py`) convierte `modificar` en `cotizar` cuando no
+> hay cotización a la que referirse: ni número en el texto ni cotización en el hilo. Pruebas:
+> `test_d4_*` en `tests/test_catering_grafo.py`. La hipótesis original (relajar `es_pedido_nuevo`) no
+> aplicaba: esa función ya no existe y el error venía del LLM, no de las palabras clave.
 
 **Visto en una grabación real** del canal de voz el 2026-12-02
 ([`evidencias/0039-canal-de-voz/`](../evidencias/0039-canal-de-voz/EVIDENCIAS.md), fotograma

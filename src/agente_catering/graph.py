@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261130
-# Última modificación: 20261130
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 """Agente principal `agente_catering` (PROPUESTA §3). El MISMO grafo enruta y ejecuta (pauta 1,0).
 
@@ -167,6 +167,9 @@ def construir(modelos=None, checkpointer=None):
                 intencion, motivo, modelo = kw, f"respaldo por palabras clave ({type(ex).__name__})", "palabras clave"
         if intencion == "confirmar" and extraccion.pedido_nuevo_con_ordenes(texto):
             intencion, motivo = "cotizar", "evento nuevo: confirmar/enviar exige una cotización existente"
+        if intencion == "modificar" and not (e.get("cotizacion") or {}).get("id") \
+                and extraccion.extraer_pedido(texto)["id_cotizacion"] is None:
+            intencion, motivo = "cotizar", "no hay cotización previa que modificar (MEJORAS §D.4)"
         return {"intencion": intencion, "motivo": motivo, "modelo_usado": modelo or e.get("modelo_usado", ""),
                 "ruta": e["ruta"] + [f"router:{intencion}"]}
 
