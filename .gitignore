@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261110 1450
-# Última modificación: 20261202
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 
 # entorno y claves
@@ -53,3 +53,8 @@ work/
 *.mp4
 *.m4a
 *.wav
+
+# Sello de la versión desplegada: lo escribe deploy_local_a_vps.sh y viaja por rsync.
+# Versionarlo no tendría sentido: diría siempre la versión de cuando se commiteó, no la
+# que está corriendo, que es justo lo que queremos saber.
+.version

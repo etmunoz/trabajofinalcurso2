@@ -42,7 +42,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 _sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from src.config import usuarios  # noqa: E402
+from src.config import usuarios, version  # noqa: E402
 from src.memoria import bd as memoria  # noqa: E402
 
 HOST = os.environ.get("WEB_HOST", "127.0.0.1")
@@ -269,7 +269,9 @@ async function onboarding(){let yo={},mc={};try{yo=await (await fetch("api/yo"))
 onboarding();
 window.__correoOK=false;let __dest=[];async function cargarCorreo(){try{const r=await fetch("api/correo");if(!r.ok)return;const c=await r.json();window.__correoOK=!!c.configurado;__dest=c.destinatarios||[];}catch(e){}}const mailModal=document.getElementById("mailModal");function abrirMail(d){const sel=document.getElementById("m_para");sel.innerHTML=(__dest.length?__dest:["(sin destinatarios)"]).map(x=>"<option>"+x+"</option>").join("");document.getElementById("m_asunto").value="Respuesta del sistema de agentes"+(d.elegido?(" — "+d.elegido):"");document.getElementById("m_cuerpo").value=d.respuesta||"";document.getElementById("m_estado").textContent="";mailModal.__d=d;mailModal.classList.add("show");}function cerrarMail(){mailModal.classList.remove("show");}document.getElementById("mailX").addEventListener("click",cerrarMail);document.getElementById("mailCancel").addEventListener("click",cerrarMail);mailModal.addEventListener("click",e=>{if(e.target===mailModal)cerrarMail();});document.getElementById("mailSend").addEventListener("click",async()=>{const d=mailModal.__d||{};const para=document.getElementById("m_para").value,asunto=document.getElementById("m_asunto").value,mensaje=document.getElementById("m_cuerpo").value;const est=document.getElementById("m_estado"),b=document.getElementById("mailSend");if(!para||para.charAt(0)==="("){est.textContent="No hay destinatario.";return;}b.disabled=true;est.textContent="Enviando…";try{const r=await fetch("api/enviar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({destinatario:para,asunto:asunto,mensaje:mensaje,pregunta:d.pregunta||"",agente:d.elegido||null,ruta:d.ruta||[]})});const j=await r.json();est.textContent=j.ok?"✅ Enviado.":("❌ "+(j.error||j.detail||"error"));if(j.ok)setTimeout(cerrarMail,900);}catch(e){est.textContent="❌ "+e;}finally{b.disabled=false;}});
 cargarCorreo();
-</script></body></html>"""
+</script>
+<div style="text-align:center;padding:8px 0 14px;font-size:11.5px;opacity:.45">versión <code>@@VERSION@@</code></div>
+</body></html>"""
 
 PAGINA_VOZ = """<!doctype html><html lang=es><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Sabores de Chile · Voz</title>
@@ -331,6 +333,11 @@ PAGINA_VOZ = """<!doctype html><html lang=es><head><meta charset=utf-8>
 
 # El mismo bloque en las dos páginas: se escribe una vez y se inyecta, para que no se
 # arreglen por separado y vuelvan a divergir.
+# La versión se congela al importar, no se lee en cada petición: lo que interesa es la del
+# código que ESTE proceso cargó. Si se hace el rsync y no se reinicia, el archivo diría la
+# nueva mientras el proceso sirve la vieja — y taparíamos justo lo que queremos delatar.
+_VERSION = version.desplegada()
+PAGINA = PAGINA.replace("@@VERSION@@", _VERSION)
 PAGINA = PAGINA.replace("//@TEXTO_HABLADO@", JS_TEXTO_HABLADO)
 PAGINA_VOZ = PAGINA_VOZ.replace("//@TEXTO_HABLADO@", JS_TEXTO_HABLADO)
 

@@ -63,7 +63,16 @@ es GitHub; a la VPS el código llega por `rsync`. Son caminos distintos hacia m�
 servicios levantaron el mismo código de antes. Nada se rompe —y por eso no avisa—, simplemente no
 cambia nada.
 
-**Cómo comprobarlo en vez de confiar**, antes de pedir el reinicio:
+**La forma más rápida: mirar el pie de la página.** Los tres sitios muestran abajo la versión que
+ese proceso tiene cargada — `versión ab97a31 · 2026-12-03 19:12`. Si no coincide con
+`git rev-parse --short HEAD`, falta un paso. Y si dice `+cambios-sin-commitear`, se desplegó con el
+árbol sucio: lo que corre **no** es exactamente ese commit.
+
+El dato se congela al **importar** el módulo, no se lee en cada petición. Es deliberado: si se hace
+el rsync y no se reinicia, el archivo dice la versión nueva mientras el proceso sirve la vieja, y
+leerlo en vivo taparía justo el problema que este dato existe para delatar.
+
+**Cómo comprobarlo desde la terminal**, antes de pedir el reinicio:
 
 ```bash
 # ¿la VPS tiene de verdad el cambio? (cualquier cadena nueva del commit sirve)

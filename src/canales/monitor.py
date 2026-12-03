@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261117 1629
-# Última modificación: 20261202
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 
 """Monitor/backoffice de operación (stdlib http.server, **login por sesión**).
@@ -40,6 +40,13 @@ import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from src.canales import sesion
+from src.config import version
+
+# Se lee UNA vez, al importar, y no en cada petición. No es optimización: lo que importa es
+# la versión del código que este proceso tiene CARGADO. Si alguien hace el rsync y no
+# reinicia, el archivo dirá la versión nueva mientras el proceso sigue con la vieja; leerlo
+# en vivo taparía exactamente el problema que este dato existe para delatar.
+_VERSION = version.desplegada()
 from src.canales import vistas_traza as vistas
 from src.observabilidad import traza
 from src.config import ajustes, estado, usuarios
@@ -158,7 +165,8 @@ def _pagina_obs(titulo: str, cuerpo: str, usuario: str = "", puede_accionar: boo
             f' &middot; <a href="auditoria">Auditoría</a> &middot; '
             f'<span class=sub>sesion: <b>{_html.escape(usuario)}</b></span>{marca}</p>'
             f"<main>{cuerpo}</main>"
-            f'<p class=foot>Observabilidad del agente &middot; la traza se poda sola; la auditoría no.</p>'
+            f'<p class=foot>Observabilidad del agente &middot; la traza se poda sola; la auditoría no.'
+            f' &middot; versión <code>{_html.escape(_VERSION)}</code></p>'
             f"</body></html>").encode()
 
 
@@ -188,7 +196,7 @@ def _pagina_panel(aviso: str = "", usuario: str = "", puede_accionar: bool = Tru
 {_tabla(['Fecha','Usuario','Evento'], memoria.eventos(40), ['ts','usuario','evento'])}
 <h2>Historial de conversacion (reciente)</h2>
 {_tabla(['Fecha','Sesion','Rol','Agente','Contenido'], memoria.historial_reciente(30), ['ts','sesion','rol','agente','contenido'])}
-<p class=foot>fail2ban se gestiona a nivel de servidor (requiere administrador). Horas en America/Santiago.</p>
+<p class=foot>fail2ban se gestiona a nivel de servidor (requiere administrador). Horas en America/Santiago. &middot; versión <code>{_VERSION}</code></p>
 </body></html>"""
     return html.encode()
 

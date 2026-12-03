@@ -4,7 +4,7 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128
-# Última modificación: 20261202
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 """Backoffice de **administración** (stdlib http.server, Basic Auth) para editar/borrar/cambiar los
 datos configurables del sistema, vía la **misma capa de datos** que usa la app (así la migración a
@@ -37,7 +37,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 
 from dotenv import load_dotenv  # noqa: E402
 
-from src.canales import sesion  # noqa: E402
+from src.canales import sesion
+from src.config import version
+
+# Congelada al importar: es la versión del código que este proceso tiene cargado, no la que
+# diga el archivo. Si se despliega sin reiniciar, la diferencia es justo lo que hay que ver.
+_VERSION = version.desplegada()  # noqa: E402
 from src.observabilidad import traza  # noqa: E402
 from src.config import usuarios  # noqa: E402
 
@@ -153,7 +158,9 @@ def _pagina(titulo: str, cuerpo: str, msg: str = "", quien: str = "", solo_lectu
            f"<meta name=viewport content='width=device-width,initial-scale=1'>"
            f"<title>Administración · Sabores de Chile</title>{_ESTILO}</head><body>"
            f"<header><h1>Administración · Catering Sabores de Chile</h1></header>{_nav(quien, solo_lectura, solo_aprobar)}"
-           f"<main>{aviso}<h2>{html.escape(titulo)}</h2>{cuerpo}</main></body></html>")
+           f"<main>{aviso}<h2>{html.escape(titulo)}</h2>{cuerpo}</main>"
+           f'<p style="text-align:center;font-size:11.5px;opacity:.45;margin:18px 0 8px">'
+           f'versión <code>{html.escape(_VERSION)}</code></p></body></html>')
     return doc.encode("utf-8")
 
 
