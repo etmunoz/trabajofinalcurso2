@@ -230,7 +230,7 @@ sudo systemctl restart tfc2-langgraph tfc2-api tfc2-web tfc2-monitor tfc2-admin
    monitor observa y la administración acciona. Un `supervisor` entra ahí aunque no tenga el resto de
    la administración. Los formularios llevan token CSRF: tras reiniciar `tfc2-admin`, recarga el panel
    antes de decidir. La ruta vieja `/aprobar` del monitor responde **410** con el enlace a donde se movió.
-5) QA en vivo desde cualquier máquina: `QA_USUARIO=<vendedor> QA_CLAVE=<clave> uv run python tools/qa_entrega.py`
+5) QA en vivo desde cualquier máquina: `QA_USUARIO_CLIENTE=… QA_CLAVE_CLIENTE=… QA_USUARIO_SUPERVISOR=… QA_CLAVE_SUPERVISOR=… uv run python tools/qa_entrega.py`
    (guarda `evidencias/entrega/qa_vivo_*.json`). Eval en vivo en la VPS:
    `API_KEY=… uv run python -m tools.eval_catering --vivo http://127.0.0.1:8820 --usuario <vendedor>`.
    Las tablas nuevas (`cotizaciones`, `ejecuciones`, `grafo_aristas`) y las del checkpointer se crean solas

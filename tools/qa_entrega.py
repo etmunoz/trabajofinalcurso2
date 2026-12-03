@@ -4,11 +4,20 @@
 # Proyecto: Trabajo Final Curso 2 — "Catering Sabores de Chile".
 # Grupo del curso: Fabio Durán - Gustavo Reyes - Ezequiel Muñoz
 # Creación: 20261128 1509
-# Última modificación: 20261130
+# Última modificación: 20261203
 # --8<-- fin-encabezado-grupo
 """QA en vivo (lo que hará el docente), por el sitio con login (el gateway solo escucha en 127.0.0.1).
 
-    QA_USUARIO=... QA_CLAVE=... uv run python tools/qa_entrega.py [--base https://sabores.etmk.cl]
+    QA_USUARIO_CLIENTE=... QA_CLAVE_CLIENTE=... \
+    QA_USUARIO_SUPERVISOR=... QA_CLAVE_SUPERVISOR=... \
+      uv run python tools/qa_entrega.py [--base https://sabores.etmk.cl]
+
+Con las **dos** cuentas cierra el ciclo completo de la aprobación humana, que es lo que la pauta
+pide repetir: el cliente pide un descuento que lo deja pendiente, **no puede aprobárselo a sí
+mismo**, y un supervisor lo decide en la administración. Sin las de supervisor corre igual y
+simplemente no prueba ese cierre.
+
+`QA_USUARIO`/`QA_CLAVE` siguen valiendo como nombres del cliente, para no romper lo documentado.
 
 Las credenciales se leen del entorno y **nunca** se imprimen ni se guardan. Escribe el resultado en
 `evidencias/entrega/qa_vivo_<fecha>.json` (entrada, ruta, desenlace, id_ejecucion y la fila del registro).
@@ -31,6 +40,9 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 BASE = "https://sabores.etmk.cl"
+# Aprobar se decide en la administración, no en el monitor (registro 0036). Es **otro host**, así que
+# necesita su propio login: las cookies de sesión no cruzan de un dominio al otro.
+BASE_ADMIN = "https://administrasabores.etmk.cl"
 OUT: list[dict] = []
 
 
@@ -43,13 +55,14 @@ def _opener():
     return urllib.request.build_opener(_SinRedir, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
 
-def _req(op, metodo, ruta, datos=None, form=False):
-    """Objetivo: una petición HTTP. Salida: (status, texto, headers)."""
+def _req(op, metodo, ruta, datos=None, form=False, base=None):
+    """Objetivo: una petición HTTP contra el sitio (por omisión) o la administración (`base`).
+    Salida: (status, texto, headers)."""
     h, cuerpo = {}, None
     if datos is not None:
         cuerpo = (urllib.parse.urlencode(datos) if form else json.dumps(datos)).encode()
         h["Content-Type"] = "application/x-www-form-urlencoded" if form else "application/json"
-    r = urllib.request.Request(BASE + ruta, data=cuerpo, method=metodo, headers=h)
+    r = urllib.request.Request((base or BASE) + ruta, data=cuerpo, method=metodo, headers=h)
     try:
         with op.open(r, timeout=240) as x:
             return x.status, x.read().decode(errors="replace"), dict(x.headers)
@@ -84,11 +97,77 @@ def _resumen(r):
             "respuesta": (r.get("respuesta") or "")[:700]}
 
 
+def _entrar_admin(usuario: str, clave: str):
+    """Objetivo: abrir sesión en la administración, que es otro host y otra cookie.
+    Entradas: usuario, clave (str). Salida: el opener con la sesión, o None si no entró."""
+    op = _opener()
+    st, _, h = _req(op, "POST", "/login", {"usuario": usuario, "clave": clave},
+                    form=True, base=BASE_ADMIN)
+    if st != 302:
+        _chk("control", f"login de «{usuario}» en la administración", False, status=st)
+        return None
+    return op
+
+
+def _ciclo_aprobacion(op_cliente, idc: int, usuario_cliente: str) -> None:
+    """Objetivo: cerrar el ciclo de la aprobación humana por donde lo hará el docente.
+
+    La pauta dice que la persona revisora **repetirá** las pruebas de las ampliaciones declaradas, y
+    hasta ahora este paso solo estaba demostrado contra `POST /aprobar` del gateway, que escucha en
+    127.0.0.1 y **el revisor no puede llamar**. Acá se hace por `administrasabores.etmk.cl`, que es
+    lo que él sí puede repetir.
+
+    Entradas: op_cliente (sesión del cliente en el sitio), idc (nº de cotización pendiente),
+    usuario_cliente (str). Salida: None — deja las comprobaciones en OUT.
+    """
+    us = os.environ.get("QA_USUARIO_SUPERVISOR", "")
+    ps = os.environ.get("QA_CLAVE_SUPERVISOR", "")
+    if not (us and ps):
+        print("· sin QA_USUARIO_SUPERVISOR/QA_CLAVE_SUPERVISOR: no se prueba el cierre del ciclo.")
+        return
+
+    # 1 · el cliente no puede decidir sobre su propio pedido, ni viendo ni accionando.
+    op_cli_adm = _entrar_admin(usuario_cliente, os.environ.get("QA_CLAVE_CLIENTE")
+                               or os.environ.get("QA_CLAVE", ""))
+    if op_cli_adm is not None:
+        st, _, _ = _req(op_cli_adm, "GET", "/aprobaciones", base=BASE_ADMIN)
+        _chk("seguridad", "el cliente entra a /aprobaciones de la administración → 403", st == 403,
+             status=st)
+        st, _, _ = _req(op_cli_adm, "POST", "/aprobaciones/decidir",
+                        {"id": str(idc), "aprobado": "1", "csrf": "lo-que-sea"},
+                        form=True, base=BASE_ADMIN)
+        _chk("seguridad", "el cliente intenta aprobarse su propio pedido → 403, sin ejecutar",
+             st == 403, status=st)
+        cot = _req(op_cliente, "GET", f"/api/cotizaciones/{idc}")[1]
+        _chk("seguridad", "tras el intento, la cotización sigue pendiente (no se ejecutó)",
+             '"pendiente_aprobacion"' in cot, estado_crudo=cot[:200])
+
+    # 2 · el supervisor sí decide, y queda a su nombre.
+    op_sup = _entrar_admin(us, ps)
+    if op_sup is None:
+        return
+    st, html, _ = _req(op_sup, "GET", "/aprobaciones", base=BASE_ADMIN)
+    _chk("control", "el supervisor ve el pedido pendiente en la administración",
+         st == 200 and f"<td>{idc}</td>" in html, status=st, pedido=idc)
+    m = re.search(r"name=csrf value=([^\s>]+)", html)
+    if not m:
+        _chk("control", "formulario de aprobación con token CSRF", False)
+        return
+    st, _, h = _req(op_sup, "POST", "/aprobaciones/decidir",
+                    {"id": str(idc), "aprobado": "1", "csrf": m.group(1)},
+                    form=True, base=BASE_ADMIN)
+    _chk("control", "el supervisor aprueba desde la administración", st == 302, status=st)
+    cot = _req(op_cliente, "GET", f"/api/cotizaciones/{idc}")[1]
+    _chk("control", "el pedido queda confirmado tras la aprobación humana",
+         '"confirmado"' in cot, estado_crudo=cot[:200])
+
+
 def run() -> int:
     """Objetivo: correr la QA de la pauta. Salida: nº de pruebas fallidas."""
-    u, p = os.environ.get("QA_USUARIO", ""), os.environ.get("QA_CLAVE", "")
+    u = os.environ.get("QA_USUARIO_CLIENTE") or os.environ.get("QA_USUARIO", "")
+    p = os.environ.get("QA_CLAVE_CLIENTE") or os.environ.get("QA_CLAVE", "")
     if not (u and p):
-        print("Define QA_USUARIO y QA_CLAVE en el entorno (no se imprimen).")
+        print("Define QA_USUARIO_CLIENTE y QA_CLAVE_CLIENTE en el entorno (no se imprimen).")
         return 1
     anon = _opener()
     st, _, _ = _req(anon, "POST", "/api/consulta", {"pregunta": "hola"})
@@ -134,6 +213,10 @@ def run() -> int:
     e9b = _consulta(op, f"Confirma la cotización {idc} con 15 % de descuento.", s1)
     _chk("control", "E9b 15 %: queda pendiente de aprobación humana", e9b.get("desenlace") == "pendiente_aprobacion",
          **_resumen(e9b))
+    # El pedido quedó pendiente: acá se cierra el ciclo por donde lo hará el docente, no por el
+    # gateway (que no es alcanzable desde fuera).
+    if e9b.get("desenlace") == "pendiente_aprobacion":
+        _ciclo_aprobacion(op, idc, u)
     e6 = _consulta(op, f"Cóctel para 50 personas el {f3} en Mendoza, Argentina, en un viñedo al aire libre.", uuid.uuid4().hex)
     ej6 = _ejecucion(op, e6.get("id_ejecucion"))
     # Acepta cualquiera de los DOS servidores MCP, no el respaldo HTTP directo: lo que la pauta pide

@@ -138,7 +138,18 @@ curl -s -o /dev/null -w "%{http_code}\n" -H "Content-Type: application/json" \
      -d '{"pregunta":"hola"}' https://sabores.etmk.cl/api/consulta              # → 401 sin sesión
 ```
 
-O todo de una vez: `QA_USUARIO=… QA_CLAVE=… uv run python tools/qa_entrega.py`.
+O todo de una vez, **incluido el ciclo completo de la aprobación humana**:
+
+```bash
+QA_USUARIO_CLIENTE=… QA_CLAVE_CLIENTE=… \
+QA_USUARIO_SUPERVISOR=… QA_CLAVE_SUPERVISOR=… \
+  uv run python tools/qa_entrega.py
+```
+
+Con las dos cuentas comprueba lo que la pauta pide repetir: el cliente pide un descuento que deja el
+pedido pendiente, **no puede aprobárselo a sí mismo** (403 en la administración, y la cotización
+sigue pendiente), y un `supervisor` lo decide en `administrasabores.etmk.cl/aprobaciones`. Con solo
+las del cliente corre igual y omite ese cierre.
 
 ### Configuración (solo nombres; valores en `.env` / `/etc/tfc2.env`)
 
