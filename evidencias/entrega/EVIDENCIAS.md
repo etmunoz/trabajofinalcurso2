@@ -39,22 +39,23 @@ Pruebas automáticas **hoy en `main`**: `env -u PG_DSN uv run pytest -q` → **4
 
 > ### QA contra el sitio desplegado: **20/20** el 2026-12-03
 >
-> [`qa_vivo_20261203_1535.json`](qa_vivo_20261203_1535.json) — corrido desde fuera, contra
-> `sabores.etmk.cl` y `administrasabores.etmk.cl`, con `tools/qa_entrega.py`.
+> [`qa_vivo_20261203_1700.json`](qa_vivo_20261203_1700.json) — corrido desde fuera, contra
+> `sabores.etmk.cl` y `administrasabores.etmk.cl`, con `tools/qa_entrega.py`, **ya con los tres
+> PR del 2026-12-03 desplegados** (alérgenos, recorrido del grafo y ruteo).
 >
 > Cubre los seis criterios de base y las ampliaciones, **y cierra el ciclo de la aprobación humana
 > por la ruta que el docente sí puede repetir** (antes solo estaba demostrado contra el endpoint del
 > gateway, que escucha en 127.0.0.1):
 >
 > ```
-> pedido N° 36 · descuento 15 %        -> pendiente_aprobacion
+> pedido N° 38 · descuento 15 %        -> pendiente_aprobacion
 > el cliente entra a /aprobaciones     -> 403
 > el cliente se aprueba a sí mismo     -> 403, y la cotización SIGUE pendiente
-> el supervisor decide en la administración -> confirmado, aprobado_por: qa_supervisor
+> el supervisor decide en la administración -> confirmado, aprobado_por: supervisor
 > ```
 >
-> Las cuentas `qa_cliente` y `qa_supervisor` eran **temporales para esta corrida y ya se
-> eliminaron**: no quedan credenciales vivas de la prueba.
+> Se corrió con las cuentas de entrega **`vendedor`** y **`supervisor`**, que son las que recibe el
+> docente: lo que prueba la evidencia es exactamente lo que él puede repetir.
 
 ## Base (3,0)
 
